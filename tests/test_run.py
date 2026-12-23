@@ -417,6 +417,23 @@ def test_job_posting_telecommute_is_remote():
     assert facts["remote"] and facts["work"] == ["Homeoffice"]
 
 
+def test_a_source_that_is_suddenly_empty_keeps_its_last_jobs():
+    """Lehrer weltweit lieferte am 23.12.2026 in einem Lauf eine leere Liste ohne Fehler, zwölf Stellen fehlten auf der Seite."""
+    from datetime import date, timedelta
+    today = date.today()
+    jobs = [Job(source="Lehrer weltweit", title=f"Lehrkraft DaF {i}", url=f"https://x/{i}") for i in range(6)]
+    state = {}
+    raw, errors = cli.collect([("Lehrer weltweit", lambda: list(jobs))], {}, state)
+    assert len(raw) == 6 and errors == []
+    raw, errors = cli.collect([("Lehrer weltweit", lambda: [])], {}, state)
+    assert len(raw) == 6 and all(s.from_run == today.isoformat() for s in raw) and "leer" in errors[0]
+    state["last_results"]["Lehrer weltweit"]["date"] = (today - timedelta(days=30)).isoformat()
+    assert cli.collect([("Lehrer weltweit", lambda: [])], {}, state) == ([], [])  # nach einer Woche ist die Liste wirklich leer
+    few = {}
+    cli.collect([("Kleine Seite", lambda: jobs[:2])], {}, few)
+    assert cli.collect([("Kleine Seite", lambda: [])], {}, few) == ([], [])  # bei wenigen Stellen ist das normal
+
+
 def test_employer_name_has_no_character_codes():
     # Börsenblatt medien.jobs (12/2026): In den Daten der Seite steht der Name kodiert, "GmbH &amp; Co. KG"
     found = details.page_facts({"@type": "JobPosting", "title": "Lektor:in (m/w/d)",

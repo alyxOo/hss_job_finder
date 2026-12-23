@@ -131,9 +131,18 @@ def collect(steps: list[tuple], cfg: dict, state: dict) -> tuple[list[Job], list
             error_text = "; ".join(outcome[1]) if not postings else ""
         else:
             postings = outcome
-        raw += remember_or_replace(state, name, postings, bool(error_text),
-                                    int(cfg.get("fallback_days", FALLBACK_DAYS)))
+        days = int(cfg.get("fallback_days", FALLBACK_DAYS))
+        if not postings and not error_text and _had_jobs(state, name, days):
+            error_text = "Die Liste kam leer zurück"  # ohne Fehlermeldung (Lehrer weltweit am 23.12.2026)
+            errors.append(f"{name}: {error_text}")
+        raw += remember_or_replace(state, name, postings, bool(error_text), days)
     return raw, errors
+
+
+def _had_jobs(state: dict, name: str, days: int, at_least: int = 5) -> bool:
+    """Lieferte die Quelle vor Kurzem noch mehrere Stellen? Dass alle auf einmal verschwinden, ist dann ein Fehler."""
+    old = (state.get("last_results") or {}).get(name)
+    return bool(old) and len(old["jobs"]) >= at_least and (date.today() - date.fromisoformat(old["date"])).days <= days
 
 
 def select(raw: list[Job], cfg: dict, areas: list[str]) -> list[Job]:
