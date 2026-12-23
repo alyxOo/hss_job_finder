@@ -177,6 +177,19 @@ def test_the_daily_start_and_sources_in_one_go(run, menu, choice, sources):
     assert len(s.read()) == 1 and f"--only {sources}," in s.read()[0]
 
 
+def test_with_numbers_t_only_switches_the_daily_start_on(run, menu):
+    """"12345t sollte es nicht ausstellen, nur anstellen" (23.12.2026): Ist er schon an, bleibt er, wie er ist, ohne Frage.
+    Ändern und ausschalten geht mit t allein."""
+    run("--daily", "07:15")
+    s = menu()
+    s.type("12345t")
+    s.wait_for("Fertig.")
+    s.close()
+    assert "OnCalendar=*-*-* 07:15:00" in (run.units / "hss_job_finder_fetch.timer").read_text()
+    assert "Der tägliche Start ist schon an, um 07:15 Uhr." in s.screen() and "Neue Uhrzeit" not in s.screen()
+    assert len(s.read()) == 1 and "--only goethe,daad,kultweet,pages,geo," in s.read()[0]
+
+
 def test_a_wrong_time_is_asked_again(run, menu):
     """Sonst liefe bei "2t" das Lesen los, und der tägliche Start fehlte unbemerkt."""
     s = menu()

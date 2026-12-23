@@ -232,8 +232,10 @@ if [ "$#" -eq 0 ] && [ -t 0 ]; then
     if [ -n "$(printf '%s' "$choice" | tr -d "$known")" ]; then echo "$help"; continue; fi
     numbers="$(printf '%s' "$choice" | tr -d 'tT')"
     if [ "$numbers" != "$choice" ]; then
-      ask_daily
-      if [ -z "$numbers" ]; then continue; fi  # nur t: zurück ins Menü, mit Nummern geht es gleich mit dem Lesen weiter
+      # t allein ändert oder beendet den täglichen Start und zeigt danach wieder das Menü. Zusammen mit Nummern stellt es ihn nur
+      # an, dann geht es gleich mit dem Lesen weiter
+      if [ -z "$numbers" ]; then ask_daily; continue; fi
+      if [ -n "$daily" ]; then echo "Der tägliche Start ist schon an, $daily."; else ask_daily; fi
     fi
     break
   done
