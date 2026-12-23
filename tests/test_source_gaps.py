@@ -306,7 +306,8 @@ def test_check_pages_reads_entries_of_the_config_like_a_run():
     assert lines[3] == "  Kurztext: Berlin"
     assert lines[4] == "- Koch (m/w/d) | Berlin |  | https://a.example/job/2"
     assert lines[5] == "Anzeige gelesen, 22 Zeichen: Studium der Linguistik (https://a.example/job/1)"
-    assert lines[6:] == ["== Verlag B", "nicht abrufbar: HTTPError: 404", "== Verlag C", "liest nur das lokale Skript"]
+    assert lines[6] == "  daraus: Frist keine, verlangt nichts, Studium own (Lektorin Linguistik (m/w/d) Studium der Linguistik)"
+    assert lines[7:] == ["== Verlag B", "nicht abrufbar: HTTPError: 404", "== Verlag C", "liest nur das lokale Skript"]
 
 
 def test_one_list_with_two_kinds_of_addresses():
@@ -552,4 +553,5 @@ def test_misread_degrees_are_read_again_once():
     assert not details._usable(job, old)
     bachelor = {"v": details.CACHE_VERSION, "read": True, "n": "Master", "sm": {"ling": ["any", "x"]}, "bel": {"Hochschulabschluss": "auf mindestens Bachelorniveau"}}
     assert not details._usable(job, bachelor)
-    assert details._usable(job, {**old, "dg": 1}) and details._usable(job, {**bachelor, "dg": 1})
+    assert not details._usable(job, {**bachelor, "dg": 1})  # Stand 1 trennte Sätze noch nach "1. Staatsexamen"
+    assert details._usable(job, {**old, "dg": 2}) and details._usable(job, {**bachelor, "dg": 2})

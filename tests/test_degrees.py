@@ -121,7 +121,8 @@ def test_degree_phrases_from_december(text, kind):
 
 BAMF_AD = ("Ihr Profil Wir suchen Bewerbende mit einem abgeschlossenen (Fach-) Hochschulstudium auf mindestens Bachelorniveau. "
            "Als förderlich werden die Fachrichtungen Verwaltungs- und Rechtswissenschaften (u.a. Diplom-Juristinnen sowie -Juristen, "
-           "Juristinnen und Juristen mit 1. Staatsexamen) angesehen. Sie verfügen über sehr gute Deutschkenntnisse.")
+           "Juristinnen und Juristen mit 1. Staatsexamen, Bachelor of Laws) betrachtet sowie optional die Fachrichtungen Politik-, "
+           "Sozial- oder Wirtschaftswissenschaften. Sie verfügen über sehr gute Deutschkenntnisse.")
 
 
 def test_bachelor_in_any_subject_is_enough():

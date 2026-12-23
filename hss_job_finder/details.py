@@ -417,7 +417,7 @@ def _usable(s: Job, entry: dict | None) -> bool:
         return False  # verlangtes Studium (Passung) und die strengere Master-Regel gibt es erst ab 23.12.2026
     if entry.get("read") and entry.get("sm") and {job_filter.field_of(a) for a in s.areas} - set(entry["sm"]):
         return False  # die Passung wird je Fachgebiet gemerkt, hier ist ein Fachgebiet dazugekommen
-    if "dg" not in entry and MISREAD_DEGREE.search(json.dumps([entry.get("bel"), entry.get("sm")], ensure_ascii=False)):
+    if entry.get("dg", 0) < 2 and MISREAD_DEGREE.search(json.dumps([entry.get("bel"), entry.get("sm")], ensure_ascii=False)):
         return False
     if "gp" not in entry and CUT_OFF_SALARY.match(entry.get("g") or "") and s.areas != ["summer_schools"]:
         return False  # bis 23.12.2026 wurde aus "€ 3000" der Betrag "€ 300"
@@ -502,7 +502,7 @@ def _from_ad(s: Job, fetched: str | None, store: dict, today: date) -> None:
         entry["nl"] = 1  # verlangte Muttersprache und Notruf-Leitstelle geprüft (Stand 19.12.2026)
         entry["tl"] = 1  # Lehrkraft an einer Schule in NL oder BE geprüft (Stand 20.12.2026)
         entry["gp"] = 1  # Gehalt ohne abgeschnittene Beträge (Stand 23.12.2026)
-        entry["dg"] = 1  # verlangter Abschluss ohne Datenschutzhinweis, Bachelor reicht (Stand 23.12.2026 abends)
+        entry["dg"] = 2  # verlangter Abschluss ohne Datenschutzhinweis, Bachelor reicht (Stand 23.12.2026 abends)
         if not had_place and s.place:
             entry["pl"] = s.place
         if s.country != had_country:

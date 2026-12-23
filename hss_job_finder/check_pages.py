@@ -17,7 +17,7 @@ from urllib.parse import urljoin, urlparse
 
 from bs4 import BeautifulSoup
 
-from . import details, filters as job_filter
+from . import details, facts, filters as job_filter
 from .cli import load_config
 from .model import Job, normalize_text
 from .net import USER_AGENT, Net
@@ -112,6 +112,10 @@ def try_sources(names: str, net: Net, cfg: dict) -> Iterator[str]:
             try:
                 text = details.fetch_text(net, s)
                 yield f"Anzeige gelesen, {len(text)} Zeichen: {normalize_text(text)[:300]} ({s.url})"
+                facts.from_text(s, text, bool(text))
+                kind, evidence = next(iter(s.degree_fit.values()), ("", ""))
+                yield (f"  daraus: Frist {s.deadline or 'keine'}, verlangt {', '.join(s.requirements) or 'nichts'}, "
+                       f"Studium {kind or 'nicht genannt'}{f' ({evidence})' if evidence else ''}")
             except Exception as e:  # noqa: BLE001
                 yield f"Anzeige nicht lesbar: {type(e).__name__}: {str(e)[:150]} ({s.url})"
 

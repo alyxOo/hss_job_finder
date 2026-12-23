@@ -42,7 +42,7 @@ SELF_DESCRIPTION = re.compile(r"\bstudierende\w{0,2}\b[^.]{0,40}\b(?:bachelor|ma
 ASKED = re.compile(r"abgeschlossen|erfolgreich|voraus|verfüg|mitbring|\babschluss\b|\bcompleted\b|\brequired\b|\bholds?\b", I)
 # "Als förderlich werden die Fachrichtungen Rechtswissenschaften (u.a. Diplom-Juristinnen ...) angesehen": kein verlangtes Fach
 ONLY_HELPS = re.compile(r"\bförderlich\b", I)
-SENTENCE_END = re.compile(r"[!?;•·▪✓✔\n]|(?<!\bB)(?<!\bM)(?<!\bA)(?<!\bz)(?<!\bz\.\sB)(?<!\bu)(?<!\bo)(?<!\bd)(?<!\bDr)(?<!\bdr)(?<!\bbzw)(?<!\bggf)(?<!\binkl)(?<!\bca)(?<!\bAbs)(?<!\bSc)(?<!\be)(?<!\bi)(?<!\bu\.a)\.(?=\s|$)|\s[*–-]\s")
+SENTENCE_END = re.compile(r"[!?;•·▪✓✔\n]|(?<!\bB)(?<!\bM)(?<!\bA)(?<!\bz)(?<!\bz\.\sB)(?<!\bu)(?<!\bo)(?<!\bd)(?<!\bDr)(?<!\bdr)(?<!\bbzw)(?<!\bggf)(?<!\binkl)(?<!\bca)(?<!\bAbs)(?<!\bSc)(?<!\be)(?<!\bi)(?<!\bu\.a)(?<!\b\d)\.(?=\s|$)|\s[*–-]\s")
 BEFORE, AFTER = 70, 190
 
 LING_OWN = re.compile(
