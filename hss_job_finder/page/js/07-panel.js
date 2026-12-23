@@ -48,11 +48,9 @@ document.addEventListener("click", e => {
     if (act.dataset.act === "restore") { hidden.clear(); showHidden = false; saveState() }
     return render()
   }
-  const minus = e.target.closest("[data-without]")
-  if (minus) {
-    const area = minus.dataset.without, off = F.without.includes(area)
-    F.without = off ? F.without.filter(a => a !== area) : [...F.without, area]
-    F.areas = F.areas.filter(a => a !== area)
+  const pickAreas = e.target.closest("[data-areas]")
+  if (pickAreas) {
+    F.without = pickAreas.dataset.areas === "none" ? [...ALL_AREAS] : []
     syncBoxes(); saveState(); return render()
   }
   const star = e.target.closest("[data-star]")
@@ -85,12 +83,16 @@ document.querySelectorAll("th[data-sort] button, .sortbar [data-sort]").forEach(
 $("more").addEventListener("click", () => { shown += PAGE_SIZE; render(false) })
 ui.search.addEventListener("input", () => render())
 document.addEventListener("change", e => {
+  const area = e.target.closest("[data-area]")
+  if (area) {
+    F.without = area.checked ? F.without.filter(a => a !== area.value) : [...F.without, area.value]
+    saveState(); return render()
+  }
   const i = e.target.closest("[data-f]")
   if (!i) return
   const key = i.dataset.f
   if (Array.isArray(F[key])) F[key] = i.checked ? [...new Set([...F[key], i.value])] : F[key].filter(v => v !== i.value)
   else F[key] = i.checked
-  if (key === "areas" && i.checked && F.without.includes(i.value)) { F.without = F.without.filter(v => v !== i.value); syncBoxes() }
   saveState(); render()
 })
 $("f-abroad").addEventListener("change", e => { F.abroad = e.target.value; saveState(); render() })

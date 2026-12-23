@@ -23,7 +23,7 @@ A switch at the top of the page changes the field.
 - What you bring (degree, experience, certificates, languages) is set on the page and decides the order. One tick hides
   the jobs that ask for more
 - A button that shows only the jobs added since your last visit
-- Filters for place and radius, jobs abroad, area (only these or without these), contract type, home office, good pay and
+- Filters for place and radius, jobs abroad, area, contract type, home office, good pay and
   entry level. A place can also just move nearby jobs up without hiding the rest
 - Notes on what an ad requires (degree, experience, languages, work permit) and warnings about low pay
 - A list of saved jobs with status and notes, saved searches, calendar export of deadlines, CSV export

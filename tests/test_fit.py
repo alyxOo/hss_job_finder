@@ -166,12 +166,14 @@ def test_a_daf_job_you_qualify_for_is_never_folded_away(open_page):
     nur weil das Tool ihre Anzeige nicht gelesen hat."""
     s = Job(source="Goethe-Institut Ruanda", title="Honorarlehrkraft", url="https://example.org/ruanda", areas=["daf"], country="Ruanda")
     course = Job(source="Goethe-Institut Jordanien", title="Ausbildung „Grünes Diplom“", url="https://example.org/diplom", areas=["daf"], country="Jordanien")
+    calendar = Job(source="Goethe-Institut USA", title="Kalender für Deutschlehrkräfte", url="https://example.org/kalender", areas=["daf"], country="USA")
     head = job("Leitung Fachbereich Deutsch", areas=["daf"], country="Mexico")
     master = job("Deutschlehrer", "Hochschulstudium (Master).", areas=["daf"], country="Mexico")
-    page = open_page([s, course, head, master])
+    page = open_page([s, course, calendar, head, master])
     assert score(page, "Honorarlehrkraft")["level"] == "ok" and "Anzeige nicht gelesen" in score(page, "Honorarlehrkraft")["minus"]
-    assert all(score(page, x.title)["level"] == "poor" for x in (course, head, master))
-    assert "Ausbildung oder Angebot, keine Stelle" in score(page, course.title)["minus"]
+    assert score(page, course.title)["level"] == "ok"  # das Grüne Diplom gehört dazu
+    assert all(score(page, x.title)["level"] == "poor" for x in (calendar, head, master))
+    assert "keine Stelle" in score(page, calendar.title)["minus"]
 
 
 def test_internships_do_not_ask_for_years_of_experience(open_page):

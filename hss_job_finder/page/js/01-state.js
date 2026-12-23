@@ -46,18 +46,22 @@ const phone = window.matchMedia("(max-width: 760px)")
 function load(key, fallback) { try { return JSON.parse(store.get(key)) ?? fallback } catch (e) { return fallback } }
 // Anfangs ist kein Filter gesetzt, alle Stellen sind zu sehen.
 // where: ein Ort, Land, Kontinent oder Remote. Bei einem Ort steht in km der Umkreis oder "first": Dann stehen nahe
-// Stellen nur weiter oben. abroad: no | eu | world. areas: nur diese Bereiche. without: ohne diese Bereiche.
+// Stellen in jeder Gruppe oben. abroad: no | eu | world. without: Bereiche ohne Haken, ihre Stellen sind ausgeblendet.
 // enough: nur Stellen, für die reicht, was man mitbringt.
-const FILTER_VERSION = 3
-const DEFAULT = { v: FILTER_VERSION, where: [], abroad: "world", areas: [], without: [], enough: false, entry: false, work: [], notemp: false, goodpay: false,
+const FILTER_VERSION = 4
+const DEFAULT = { v: FILTER_VERSION, where: [], abroad: "world", without: [], enough: false, entry: false, work: [], notemp: false, goodpay: false,
                   startby: "", termto: "", days: "" }
 // Bis zum 23.12.2026 standen Abschluss, Hürden und Sprachen zweimal auf der Seite, im Profil und als Filter. Alte
 // gespeicherte Filter, Links und Suchen gelten weiter: Aus "Bachelor" und "ohne weitere Hürden" wird "nur Stellen, für
 // die das reicht". Filter ohne Versionsnummer (vor 12/2026) hatten beides vorgewählt, dort zählt es nicht.
+// Ein Haken bei einem Bereich (areas) hieß bis dahin "nur diese": Dann verlieren die übrigen ihren Haken.
+const ALL_AREAS = [...new Set(jobs.flatMap(d => d.areas))].sort(de)
 function upgrade(old) {
   const f = old && typeof old === "object" ? old : {}
   const out = { ...DEFAULT }
   for (const k of Object.keys(DEFAULT)) if (k !== "v" && f[k] != null && Array.isArray(f[k]) === Array.isArray(DEFAULT[k])) out[k] = f[k]
+  const only = Array.isArray(f.areas) ? f.areas.filter(a => ALL_AREAS.includes(a)) : []
+  if (only.length) out.without = ALL_AREAS.filter(a => !only.includes(a))
   if (f.v === 2 && (f.nohurdle || (Array.isArray(f.deg) && f.deg.join() === "ba"))) out.enough = true
   return out
 }
@@ -79,7 +83,7 @@ if (["home", "abroad", "like"].some(k => k in savedProfile) || (Array.isArray(sa
   const home = savedProfile.home
   if (home && !F.where.length) F.where = [{ t: "place", label: home.label, name: String(home.label).toLowerCase(), lat: home.lat, lon: home.lon, cc: home.cc, km: "first" }]
   if (["no", "eu"].includes(savedProfile.abroad)) F.abroad = savedProfile.abroad
-  F.without = Object.keys(savedProfile.like || {}).filter(a => savedProfile.like[a] < 0 && !F.areas.includes(a))
+  if (!F.without.length) F.without = Object.keys(savedProfile.like || {}).filter(a => savedProfile.like[a] < 0)
   store.set(FILTER_KEY, JSON.stringify(F)); saveProfile()
 }
 // Filter aus einem Link oder einer gespeicherten Suche. Nennen sie keinen Ort, bleibt der eigene mit "zuerst": Er steht nie

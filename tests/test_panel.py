@@ -125,22 +125,53 @@ def test_languages_sort_and_only_the_switch_hides(open_page):
     assert "Franz" not in page.url  # was man mitbringt, steht nicht im Link
 
 
-def test_minus_leaves_an_area_out(open_page):
-    both = job("Pressereferent", areas=["humanities", "marketing"], country="Deutschland")
-    page = open_page([job("Texter", areas=["marketing"], country="Deutschland"), both, job("Lektor", areas=["editorial"], country="Deutschland")], before=OPEN)
-    minus = page.locator('[data-without="Marketing & Kommunikation"]')
-    number = lambda area: page.locator(f'#f-area input[value="{area}"]').locator("xpath=..").locator(".n").inner_text()
-    minus.click()
-    assert titles(page) == ["Lektor"] and minus.get_attribute("aria-pressed") == "true"
+def area_jobs():
+    return [job("Texter", areas=["marketing"], country="Deutschland"), job("Pressereferent", areas=["humanities", "marketing"], country="Deutschland"),
+            job("Lektor", areas=["editorial"], country="Deutschland"), job("Kursleitung", areas=["daf", "humanities"], country="Deutschland", work=["Honorar"])]
+
+
+def area(page, name):
+    return page.locator(f'#f-area input[value="{name}"]')
+
+
+def number(page, selector):
+    return page.locator(selector).locator("xpath=..").locator(".n").inner_text()
+
+
+def test_one_box_per_area_shows_or_hides_it(open_page):
+    """23.12.2026: Haken und Minus nebeneinander waren einer zu viel. Haken an heißt, der Bereich ist zu sehen."""
+    page = open_page(area_jobs(), before=OPEN)
+    assert page.locator("#f-area input").count() == page.locator("#f-area input:checked").count() == 4 and page.locator("#f-area button").count() == 0
+    area(page, "Marketing & Kommunikation").uncheck()
+    assert titles(page) == ["Kursleitung", "Lektor", "Pressereferent"]  # gehört auch zu den Geisteswissenschaften
     assert " ".join(page.locator("#active [data-applied]").inner_text().split()) == "ohne Marketing & Kommunikation"
-    # Eine dauerhafte Angabe macht aus den Zahlen keine Differenzen
-    assert number("Marketing & Kommunikation") == "2" and number("Redaktion & Lektorat") == "1"
-    page.locator('#f-area input[value="Marketing & Kommunikation"]').check()  # der Haken löst das Minus ab
-    assert titles(page) == ["Pressereferent", "Texter"] and minus.get_attribute("aria-pressed") == "false"
-    minus.click()
-    assert not page.locator('#f-area input[value="Marketing & Kommunikation"]').is_checked() and titles(page) == ["Lektor"]
-    minus.click()
-    assert len(titles(page)) == 3
+    page.reload()
+    assert not area(page, "Marketing & Kommunikation").is_checked() and len(titles(page)) == 3
+    page.locator("#active [data-applied]").click()
+    assert area(page, "Marketing & Kommunikation").is_checked() and len(titles(page)) == 4
+
+
+def test_only_one_area_takes_two_clicks(open_page):
+    page = open_page(area_jobs(), before=OPEN)
+    page.click('[data-areas="none"]')
+    assert titles(page) == [] and "Kein Bereich ist angehakt" in page.locator("#rows").inner_text()
+    area(page, "DaF").check()
+    assert titles(page) == ["Kursleitung"]  # auch wenn sie noch einen anderen Bereich hat
+    assert " ".join(page.locator("#active [data-applied]").inner_text().split()) == "Bereich nur DaF"
+    page.click('[data-areas="all"]')
+    assert len(titles(page)) == 4 and page.locator("#active [data-applied]").count() == 0
+
+
+def test_numbers_are_plain_counts(open_page):
+    """Die Zahl sagt, wie viele Stellen es davon gibt, gemessen an den übrigen Filtern. Ohne Plus und Minus."""
+    page = open_page(area_jobs(), before=OPEN)
+    marketing, honorar = '#f-area input[value="Marketing & Kommunikation"]', '[data-f="work"][value="Honorar"]'
+    assert number(page, marketing) == "2" and number(page, honorar) == "1"
+    page.locator(marketing).uncheck()
+    assert number(page, marketing) == "2" and number(page, '[data-f="notemp"]') == "3"  # der eigene Haken ändert die Zahl nicht
+    page.locator(honorar).check()
+    assert number(page, '#f-area input[value="DaF"]') == "1" and number(page, marketing) == "0" and number(page, honorar) == "1"
+    assert all(n.isdigit() for n in page.locator("#sidebar .check .n").all_inner_texts())
 
 
 def test_settings_from_before_the_merge_are_taken_over(open_page):
@@ -150,11 +181,11 @@ def test_settings_from_before_the_merge_are_taken_over(open_page):
                                     "home": {"label": "Stuttgart", "lat": 48.78, "lon": 9.18, "cc": "DE"}, "like": {"Marketing & Kommunikation": -1, "DaF": 1}})
     page = open_page([job("Texter", areas=["marketing"]), job("DaF", areas=["daf"])], before=before)
     f, p = page.evaluate("F"), page.evaluate("P")
-    assert (f["abroad"], f["without"], f["areas"], f["enough"], f["work"]) == ("eu", ["Marketing & Kommunikation"], [], True, ["Honorar"])
+    assert (f["abroad"], f["without"], f["enough"], f["work"]) == ("eu", ["Marketing & Kommunikation"], True, ["Honorar"])
     assert f["where"][0]["km"] == "first" and page.input_value("#where") == "Stuttgart"
     assert (p["deg"], p["exp"], p["bamf"], p["langs"]) == ("ma", 2, True, ["Deutsch", "Französisch"])
-    assert not {"deg", "langs", "nohurdle"} & set(f) and not {"home", "abroad", "like"} & set(p)
-    page.locator('[data-without="Marketing & Kommunikation"]').click()
+    assert not {"deg", "langs", "nohurdle", "areas"} & set(f) and not {"home", "abroad", "like"} & set(p)
+    page.click('[data-areas="all"]')
     page.reload()
     assert page.evaluate("F.without") == []  # der Umzug läuft nur einmal
 

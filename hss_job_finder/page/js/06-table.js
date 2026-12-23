@@ -166,7 +166,7 @@ function render(resetPaging = true) {
   const poorRow = closed && list.length <= shown ? `<tr class="fit-head poor closed"><td colspan="10"><h2>${FIT_HEADS.poor}</h2> <span class="n">${plural(closed)}</span><button type="button" class="text-button" data-act="poor">anzeigen</button></td></tr>` : ""
   const gone = showMine ? goneMine() : [], out = jobs.filter(isHidden).length
   $("rows").innerHTML = list.length + gone.length ? visible.map((d, i) => head(d) + rowHtml(d, i)).join("") + poorRow + gone.map(goneRow).join("")
-    : `<tr class="empty"><td colspan="10">${showMine ? "Noch nichts gemerkt. Mit dem Stern merkst du dir eine Stelle." : showHidden ? "Nichts aussortiert." : 'Keine Stelle passt. Nimm oben einen Haken heraus oder <button class="text-button" data-act="reset">setze die Filter zurück</button>.'}</td></tr>`
+    : `<tr class="empty"><td colspan="10">${showMine ? "Noch nichts gemerkt. Mit dem Stern merkst du dir eine Stelle." : showHidden ? "Nichts aussortiert." : ALL_AREAS.length && !ticked().length ? "Kein Bereich ist angehakt." : 'Keine Stelle passt. Nimm oben einen Haken heraus oder <button class="text-button" data-act="reset">setze die Filter zurück</button>.'}</td></tr>`
   const left = list.length - shown
   $("more").hidden = left <= 0
   $("more").textContent = `Weitere ${Math.min(PAGE_SIZE, left)} zeigen (noch ${left})`
@@ -190,7 +190,7 @@ function render(resetPaging = true) {
   $("filter-count").textContent = set ? String(set) : ""
   $("filter-count").title = set ? `${set} Filter gesetzt` : ""
   $("show-results").textContent = `${listed.length} ${listed.length === 1 ? "Stelle" : "Stellen"} zeigen`
-  if (!showHidden && !showMine) updateCounts(listed.length)
+  if (!showHidden && !showMine) updateCounts()
   profileLine(); drawTools(); writeLink()
 }
 // Geht die Seite zwischen Handy- und Bildschirmbreite hin und her: Filter auf dem Bildschirm immer offen,

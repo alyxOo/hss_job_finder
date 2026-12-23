@@ -9,6 +9,12 @@ def open_all(page, url):
     page.evaluate("store.set(POOR_KEY, '1'); showPoor = true; render()")
 
 
+def only_area(page, name):
+    """Nur einen Bereich zeigen: erst alle abwählen, dann diesen anhaken."""
+    page.click('[data-areas="none"]')
+    page.check(f'#f-area input[value="{name}"]')
+
+
 def test_report(tmp_path):
     s = Job(source="Goethe", title="Lehrkraft <DaF> & mehr", url="https://x?a=1&b=2")
     F.score(s); s.new = True
@@ -397,14 +403,14 @@ def test_page_settings_saved_in_browser(tmp_path):
             page = browser.new_page()
             open_all(page, (tmp_path / "seite.html").as_uri())
             assert page.locator("#settings-save, #settings-load").count() == 0
-            page.locator('#f-area input[value="DaF"]').check()
+            page.locator('#f-area input[value="Marketing & Kommunikation"]').uncheck()
             assert page.locator("tr.job").count() == 1
             page.reload()
-            assert page.locator('#f-area input[value="DaF"]').is_checked() and page.locator("tr.job").count() == 1
+            assert not page.locator('#f-area input[value="Marketing & Kommunikation"]').is_checked() and page.locator("tr.job").count() == 1
             page.locator('.sheet-foot [data-act="reset"]').click()
             assert page.locator("tr.job").count() == 2
             page.reload()
-            assert not page.locator('#f-area input[value="DaF"]').is_checked()
+            assert page.locator("#f-area input:not(:checked)").count() == 0
         finally:
             browser.close()
 
@@ -426,12 +432,12 @@ def test_page_sidebar_on_wide_screens(tmp_path):
             page = browser.new_page(viewport={"width": 1366, "height": 800})
             open_all(page, (tmp_path / "seite.html").as_uri())
             assert page.locator("#sidebar #where").is_visible() and page.locator("#filter-box").is_hidden()
-            page.locator('#f-area input[value="DaF"]').check()
+            page.locator('#f-area input[value="Marketing & Kommunikation"]').uncheck()
             assert page.locator("tr.job").count() == 1
             chip = page.locator("#active [data-applied]")
-            assert chip.inner_text().split() == ["Bereich", "DaF"]
+            assert chip.inner_text().split() == ["ohne", "Marketing", "&", "Kommunikation"]
             chip.click()
-            assert page.locator("tr.job").count() == 2 and not page.locator('#f-area input[value="DaF"]').is_checked()
+            assert page.locator("tr.job").count() == 2 and page.locator('#f-area input[value="Marketing & Kommunikation"]').is_checked()
             # nichts ist eingeklappt und nichts lässt sich einklappen, auch die Sprachen stehen offen
             assert page.locator("#sidebar .fold, #sidebar .closed").count() == 0
             for box in ("#f-contract", "#f-work", "#f-enough", "#profile-body", "#startby", "#termto", "#days"):
@@ -446,8 +452,8 @@ def test_page_sidebar_on_wide_screens(tmp_path):
             browser.close()
 
 
-def test_page_box_numbers_show_the_change():
-    """Die Zahl am Haken sagt, wie viele Stellen dazukommen (+) oder wegfallen (−), wenn man ihn umschaltet."""
+def test_page_box_numbers_fit_the_list():
+    """Die Zahl am Haken sagt, wie viele Stellen es davon gibt, gemessen an den übrigen Filtern."""
     import shutil, tempfile, pathlib
     sync_api = pytest.importorskip("playwright.sync_api")
     chrome = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
@@ -464,14 +470,13 @@ def test_page_box_numbers_show_the_change():
             page = browser.new_page(viewport={"width": 1366, "height": 900})
             open_all(page, out.as_uri())
             n = lambda label: page.locator("label.check", has_text=label).locator(".n").inner_text()
-            assert n("DaF") == "2" and n("unbefristet") == "2"        # nichts gewählt: so viele Stellen hat die Auswahl, ohne Vorzeichen
-            page.locator('#f-area input[value="DaF"]').check()
-            assert n("DaF") == "+1"                                    # abwählen bringt Marketing zurück
-            # Sobald etwas gewählt ist, zählt die echte Änderung, auch in einer Gruppe ohne Haken (18.12.2026: DaF, dann
-            # Homeoffice zeigte "+48", obwohl die Liste kürzer wird)
-            assert n("Marketing") == "+1" and n("unbefristet") == "−1"
+            assert n("DaF") == "2" and n("unbefristet") == "2"
+            only_area(page, "DaF")
+            # Ein Haken zeigt danach genau so viele Stellen (18.12.2026: Homeoffice zeigte "+48", obwohl die Liste kürzer wird)
+            assert n("DaF") == "2" and n("Marketing") == "1" and n("unbefristet") == "1" and n("Honorar") == "1"
             page.locator('input[value="unbefristet"]').check()
-            assert n("Honorar") == "+1"                                # zweiter Haken der Gruppe ergänzt
+            assert page.locator("tr.job").count() == 1 and n("Honorar") == "1"  # der andere Haken der Gruppe zählt nicht mit
+            assert n("DaF") == "1" and n("Marketing") == "1"
         finally:
             browser.close()
 
@@ -765,7 +770,7 @@ def test_field_switch_shows_one_field_at_a_time(tmp_path):
             assert page.locator("#geo-info").is_hidden()
             areas = page.locator("#f-area label").all_inner_texts()
             assert not any("Stadt-" in a for a in areas)
-            page.locator('#f-area input[value="DaF"]').check()
+            only_area(page, "DaF")
             page.click('#field-switch [data-field="geo"]')
             page.wait_for_load_state()
             assert titles() == ["Quartiersmanager*in", "Referent*in Öffentlichkeitsarbeit Stadtentwicklung"]
@@ -838,12 +843,12 @@ def test_page_filters_in_the_link_and_saved_searches(tmp_path):
         try:
             page = browser.new_page()
             open_all(page, out.as_uri())
-            page.locator('#f-area input[value="DaF"]').check()
+            only_area(page, "DaF")
             link = page.url
             assert "#" in link
             other = browser.new_context().new_page()
             other.goto(link)
-            assert other.locator('#f-area input[value="DaF"]').is_checked() and other.locator("tr.job").count() == 1
+            assert other.locator("#f-area input:checked").count() == 1 and other.locator("tr.job").count() == 1
             page.locator("#search-name").fill("Nur DaF")
             page.locator("#search-save").click()
             assert page.locator("[data-saved]").count() == 1

@@ -69,7 +69,8 @@ function rateFit(d) {
   // Fach: Bereich und das verlangte Studium
   const best = d.areas.reduce((a, b) => (AREA_POINTS[b] ?? 0) > (AREA_POINTS[a] ?? 0) ? b : a, d.areas[0])
   const area = AREA_POINTS[best] ?? 0
-  const chosen = F.areas.length > 0 && d.areas.some(a => F.areas.includes(a))  // der Bereich ist im Filter gewählt
+  // Wer sich auf wenige Bereiche beschränkt, meint sie: Dann zählt auch Marketing nicht als fachfremd
+  const chosen = F.without.length > 0 && ticked().length <= 3 && d.areas.some(a => !F.without.includes(a))
   if (area >= 8) add(area, `Bereich ${best}`)
   else if (area >= 0 || !chosen) add(area, area < 0 ? `Bereich ${best}` : "")
   const kind = degreeOf(d)[0]
@@ -128,9 +129,8 @@ function rateFit(d) {
   } else if (!home && !d.remote) add(-3, "")
   if (!home && asks("Wohnsitz im Land nötig")) add(-10, "Wohnsitz im Land nötig")
 
-  // Kein Arbeitsplatz: die Ausbildung "Grünes Diplom" der Goethe-Institute, Kalender und Ähnliches
-  const noJob = /Grünes Diplom|Ausbildung zu[rm] (DaF-)?Lehrkraft|^Kalender\b/i.test(d.title)
-  if (noJob) add(-30, "Ausbildung oder Angebot, keine Stelle")
+  const noJob = /^Kalender\b/i.test(d.title)  // Goethe-Institut USA: "Kalender für Deutschlehrkräfte"
+  if (noJob) add(-30, "keine Stelle")
 
   // Bedingungen
   if (d.goodpay) add(4, "gut bezahlt")
@@ -150,7 +150,7 @@ function rateFit(d) {
 let fitVersion = ""
 const fitCache = new Map()
 function fitOf(d) {
-  const version = JSON.stringify([P, F.where, F.areas])
+  const version = JSON.stringify([P, F.where, F.without])
   if (version !== fitVersion) { fitVersion = version; fitCache.clear() }
   if (!fitCache.has(d)) fitCache.set(d, rateFit(d))
   return fitCache.get(d)

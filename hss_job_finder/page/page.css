@@ -14,6 +14,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font: 14.5px/1.45
 a { color: var(--petrol); text-underline-offset: .15em; }
 :focus-visible { outline: 2px solid var(--petrol); outline-offset: 2px; border-radius: 3px; }
 button, input, select, textarea { font: inherit; color: inherit; }
+input[type="checkbox"] { accent-color: var(--petrol); }
 mark { background: var(--marker); color: inherit; padding: 0 .06em; border-radius: 2px; }
 [hidden] { display: none !important; }
 .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 clamp(.7rem, 2.5vw, 1.8rem); }
@@ -442,20 +443,12 @@ tr.fit-head.closed td { padding-bottom: 1rem; }
 .chip input:checked + span { border-color: var(--petrol); background: var(--petrol-soft); color: var(--petrol); font-weight: 650; }
 .chip input:focus-visible + span { outline: 2px solid var(--petrol); outline-offset: 1px; }
 #f-enough { margin-top: .4rem; }
-/* Bereich: links der Haken, rechts das Minus */
-.area-row { display: flex; align-items: center; gap: .3rem; min-width: 0; }
-.area-row .check { min-width: 0; }
-.minus { flex: none; margin-left: auto; width: 1.15rem; height: 1.15rem; padding: 0; border: 1px solid var(--rule); border-radius: 50%; background: var(--sheet);
-  color: var(--muted); font-size: .85rem; line-height: 1; cursor: pointer; }
-.minus:hover { border-color: var(--ink); color: var(--ink); }
-.area-row.off .check { color: var(--muted); }
-.area-row.off .t { text-decoration: line-through; }
-.area-row.off .minus { border-color: var(--ink); background: var(--ink); color: #fff; }
+/* Bereich: neben dem Namen "alle" und "keine" */
+.pick { margin-left: .5rem; font-weight: 400; white-space: nowrap; }
+.pick .text-button { margin-left: .3rem; }
 @media (min-width: 761px) and (max-width: 1099px) {
   .profile-body { grid-template-columns: auto 1fr; gap: .4rem 2rem; }
   .set-row { justify-content: flex-start; }
-  .filter-panel .boxes .area-row { gap: .2rem; }
-  .filter-panel .boxes .minus { margin-left: .1rem; }
 }
 @media (max-width: 760px) {
   .profile-body { gap: .7rem; margin-top: .4rem; }
@@ -467,9 +460,7 @@ tr.fit-head.closed td { padding-bottom: 1rem; }
   .chips { gap: .4rem; }
   .chip { font-size: .95rem; }
   .chip span { padding: .5rem .8rem; }
-  .area-row .check { flex: 1; }
-  .minus { width: 2.4rem; height: 2.4rem; font-size: 1.2rem; }
-  .area-row { gap: .8rem; }
+  .pick .text-button { padding: .4rem .5rem; font-size: .95rem; }
   .fit-count { display: none; }
   tr.fit-head, tr.fit-head td { display: block; }
   tr.fit-head td { padding: .9rem .8rem .5rem; }
