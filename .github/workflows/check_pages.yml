@@ -1,13 +1,16 @@
 name: Seiten prüfen
 
-# Von Hand starten, bevor eine neue Quelle in die config.yaml kommt: zeigt im Protokoll, was GitHub auf der Seite sieht.
+# Von Hand starten, bevor eine neue Quelle in die config.yaml kommt: zeigt im Protokoll, was GitHub auf der Seite sieht (urls)
+# und welche Stellen ein Eintrag der config.yaml liefert (sources).
 on:
   workflow_dispatch:
     inputs:
       urls:
         description: "Adressen, mit Leerzeichen getrennt"
         type: string
-        required: true
+      sources:
+        description: "Einträge der config.yaml, Namensteile mit ; getrennt"
+        type: string
 
 permissions:
   contents: read
@@ -27,4 +30,5 @@ jobs:
       - name: Seiten ansehen
         env:
           URLS: ${{ inputs.urls }}
-        run: python -m hss_job_finder.check_pages "$URLS"
+          SOURCES: ${{ inputs.sources }}
+        run: python -m hss_job_finder.check_pages --config config.yaml --sources "$SOURCES" "$URLS"

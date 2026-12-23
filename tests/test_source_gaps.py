@@ -268,9 +268,39 @@ def test_university_with_its_initials_names_the_town(title, place):
 def test_check_pages_shows_what_a_source_offers():
     from hss_job_finder import check_pages
     html = """<title>Karriere</title><link rel="alternate" type="application/rss+xml" href="/jobs.rss">
-      <iframe src="https://jobs.example.org/embed"></iframe><a href="/impressum">Impressum</a>
+      <nav><h2>Menü</h2></nav><h1>Offene Stellen</h1><h3>Volontariat Lektorat</h3>
+      <iframe src="https://jobs.example.org/embed"></iframe><a href="/impressum">Impressum</a><a href="#stellen">Zu den Stellen</a>
       <a href="/karriere/lektorin#x">Lektor:in (m/w/d)</a><a href="/karriere/lektorin">Lektor:in (m/w/d)</a>
       <script type="application/ld+json">{"@type": "JobPosting"}</script>"""
     lines = check_pages.describe(html, "https://example.org/karriere")
-    assert lines == ["Titel: Karriere", "3 Links, 1 davon zu Stellen", "eingebettet: https://jobs.example.org/embed", "Feed: https://example.org/jobs.rss",
+    assert lines == ["Titel: Karriere", "4 Links, 1 davon zu Stellen", "Überschriften: Offene Stellen / Volontariat Lektorat",
+                     "eingebettet: https://jobs.example.org/embed", "Feed: https://example.org/jobs.rss",
                      "1 Anzeigen als JobPosting-Daten im Quelltext", "- Lektor:in (m/w/d) | https://example.org/karriere/lektorin"]
+
+
+def test_check_pages_reads_entries_of_the_config_like_a_run():
+    from hss_job_finder import check_pages
+
+    class Offline:
+        def text(self, url, **kw):
+            if "kaputt" in url:
+                raise requests.HTTPError("404")
+            return """<ul><li><a href="/job/1">Lektorin Linguistik (m/w/d)</a> <span>Berlin</span></li>
+                      <li><a href="/job/2">Koch (m/w/d)</a></li></ul>"""
+
+        def get(self, url, **kw):
+            r = requests.Response()
+            r.status_code, r._content, r.headers["Content-Type"] = 200, b"<p>Studium der Linguistik</p>", "text/html"
+            return r
+
+    entries = [{"name": "Verlag A", "url": "https://a.example/jobs", "link_contains": "/job/", "place": "Berlin"},
+               {"name": "Verlag B", "url": "https://kaputt.example/jobs", "link_contains": "/job/"},
+               {"name": "Verlag C", "url": "https://c.example/jobs", "link_contains": "/job/", "browser_only": True},
+               {"name": "Museum", "url": "https://m.example/jobs", "link_contains": "/job/"}]
+    cfg = {"areas": ["linguistics"], "sources": {"pages": {"list": entries}}}
+    lines = list(check_pages.try_sources("verlag a; Verlag B;verlag c", Offline(), cfg))
+    assert lines[0] == "== Verlag A" and lines[1] == "2 Stellen, 1 davon passen"
+    assert lines[2] == "+ Lektorin Linguistik (m/w/d) | Berlin | linguistics | https://a.example/job/1"
+    assert lines[3] == "- Koch (m/w/d) | Berlin |  | https://a.example/job/2"
+    assert lines[4] == "Anzeige gelesen, 22 Zeichen: Studium der Linguistik (https://a.example/job/1)"
+    assert lines[5:] == ["== Verlag B", "nicht abrufbar: HTTPError: 404", "== Verlag C", "liest nur das lokale Skript"]
