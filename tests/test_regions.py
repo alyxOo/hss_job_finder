@@ -237,7 +237,7 @@ def test_lists_that_open_their_entries_by_script():
       <script>var list = [{"url": "\\/vacature\\/374700\\/docent-duits-ziektevervanging"}]</script>"""
     entry = {"name": "MeesterBaan", "url": "https://www.meesterbaan.nl/vacatures/duits/utrecht", "link_contains": "/vacature/", "country": "Niederlande"}
     found = pages.jobs_from_addresses(html, entry["url"], entry["name"], entry["link_contains"], entry["country"])
-    assert [(j.title, j.url.split("/")[-2]) for j in found] == [("Docent duits", "374605"), ("Docent duits 2e gr", "374615"), ("Docent duits ziektevervanging", "374700")]
+    assert [(j.title, j.url.split("/")[-2]) for j in found] == [("Docent Duits", "374605"), ("Docent Duits 2e gr", "374615"), ("Docent Duits ziektevervanging", "374700")]
 
 
 def test_volunteers_and_student_jobs_are_recognised():

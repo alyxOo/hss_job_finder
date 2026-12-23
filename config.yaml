@@ -757,6 +757,7 @@ sources:
         area: humanities
         url: https://staatsgalerie.softgarden.io/widgets/jobs
         link_contains: /job/
+        skip_titles: "^initiativ"
         country: Deutschland
         place: Stuttgart
       - name: SWR, Journalismus und Redaktion
