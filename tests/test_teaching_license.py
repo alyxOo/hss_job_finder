@@ -107,3 +107,14 @@ def test_teacher_entries_from_before_are_read_again():
     s = job("Docent Duits", country="Niederlande")
     assert not details._usable(s, old)
     assert details._usable(s, {**old, "tl": 1})
+
+
+def test_classes_for_newcomers_depend_on_the_ad():
+    """Willkommens- und Vorbereitungsklassen suchen oft auch Lehrkräfte ohne Lehramt. Hier zählt nur, was die Anzeige verlangt, nicht
+    dass eine Schule oder ein Schulamt sucht (23.12.2026)."""
+    for title, employer in (("Lehrkräfte für Willkommensklassen (berlinweit)", "Senatsverwaltung für Bildung, Jugend und Familie"),
+                            ("Lehrkraft für die Vorbereitungsklasse (VKL)", "Staatliches Schulamt Stuttgart"), ("Lehrkraft (m/w/d) VABO", "Freie Schule Esslingen")):
+        open_to_all, strict = job(title), job(title, requirements=["Lehramt/Lehrbefähigung"])
+        open_to_all.employer = strict.employer = employer
+        assert not _drop()(open_to_all), title
+        assert _drop()(strict), title

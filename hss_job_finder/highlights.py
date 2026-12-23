@@ -73,9 +73,9 @@ SCHOOL_EMPLOYER = re.compile(r"schulamt|schulbehörde|kultusministerium|bildungs
                              r"(?<!sprach)(?<!volkshoch)(?<!hoch)(?<!musik)(?<!fahr)(?<!tanz)(?<!kunst)(?<!abend)"
                              r"(?<!fach)(?<!berufsfach)(?<!berufs)(?<!pflege)schule\b|gymnasium|"
                              r"(grund|real|gesamt|gemeinschafts|stadtteil|sekundar|förder|ober|mittel|haupt)schule", re.I)
-# Assistenz, Nachhilfe und Praktika verlangen kein Lehramt, außer die Anzeige sagt es
+# Assistenz, Nachhilfe, Praktika und Klassen für neu Zugewanderte verlangen kein Lehramt, außer die Anzeige sagt es
 NOT_TEACHER = re.compile(r"assist\w*|nachhilfe|lernbegleit\w*|betreu\w*|praktik\w*|intern\b|internship|hospitation|"
-                         r"teamer|educator|quereinst\w*|seiteneinst\w*", re.I)
+                         r"teamer|educator|quereinst\w*|seiteneinst\w*|" + req.NEWCOMER_CLASS, re.I)
 DAF_WORD = re.compile(r"\bdaf\b|\bdaz\b|als\s+(fremd|zweit)sprache|fremd-\s*und\s*zweitsprache|foreign language|"
                       r"integrationskurs\w*|berufssprachkurs\w*|\bbsk\b|\bolk\b|ortslehrkr\w*|sprachkurs\w*", re.I)
 # Niederlande und Belgien: Lehrkräfte an Schulen brauchen eine Lehrbefähigung (bevoegdheid, pedagogisch diploma)

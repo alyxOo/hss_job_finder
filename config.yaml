@@ -132,6 +132,9 @@ sources:
       - Deutsch online unterrichten
       - Online Dozent Deutsch
       - Sprachförderkraft      # Kitas und Schulen, in Baden-Württemberg "SprachFit" (23.12.2026)
+      - Willkommensklasse      # DaZ an Schulen, im Titel steht oft weder DaF noch DaZ (23.12.2026)
+      - Vorbereitungsklasse
+      - Alphabetisierung
     # Alle Begriffe geprüft am 16.12.2026 mit den Treffern der letzten 30 Tage. Neu dazu, weil sie passende Stellen
     # bringen, die kein anderer Begriff findet: Deutschlehrkraft, Dozent Deutsch (die Arbeitsagentur findet mit
     # "Deutschdozent" nichts), Publikationsmanagement, Verlagswesen, Redaktionsassistenz, Sprachtechnologie, Übersetzer
@@ -1095,6 +1098,15 @@ sources:
         ignore_robots: true
       - name: Berliner Karriereportal, Volkshochschule
         url: https://www.karriereportal-stellen.berlin.de/stellenangebote.html?filter%5Bvolltext%5D=Volkshochschule
+        link_contains: -de-j
+        more_pages: 2
+        page_param: start
+        page_step: 20
+        browser_only: true
+        ignore_robots: true
+      # DaZ an Berliner Schulen: "Lehrkräfte für Willkommensklassen (berlinweit)" schreibt die Senatsverwaltung dort aus
+      - name: Berliner Karriereportal, Willkommensklasse
+        url: https://www.karriereportal-stellen.berlin.de/stellenangebote.html?filter%5Bvolltext%5D=Willkommensklasse
         link_contains: -de-j
         more_pages: 2
         page_param: start

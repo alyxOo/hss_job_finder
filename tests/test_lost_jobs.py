@@ -104,3 +104,20 @@ def test_unread_geography_jobs_still_wait_when_the_page_has_another_area():
     assert waiting(s)
     s.preset_area = "geo_urban"
     assert not waiting(s)
+
+
+@pytest.mark.parametrize("title", [
+    "Lehrkräfte für Willkommensklassen (berlinweit)", "Lehrkraft (m/w/d) in einer Willkommensklasse", "Willkommensklasse: Lehrer:in gesucht (m/w/d)",
+    "Lehrkraft für Vorbereitungsklassen (VKL) (m/w/d)", "Lehrkraft (m/w/d) VABO", "Pädagogische Fachkraft als Lehrkraft für die VKL-Klassen",
+    "Lehrkraft Internationale Vorbereitungsklasse (IVK)", "Lehrkraft Sprachlernklasse (m/w/d)", "Lehrkraft Intensivklasse (m/w/d)",
+    "Dozent (m/w/d) Alphabetisierung", "Lehrkraft Alpha-Kurse (m/w/d)", "Kursleitung Alphabetisierung und Zweitschrift (m/w/d)"])
+def test_classes_for_newcomers_are_german_as_a_second_language(title):
+    """Unterricht für neu Zugewanderte heißt je Bundesland anders, und im Titel steht oft weder DaF noch DaZ (Frage vom 23.12.2026)."""
+    assert "daf" in areas(title)
+
+
+@pytest.mark.parametrize("title", [
+    "Erzieher:in für die Vorbereitungsklasse (m/w/d)", "Schulsozialarbeit Willkommensklassen (m/w/d)", "Sekretariat Willkommensschule",
+    "Projektleitung Alphabetisierung und Grundbildung (m/w/d)", "Lehrkraft Vorbereitungskurs Mathematik (m/w/d)", "Dozent (m/w/d) Meistervorbereitung"])
+def test_other_work_around_these_classes_stays_out(title):
+    assert "daf" not in areas(title)

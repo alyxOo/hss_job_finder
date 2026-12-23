@@ -194,6 +194,11 @@ EXPERIENCE = [
     ("Unterrichtserfahrung", re.compile(r"unterrichtserfahrung|lehrerfahrung|teaching experience|experience (in |of )?teaching", I)),
 ]
 
+# Unterricht für neu Zugewanderte heißt je Bundesland anders und nennt oft weder DaF noch DaZ: Willkommensklasse (Berlin),
+# Vorbereitungsklasse, VKL und VABO (Baden-Württemberg), IVK (Hamburg), Intensivklasse (Hessen), Sprachlernklasse (Niedersachsen).
+# Gebraucht vom DaF-Filter und von der Regel zum Lehramt (highlights.py)
+NEWCOMER_CLASS = r"(?:willkommens|vorbereitungs|sprachlern|intensiv)klasse\w*|\bVKL\b|\bVABO\b|\bIVK\b"
+
 LANGUAGES = {
     "Englisch": r"englisch\w*|english|anglais|ingl[ée]s",
     "Französisch": r"französisch\w*|french|fran[çc]ais|franc[ée]s",

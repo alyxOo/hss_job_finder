@@ -4,7 +4,10 @@ from __future__ import annotations
 import re
 
 from ..model import Job
+from ..requirements import NEWCOMER_CLASS
 from .base import I, _hits
+
+TEACHES = r"\b(?:lehrkr|lehrer|lehrperson|dozent|honorarkr|kursleit|unterricht)\w*"
 
 # Treffer, die allein schon eine DaF-Stelle anzeigen
 STRONG = [
@@ -21,6 +24,8 @@ STRONG = [
     re.compile(r"(?<![\w/])(?:Job-?)?BSK(?![\w])"),     # Berufssprachkurs, nur in Großbuchstaben
     re.compile(r"\bdaf[-\s]?(?:dozent|lehr|lektor|trainer|kursleit)", I),  # auch "DAFDozent"
     re.compile(r"alphabetisierungskurs", I),
+    re.compile(rf"{TEACHES}[^|]{{0,60}}\balpha(?:betisierung|-?kurs)|\balpha(?:betisierung|-?kurs)\w*[^|]{{0,60}}{TEACHES}", I),
+    re.compile(rf"{TEACHES}[^|]{{0,60}}(?:{NEWCOMER_CLASS})|(?:{NEWCOMER_CLASS})[^|]{{0,60}}{TEACHES}", I),
     re.compile(r"\bda[fz]\s*/\s*da[fz]\b", I),           # "DAF/DAZ" in Großbuchstaben, nie Lkw
     re.compile(r"fachsprach(?:prüfung|kurs)\w*", I),        # Fachsprachprüfung Medizin/Pflege: Deutsch für Fachkräfte
     re.compile(r"\bdeutsch-?(lehr|dozent|trainer|tutor|kurs|assistent|lektor|förder|unterricht|koordinat)", I),
