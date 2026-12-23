@@ -4,7 +4,7 @@
 # Apotheker Verlag), dazu die gesperrten Seiten der Kulturgeographie in Berlin (Punkt 5) und alles, was GitHub zuletzt nicht
 # abrufen konnte. Das Hochladen erledigt hss_job_finder_browser selbst und nennt am Ende die Stellen je Seite.
 #
-#   ./fetch_jobs.sh                  von Hand starten, fragt nach den Quellen
+#   ./fetch_jobs.sh                  von Hand starten, fragt nach den Quellen und bietet den täglichen Start an (t)
 #   ./fetch_jobs.sh --daily          ab jetzt jeden Tag um 12:30 Uhr von selbst, ohne Fragen
 #   ./fetch_jobs.sh --daily 18:00    dasselbe zu einer anderen Uhrzeit
 #   ./fetch_jobs.sh --daily off      wieder ausschalten
@@ -17,29 +17,44 @@ cd "$DIR"
 AUTO=""
 if [ "${1:-}" = "--auto" ]; then AUTO=1; fi
 finish() {
+  release  # wer das Fenster offen lässt, hält den täglichen Start nicht auf
   if [ -z "$AUTO" ]; then echo; read -r -p "Fertig. Eingabetaste schließt das Fenster. " _; fi
   exit "${1:-0}"
 }
 
+# Nur ein Lauf zur Zeit, sonst lesen der tägliche und ein von Hand gestarteter dieselben Seiten doppelt
+RUNNING="${XDG_RUNTIME_DIR:-/tmp}/hss_job_finder_fetch.pid"
+claim() {
+  local other
+  other="$(cat "$RUNNING" 2>/dev/null)"
+  if [ -n "$other" ] && [ "$other" != "$$" ] && grep -qa fetch_jobs "/proc/$other/cmdline" 2>/dev/null; then
+    echo "Es läuft schon ein Abruf."
+    finish 0
+  fi
+  echo "$$" > "$RUNNING"
+}
+release() { if [ "$(cat "$RUNNING" 2>/dev/null)" = "$$" ]; then rm -f "$RUNNING"; fi; }
+
 # Täglicher Start über systemd. War der Rechner um die Uhrzeit aus, startet der Lauf nach dem nächsten Anmelden.
 UNIT="hss_job_finder_fetch"
 UNITS="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
-if [ "${1:-}" = "--daily" ]; then
-  at="${2:-12:30}"
-  if ! systemctl --user show-environment >/dev/null 2>&1; then
-    echo "Der tägliche Start braucht Linux mit systemd. Hier geht nur der Start von Hand: ./fetch_jobs.sh"
-    exit 1
+has_systemd() { systemctl --user show-environment >/dev/null 2>&1; }
+daily_time() {  # die eingestellte Uhrzeit, leer ohne täglichen Start
+  if [ -f "$UNITS/$UNIT.timer" ] && systemctl --user is-enabled --quiet "$UNIT.timer" 2>/dev/null; then
+    sed -n 's/^OnCalendar=\*-\*-\* \(.*\):00$/\1/p' "$UNITS/$UNIT.timer"
   fi
-  if [ "$at" = "off" ]; then
-    systemctl --user disable --now "$UNIT.timer" >/dev/null 2>&1
-    rm -f "$UNITS/$UNIT.timer" "$UNITS/$UNIT.service"
-    systemctl --user daemon-reload
-    echo "Der tägliche Start ist ausgeschaltet."
-    exit 0
-  fi
+}
+daily_off() {
+  systemctl --user disable --now "$UNIT.timer" >/dev/null 2>&1
+  rm -f "$UNITS/$UNIT.timer" "$UNITS/$UNIT.service"
+  systemctl --user daemon-reload
+  echo "Der tägliche Start ist ausgeschaltet."
+}
+daily_on() {
+  local at="$1"
   if ! printf '%s' "$at" | grep -Eq '^([01]?[0-9]|2[0-3]):[0-5][0-9]$'; then
-    echo "Uhrzeit bitte so: ./fetch_jobs.sh --daily 18:00 (ausschalten mit --daily off)"
-    exit 1
+    echo "Uhrzeit bitte so: 18:00. Ausschalten mit: off"
+    return 1
   fi
   mkdir -p "$UNITS"
   cat > "$UNITS/$UNIT.service" <<SERVICE
@@ -62,18 +77,33 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 TIMER
-  systemctl --user daemon-reload && systemctl --user enable --now "$UNIT.timer" >/dev/null 2>&1 \
-    || { echo "Einrichten fehlgeschlagen."; exit 1; }
+  # restart statt enable --now: startet auch einen schon laufenden Timer neu, damit eine geänderte Uhrzeit gleich gilt
+  { systemctl --user daemon-reload && systemctl --user enable "$UNIT.timer" && systemctl --user restart "$UNIT.timer"; } >/dev/null 2>&1 \
+    || { echo "Einrichten fehlgeschlagen."; return 1; }
   echo "Eingerichtet: Der HSS Job Finder liest ab jetzt jeden Tag um $at Uhr die gesperrten Seiten und lädt die Stellen hoch."
   echo "Dabei öffnet sich ein verkleinertes Chrome-Fenster, das du offen lässt. Was gelesen wurde, steht in last_run.log."
-  echo "Ausschalten: ./fetch_jobs.sh --daily off"
-  exit 0
+  echo "Hast du an einem Tag schon alles von Hand gelesen, fällt er aus."
+  echo "Ändern oder ausschalten: ./fetch_jobs.sh starten und t wählen, oder ./fetch_jobs.sh --daily off"
+}
+if [ "${1:-}" = "--daily" ]; then
+  if ! has_systemd; then
+    echo "Der tägliche Start braucht Linux mit systemd. Hier geht nur der Start von Hand: ./fetch_jobs.sh"
+    exit 1
+  fi
+  case "${2:-12:30}" in
+    off|aus) daily_off ;;
+    *) daily_on "${2:-12:30}" ;;
+  esac
+  exit
 fi
 
 LOG="$DIR/last_run.log"
 if [ -n "$AUTO" ] && [ -z "${HSS_JOB_FINDER_UPDATED:-}" ]; then
   # Heute schon gelesen, etwa von Hand: Ein zweiter Lauf brächte nur eine Sperre bei Goethe
-  if grep -Eq "^Lauf vom $(date '+%d.%m.%Y').*(alle|goethe|--auto)" "$LOG" 2>/dev/null && grep -q "^Lauf beendet" "$LOG"; then exit 0; fi
+  if grep -Eq "^Lauf vom $(date '+%d.%m.%Y').*(alle|goethe|--auto)" "$LOG" 2>/dev/null && grep -q "^Lauf beendet" "$LOG"; then
+    echo "Täglicher Start um $(date '+%H:%M'): heute schon gelesen, nichts zu tun" >> "$LOG"
+    exit 0
+  fi
   # Gleich nach dem Anmelden fehlen dem Dienst noch Bildschirm und Netz, bis zu fünf Minuten darauf warten
   for _ in $(seq 60); do
     eval "$(systemctl --user show-environment | grep -E '^(DISPLAY|WAYLAND_DISPLAY|XAUTHORITY|XDG_SESSION_TYPE|DBUS_SESSION_BUS_ADDRESS|SSH_AUTH_SOCK)=' | sed 's/^/export /')"
@@ -83,14 +113,7 @@ if [ -n "$AUTO" ] && [ -z "${HSS_JOB_FINDER_UPDATED:-}" ]; then
   export GIT_TERMINAL_PROMPT=0  # fehlt die Anmeldung bei GitHub, abbrechen statt auf eine Eingabe warten
 fi
 
-# Nur ein Lauf zur Zeit, sonst lesen der tägliche und ein von Hand gestarteter dieselben Seiten doppelt
-RUNNING="${XDG_RUNTIME_DIR:-/tmp}/hss_job_finder_fetch.pid"
-other="$(cat "$RUNNING" 2>/dev/null)"
-if [ -n "$other" ] && [ "$other" != "$$" ] && grep -qa fetch_jobs "/proc/$other/cmdline" 2>/dev/null; then
-  echo "Es läuft schon ein Abruf."
-  finish 0
-fi
-echo "$$" > "$RUNNING"
+claim
 
 # Umbenennung von LingDaFJobs in hss_job_finder (19.12.2026): Merkzettel, Einstellungen und Browserprofil
 # an den neuen Ort verschieben, die Adresse von GitHub anpassen. Gelöscht wird dabei nichts.
@@ -164,16 +187,44 @@ fi
 
 pip install --quiet -e ".[browser]" || { echo "Installation fehlgeschlagen."; finish 1; }
 
+# t im Menü: den täglichen Start einschalten, seine Uhrzeit ändern oder ihn ausschalten
+ask_daily() {
+  local now at
+  now="$(daily_time)"
+  if [ -n "$now" ]; then
+    read -r -p "Neue Uhrzeit, \"aus\" schaltet ihn ab, Enter = $now Uhr bleibt: " at
+    if [ -z "$at" ]; then return; fi
+  else
+    read -r -p "Um wie viel Uhr? Enter = 12:30: " at
+  fi
+  case "$at" in
+    off|aus) daily_off ;;
+    *) daily_on "${at:-12:30}" ;;
+  esac
+}
+
 # Ohne Optionen fragt das Skript, welche Quellen gelesen werden (Enter = alle). Mit Optionen (--only daad, --auto) nicht.
 if [ "$#" -eq 0 ] && [ -t 0 ]; then
-  echo
-  echo "Welche Quellen sollen gelesen werden?"
-  echo "  1  Goethe-Institut (je Lauf ein Teil der Länder, dauert etwa 10 Minuten)"
-  echo "  2  DAAD"
-  echo "  3  KULTweet"
-  echo "  4  übrige Seiten (baito, Glassdoor, Hueber, Klett Sprachen, service.bund.de ... und was GitHub nicht abrufen konnte)"
-  echo "  5  Kulturgeographie Berlin (Berliner Karriereportal, Glassdoor, service.bund.de, stellenanzeigen.de, baito)"
-  read -r -p "Nummern, z. B. 234 oder 2 3 4 5. Enter = alle: " choice
+  release  # solange das Menü offen steht, darf der tägliche Start laufen
+  while :; do
+    echo
+    echo "Welche Quellen sollen gelesen werden?"
+    echo "  1  Goethe-Institut (je Lauf ein Teil der Länder, dauert etwa 10 Minuten)"
+    echo "  2  DAAD"
+    echo "  3  KULTweet"
+    echo "  4  übrige Seiten (baito, Glassdoor, Hueber, Klett Sprachen, service.bund.de ... und was GitHub nicht abrufen konnte)"
+    echo "  5  Kulturgeographie Berlin (Berliner Karriereportal, Glassdoor, service.bund.de, stellenanzeigen.de, baito)"
+    keys="Nummern, z. B. 234 oder 2 3 4 5. Enter = alle: "
+    if has_systemd; then
+      daily="$(daily_time)"
+      if [ -n "$daily" ]; then daily="um $daily Uhr"; fi
+      echo "  t  täglich von selbst lesen (zurzeit ${daily:-aus})"
+      keys="Nummern, z. B. 234 oder 2 3 4 5, oder t. Enter = alle: "
+    fi
+    read -r -p "$keys" choice
+    if [[ "$choice" =~ ^[[:space:]]*[tT][[:space:]]*$ ]] && has_systemd; then ask_daily; else break; fi
+  done
+  claim
   only=""
   # Jede Ziffer zählt einzeln, Leerzeichen oder Kommas sind egal: "234", "2 3 4" und "2,3,4" sind dasselbe
   for n in $(printf '%s' "$choice" | grep -o '[^[:space:],]'); do

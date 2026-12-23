@@ -1,7 +1,10 @@
-"""fetch_jobs.sh: täglicher Start über systemd. Das Skript läuft in einem leeren Ordner mit einem nachgemachten systemctl."""
+"""fetch_jobs.sh: täglicher Start über systemd und das Menü. Das Skript läuft in einem leeren Ordner mit einem nachgemachten
+systemctl, das Menü in einem echten Terminal (pty)."""
 import os
+import pty
 import shutil
 import subprocess
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -33,7 +36,53 @@ def run(tmp_path):
         done = subprocess.run(["bash", str(folder / "fetch_jobs.sh"), *args], env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
         return done, calls.read_text().splitlines() if calls.exists() else []
     start.units, start.folder, start.tools = home / ".config" / "systemd" / "user", folder, tools
+    start.env, start.calls, start.lock = env, calls, tmp_path / "hss_job_finder_fetch.pid"
     return start
+
+
+@pytest.fixture
+def menu(run):
+    """Startet das Skript im Terminal. Python-Umgebung, pip und der Browser sind nachgemacht, der Browser schreibt mit, was er lesen soll."""
+    venv = Path(run.env["HOME"]) / ".cache" / "hss_job_finder" / "venv" / "bin"
+    venv.mkdir(parents=True)
+    (venv / "activate").write_text("")
+    for path, text in ((venv / "python", "exit 0"), (run.tools / "pip", "exit 0"),
+                       (run.tools / "hss_job_finder_browser", f'echo "browser $*, Sperre: $(cat "{run.lock}")" >> "{run.calls}"')):
+        path.write_text(f"#!/bin/sh\n{text}\n")
+        path.chmod(0o755)
+
+    class Session:
+        def __init__(self):
+            run.calls.unlink(missing_ok=True)
+            self.keys, inside = pty.openpty()
+            self.log = run.folder / "screen.txt"
+            self.process = subprocess.Popen(["bash", str(run.folder / "fetch_jobs.sh")], env=run.env, stdin=inside,
+                                            stdout=self.log.open("w"), stderr=subprocess.STDOUT)
+            os.close(inside)
+
+        def wait_for(self, text, times=1):
+            for _ in range(200):
+                if self.screen().count(text) >= times:
+                    return
+                time.sleep(0.05)
+            raise AssertionError(f"{text!r} fehlt in:\n{self.screen()}")
+
+        def screen(self):
+            return self.log.read_text()
+
+        def type(self, *answers):
+            for answer in answers:
+                os.write(self.keys, f"{answer}\n".encode())
+
+        def close(self):
+            self.type("")
+            self.process.wait(timeout=20)
+            os.close(self.keys)
+
+        def read(self):
+            """Was der Browser lesen sollte."""
+            return [c for c in run.calls.read_text().splitlines() if c.startswith("browser")] if run.calls.exists() else []
+    return Session
 
 
 def test_daily_start_is_set_up_changed_and_removed(run):
@@ -42,8 +91,10 @@ def test_daily_start_is_set_up_changed_and_removed(run):
     assert done.returncode == 0 and "12:30 Uhr" in done.stdout
     assert "OnCalendar=*-*-* 12:30:00" in timer.read_text() and "Persistent=true" in timer.read_text()
     assert f'ExecStart="{run.folder}/fetch_jobs.sh" --auto' in service.read_text()
-    assert "--user enable --now hss_job_finder_fetch.timer" in calls and not any(c.startswith(("git", "python3")) for c in calls)
-    assert run("--daily", "18:05")[0].returncode == 0 and "OnCalendar=*-*-* 18:05:00" in timer.read_text()
+    assert "--user enable hss_job_finder_fetch.timer" in calls and not any(c.startswith(("git", "python3")) for c in calls)
+    done, calls = run("--daily", "18:05")
+    assert done.returncode == 0 and "OnCalendar=*-*-* 18:05:00" in timer.read_text()
+    assert "--user restart hss_job_finder_fetch.timer" in calls  # auch ein laufender Timer nimmt die neue Uhrzeit
     if shutil.which("systemd-analyze"):
         checked = subprocess.run(["systemd-analyze", "verify", "--user", str(timer)], capture_output=True, text=True)
         assert "hss_job_finder_fetch" not in checked.stderr, checked.stderr
@@ -68,7 +119,7 @@ def test_the_daily_run_does_not_read_twice_a_day(run):
     today = datetime.now().strftime("%d.%m.%Y")
     log.write_text(f"Lauf vom {today} 09:10, Quellen: alle\nLauf beendet 09:55\n")
     done, calls = run("--auto")
-    assert done.returncode == 0 and calls == []
+    assert done.returncode == 0 and calls == [] and "heute schon gelesen" in log.read_text()
     # Ein abgebrochener Lauf und einer nur mit anderen Quellen zählen nicht. Das Netz ist hier nachgemacht und fehlt, deshalb
     # genügt es, dass die Prüfung weitergeht.
     for text in (f"Lauf vom {today} 09:10, Quellen: alle\n", f"Lauf vom {today} 09:10, Quellen: --only daad\nLauf beendet 09:12\n"):
@@ -77,13 +128,83 @@ def test_the_daily_run_does_not_read_twice_a_day(run):
         assert check.returncode != 0
 
 
-def test_two_runs_at_once_are_prevented(run, tmp_path):
+def test_two_runs_at_once_are_prevented(run):
     other = subprocess.Popen(["bash", "-c", "exec -a fetch_jobs.sh sleep 30"])
     try:
-        (tmp_path / "hss_job_finder_fetch.pid").write_text(str(other.pid))
-        import time
+        run.lock.write_text(str(other.pid))
         time.sleep(0.3)
         done, calls = run()
         assert "Es läuft schon ein Abruf" in done.stdout and calls == []
+    finally:
+        other.kill()
+
+
+# ---------- Auswahl am Anfang ----------
+def test_the_menu_offers_the_daily_start(run, menu):
+    """t am Anfang des Skripts: Uhrzeit nennen oder mit der Eingabetaste 12:30 nehmen, danach geht es im Menü weiter."""
+    s = menu()
+    s.type("t", "", "2")
+    s.wait_for("Fertig.")
+    s.close()
+    first, second = s.screen().split("Welche Quellen sollen gelesen werden?")[1:]
+    assert "  t  täglich von selbst lesen (zurzeit aus)" in first and "zurzeit um 12:30 Uhr" in second
+    assert "OnCalendar=*-*-* 12:30:00" in (run.units / "hss_job_finder_fetch.timer").read_text()
+    assert len(s.read()) == 1 and "--only daad" in s.read()[0]  # das t selbst ist keine Quelle
+
+
+def test_the_menu_changes_and_stops_the_daily_start(run, menu):
+    timer = run.units / "hss_job_finder_fetch.timer"
+    run("--daily", "07:15")
+    s = menu()
+    s.type("T", "", "t", "18:05", "t", "aus", "3")
+    s.wait_for("Fertig.")
+    s.close()
+    shown = [part.split("(zurzeit ")[1].split(")")[0] for part in s.screen().split("Welche Quellen sollen gelesen werden?")[1:]]
+    assert shown == ["um 07:15 Uhr", "um 07:15 Uhr", "um 18:05 Uhr", "aus"], s.screen()
+    assert not timer.exists() and "--only kultweet" in s.read()[0]
+
+
+def test_a_wrong_time_in_the_menu_sets_up_nothing(run, menu):
+    s = menu()
+    s.type("t", "abends", "2")
+    s.wait_for("Fertig.")
+    s.close()
+    assert "Uhrzeit bitte so: 18:00" in s.screen() and not run.units.exists() and len(s.read()) == 1
+
+
+def test_without_systemd_the_menu_does_not_offer_the_daily_start(run, menu):
+    (run.tools / "systemctl").write_text("#!/bin/sh\nexit 1\n")
+    s = menu()
+    s.type("t2")
+    s.wait_for("Fertig.")
+    s.close()
+    assert "täglich von selbst" not in s.screen() and "Unbekannte Nummer: t" in s.screen() and "--only daad" in s.read()[0]
+
+
+def test_an_open_window_does_not_stop_the_daily_run(run, menu):
+    """Wer den täglichen Start im Menü einschaltet und das Fenster offen lässt, soll ihn trotzdem bekommen: Die Sperre gegen zwei
+    Läufe gilt nur, solange wirklich gelesen wird, nicht im Menü und nicht vor "Eingabetaste schließt das Fenster"."""
+    s = menu()
+    s.wait_for("Enter = alle")
+    assert not run.lock.exists()
+    s.type("2")
+    s.wait_for("Fertig.")
+    assert not run.lock.exists()
+    assert s.read()[0].endswith(f"Sperre: {s.process.pid}")
+    s.close()
+
+
+def test_the_menu_does_not_start_a_second_run(run, menu):
+    """Der tägliche Lauf hat begonnen, während das Menü offen stand."""
+    s = menu()
+    s.wait_for("Enter = alle")
+    other = subprocess.Popen(["bash", "-c", "exec -a fetch_jobs.sh sleep 30"])
+    try:
+        run.lock.write_text(str(other.pid))
+        time.sleep(0.3)
+        s.type("2")
+        s.wait_for("Es läuft schon ein Abruf")
+        s.close()
+        assert s.read() == [] and run.lock.read_text() == str(other.pid)  # die Sperre des anderen Laufs bleibt
     finally:
         other.kill()

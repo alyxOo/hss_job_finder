@@ -53,7 +53,7 @@ Some sites cannot be reached from GitHub. The owner of the repository reads them
 local computer, and the script uploads the results to the `data` branch. The next run on GitHub includes them.
 
 ```
-./fetch_jobs.sh                  # start by hand, asks which sources to read
+./fetch_jobs.sh                  # start by hand, asks which sources to read, t in this menu sets up the daily start
 ./fetch_jobs.sh --daily 12:30    # from now on every day at this time (Linux with systemd)
 ./fetch_jobs.sh --daily off      # stop the daily start
 ```
