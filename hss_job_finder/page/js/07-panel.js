@@ -29,7 +29,8 @@ function closeFilters() {
 $("show-results").addEventListener("click", closeFilters)
 if (ui.filterBox.open) ui.filterBox.dispatchEvent(new Event("toggle"))
 function resetAll() {
-  F = { ...DEFAULT }  // "Das bringe ich mit" bleibt stehen
+  // Danach sind alle Stellen wieder da. Was nur die Reihenfolge bestimmt, bleibt: "Das bringe ich mit" und ein Ort mit "zuerst".
+  F = { ...DEFAULT, where: F.where.filter(w => w.km === "first") }
   onlyFresh = false
   ui.search.value = ""; drawWhere()
   syncBoxes(); saveState(); render()

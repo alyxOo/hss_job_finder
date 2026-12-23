@@ -25,7 +25,7 @@ from .countries import country_code
 from .model import Job
 
 FILLER_WORDS = {"m", "w", "d", "f", "x", "div", "und", "oder", "für", "fuer", "der", "die", "das", "den", "dem", "des",
-                "ein", "eine", "einen", "in", "im", "am", "an", "als", "mit", "zum", "zur", "a", "the", "of", "for",
+                "ein", "eine", "einen", "in", "im", "am", "an", "auf", "als", "mit", "zum", "zur", "a", "the", "of", "for",
                 "and", "or", "to", "at", "h", "all", "genders", "gender", "mwd", "wmd", "dmw", "mfd", "fmd", "mfx",
                 "vollzeit", "teilzeit", "full", "time", "part", "befristet", "unbefristet"}
 LEGAL_FORM = re.compile(r"\b(gmbh|ggmbh|mbh|ag|kg|e\s?v|ev|ug|gbr|ltd|limited|inc|llc|plc|sa|sl|s\s?l|srl|bv|b\s?v|"
@@ -54,7 +54,8 @@ def title_key(title: str) -> str:
 SHORT_NAMES = [(re.compile(long, re.I), short) for long, short in (
     (r"industrie-?\s+und\s+handelskammer(?:\s+(?:zu|für))?", "ihk"), (r"handwerkskammer", "hwk"), (r"deutsche[sn]?\s+rote[sn]?\s+kreuz(?:es)?", "drk"),
     (r"arbeiterwohlfahrt", "awo"), (r"volkshochschule", "vhs"), (r"landeshauptstadt", "stadt"), (r"internationaler\s+bund", "ib"),
-    (r"christliche[sr]?\s+jugenddorfwerk\s+deutschlands?", "cjd"), (r"berufsfortbildungswerk", "bfw"))]
+    (r"christliche[sr]?\s+jugenddorfwerk\s+deutschlands?", "cjd"), (r"berufsfortbildungswerk", "bfw"),
+    (r"german\s+institute\s+for\s+international\s+educational\s+research|dipf\b.*leibniz-institut.*", "dipf"))]
 # Manche Anzeigen nennen statt des Arbeitgebers die Börse, auf der sie stehen
 JOB_BOARD = re.compile(r"^\s*(?:meinestadt\.de|jobware|stepstone|indeed|glassdoor|jobbörse\w*|stellenanzeigen\.de|kimeta|yourfirm|"
                        r"börsenverein\s+des\s+deutschen\s+buchhandels)\b", re.I)

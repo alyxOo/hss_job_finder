@@ -37,7 +37,8 @@ function nearHome(d) {
   return spot && spot.km <= NEAR_KM ? spot : null
 }
 
-const yearsAsked = d => Math.max(0, ...d.requirements.map(r => { const m = /^(\d+) Jahre? Erfahrung$/.exec(r); return m ? +m[1] : 0 }))
+// Ein Praktikum verlangt keine Berufsjahre, dort meint der Satz die Kollegen oder den Betrieb
+const yearsAsked = d => d.lv === "intern" ? 0 : Math.max(0, ...d.requirements.map(r => { const m = /^(\d+) Jahre? Erfahrung$/.exec(r); return m ? +m[1] : 0 }))
 // Was einem für eine Stelle fehlt, mit denselben Namen wie in der Spalte Voraussetzungen. Danach blendet "nur Stellen, für
 // die das reicht" aus. Ein oder zwei Jahre mehr Erfahrung als vorhanden gelten noch nicht als Hürde.
 const YEARS_REACH = { 0: 2, 2: 3, 3: 5 }
@@ -49,7 +50,7 @@ function lacksOf(d) {
     if (h === "Promotion" || h === "Lehramt/Lehrbefähigung" || h.startsWith("Arbeitserlaubnis") || (h === "Einschreibung nötig" && !P.enrolled)) out.push(h)
   out.push(...d.need.filter(l => !spoken().includes(l)))
   if (yearsAsked(d) > YEARS_REACH[P.exp]) out.push(`${yearsAsked(d)} Jahre Erfahrung`)
-  if (asks("mehrjährige Erfahrung") && !P.exp) out.push("mehrjährige Erfahrung")
+  if (asks("mehrjährige Erfahrung") && !P.exp && d.lv !== "intern") out.push("mehrjährige Erfahrung")
   if (asks("DaF/DaZ-Qualifikation") && daf && !P.daf) out.push("DaF/DaZ-Qualifikation")
   if (asks("BAMF-Zulassung") && !P.bamf) out.push("BAMF-Zulassung")
   return out
@@ -91,7 +92,7 @@ function rateFit(d) {
     const missing = P.exp >= 3 ? years - 5 : years - P.exp
     if (missing > 0) add(-Math.min(34, [0, 6, 13, 21, 27][missing] ?? 34), `${years} Jahr${years > 1 ? "e" : ""} Erfahrung verlangt`)
     else add(5, "Erfahrung reicht")
-  } else if (asks("mehrjährige Erfahrung")) P.exp >= 3 ? add(5, "Erfahrung reicht") : add(P.exp ? -9 : -18, "mehrjährige Erfahrung verlangt")
+  } else if (asks("mehrjährige Erfahrung") && d.lv !== "intern") P.exp >= 3 ? add(5, "Erfahrung reicht") : add(P.exp ? -9 : -18, "mehrjährige Erfahrung verlangt")
   else if (starter) add(P.exp >= 3 ? 2 : 12, d.lv === "junior" ? "Einstiegsstelle" : "Einstieg möglich")
   else if (asks("erste Erfahrung") && !P.exp) add(-3, "erste Erfahrung erwartet")
   if (d.lv === "intern") add(P.enrolled ? 8 : -8, "Praktikum")
@@ -127,6 +128,10 @@ function rateFit(d) {
   } else if (!home && !d.remote) add(-3, "")
   if (!home && asks("Wohnsitz im Land nötig")) add(-10, "Wohnsitz im Land nötig")
 
+  // Kein Arbeitsplatz: die Ausbildung "Grünes Diplom" der Goethe-Institute, Kalender und Ähnliches
+  const noJob = /Grünes Diplom|Ausbildung zu[rm] (DaF-)?Lehrkraft|^Kalender\b/i.test(d.title)
+  if (noJob) add(-30, "Ausbildung oder Angebot, keine Stelle")
+
   // Bedingungen
   if (d.goodpay) add(4, "gut bezahlt")
   if (d.work.includes("Zeitarbeit")) add(-4, "Zeitarbeit")
@@ -135,7 +140,9 @@ function rateFit(d) {
 
   // Fehlt etwas Verlangtes, passt die Stelle höchstens teilweise, auch wenn alles andere dafür spricht
   const lacks = lacksOf(d)
-  const score = Math.max(0, Math.min(lacks.length ? FIT_GOOD - 1 : 100, Math.round(points)))
+  // Eine DaF-Stelle, für die man alles mitbringt, passt wenigstens teilweise, auch außerhalb der EU und ungelesen
+  const least = daf && !lacks.length && !noJob && d.lv !== "senior" ? FIT_OK : 0
+  const score = Math.max(least, Math.min(lacks.length ? FIT_GOOD - 1 : 100, Math.round(points)))
   const sorted = list => list.sort((a, b) => b[0] - a[0]).map(x => x[1])
   return { score, level: score >= FIT_GOOD ? "good" : score >= FIT_OK ? "ok" : "poor", plus: sorted(plus), minus: sorted(minus), lacks }
 }

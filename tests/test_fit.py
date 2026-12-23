@@ -161,6 +161,28 @@ def test_same_teaching_job_in_the_eu_comes_before_one_overseas(open_page):
     assert score(page, "Teacher B")["score"] >= score(page, "Teacher A")["score"] + 8
 
 
+def test_a_daf_job_you_qualify_for_is_never_folded_away(open_page):
+    """Rund 50 Stellen der Goethe-Institute außerhalb der EU standen am 23.12.2026 mit 48 Punkten unter "Passt eher nicht",
+    nur weil das Tool ihre Anzeige nicht gelesen hat."""
+    s = Job(source="Goethe-Institut Ruanda", title="Honorarlehrkraft", url="https://example.org/ruanda", areas=["daf"], country="Ruanda")
+    course = Job(source="Goethe-Institut Jordanien", title="Ausbildung „Grünes Diplom“", url="https://example.org/diplom", areas=["daf"], country="Jordanien")
+    head = job("Leitung Fachbereich Deutsch", areas=["daf"], country="Mexico")
+    master = job("Deutschlehrer", "Hochschulstudium (Master).", areas=["daf"], country="Mexico")
+    page = open_page([s, course, head, master])
+    assert score(page, "Honorarlehrkraft")["level"] == "ok" and "Anzeige nicht gelesen" in score(page, "Honorarlehrkraft")["minus"]
+    assert all(score(page, x.title)["level"] == "poor" for x in (course, head, master))
+    assert "Ausbildung oder Angebot, keine Stelle" in score(page, course.title)["minus"]
+
+
+def test_internships_do_not_ask_for_years_of_experience(open_page):
+    """Ein Praktikum der GIZ stand am 23.12.2026 mit "mehrjährige Erfahrung verlangt" unten. Der Satz meint die Kollegen dort."""
+    text = "Studium der Politikwissenschaften. Du arbeitest mit Menschen, die mehrjährige Berufserfahrung mitbringen."
+    page = open_page([job("Praktikant*in im Vorhaben Entwicklungspolitik", text), job("Referent*in im Vorhaben Entwicklungspolitik", text)])
+    intern, staff = (score(page, t + " im Vorhaben Entwicklungspolitik") for t in ("Praktikant*in", "Referent*in"))
+    assert "mehrjährige Erfahrung verlangt" in staff["minus"] and "mehrjährige Erfahrung" in staff["lacks"]
+    assert "mehrjährige Erfahrung verlangt" not in intern["minus"] and "mehrjährige Erfahrung" not in intern["lacks"]
+
+
 def test_minus_words_in_the_search(open_page):
     page = open_page([job("Redakteur Sport", areas=["editorial"]), job("Redakteur Kultur", areas=["editorial"])])
     page.fill("#search", "redakteur -sport")

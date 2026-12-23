@@ -12,7 +12,7 @@ const normPlace = t => String(t || "").toLowerCase().replace(/\(.*?\)/g, " ").re
 const COUNTRY_LIST = (window.COUNTRIES || []).map(([cc, name, names]) => ({ cc, name, keys: [name, ...names].map(normPlace) }))
 const countryName = cc => (COUNTRY_LIST.find(c => c.cc === cc) || { name: cc }).name
 const PREFERRED_COUNTRIES = ["DE", "AT", "CH", "LI", "LU"]
-// "zuerst" blendet nichts aus: Nahe Stellen stehen nur weiter oben (nearHome in 05b-fit.js)
+// "zuerst" blendet nichts aus: Nahe Stellen stehen in jeder Gruppe oben (inOrder in 06-table.js)
 const KM_CHOICES = ["first", 0, 10, 25, 50, 100, 250, 500]
 const kmText = k => k === "first" ? "zuerst" : k ? `+${k} km` : "nur der Ort"
 function distanceKm(a, b) {

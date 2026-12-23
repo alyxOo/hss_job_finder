@@ -132,7 +132,11 @@ function inOrder(list, byFit) {
   // Ohne gewählte Sortierung stehen Fristen der nächsten 14 Tage oben, die nächste zuerst, danach nach Passung
   const soon = d => d.deadline && daysUntil(d.deadline) >= 0 && daysUntil(d.deadline) <= SOON_DAYS
   const rest = list.filter(d => !soon(d))
-  return [...list.filter(soon).sort((a, b) => a.deadline.localeCompare(b.deadline)), ...(byFit ? rest.sort(SORTS.fit) : rest)]
+  const out = [...list.filter(soon).sort((a, b) => a.deadline.localeCompare(b.deadline)), ...(byFit ? rest.sort(SORTS.fit) : rest)]
+  // "Stuttgart zuerst": In jeder Gruppe stehen die Stellen in der Nähe oben
+  if (!byFit || !homePlace() || homePlace().km !== "first") return out
+  const near = new Set(out.filter(nearHome))
+  return [...out.filter(d => near.has(d)), ...out.filter(d => !near.has(d))]
 }
 function render(resetPaging = true) {
   if (resetPaging) shown = PAGE_SIZE

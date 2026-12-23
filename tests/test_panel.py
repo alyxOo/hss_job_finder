@@ -48,6 +48,19 @@ def test_a_place_first_sorts_and_hides_nothing(open_page):
     assert page.input_value("#where") == "Stuttgart" and page.evaluate("ui.km.selectedOptions[0].text") == "zuerst"
 
 
+def test_near_jobs_lead_every_group(open_page):
+    """"Stuttgart zuerst" heißt: In jeder Gruppe stehen die Stellen in der Nähe oben, auch vor besser bewerteten."""
+    good = "Studium DaF oder Germanistik. Berufseinsteiger willkommen."
+    near, far = job("DaF nah", "Deutschkurse für Erwachsene. Studium.", areas=["daf"], country="Deutschland", place="Esslingen"), job("DaF fern", good, areas=["daf"], country="Deutschland", place="Kiel")
+    near.geo, far.geo = (48.74, 9.31), (54.32, 10.13)
+    order = lambda page: page.locator("tr.job a.title").all_inner_texts()
+    page = open_page([far, near])
+    assert order(page) == ["DaF fern", "DaF nah"]
+    page = open_page([far, near], before=stored(filter={"v": 3, "where": [{**STUTTGART, "km": "first"}]}))
+    assert score(page, "DaF nah")["level"] == score(page, "DaF fern")["level"] == "good"
+    assert score(page, "DaF nah")["score"] < score(page, "DaF fern")["score"] and order(page) == ["DaF nah", "DaF fern"]
+
+
 def abroad_jobs():
     return [job(f"Teacher {c}", "Studium DaF.", areas=["daf"], country=c) for c in ("Deutschland", "Spain", "Mexico")]
 
@@ -157,12 +170,16 @@ def test_old_links_and_saved_searches_still_open(open_page):
 
 
 def test_reset_shows_everything_and_keeps_what_i_bring(open_page):
-    page = open_page(abroad_jobs(), before=OPEN)
+    page = open_page(abroad_jobs(), before=OPEN + stored(filter={"v": 3, "where": [{**STUTTGART, "km": "first"}]}))
     page.locator('#profile input[data-p="deg"][value="ma"]').check(force=True)
     page.locator('#f-abroad input[value="no"]').check(force=True)
     page.locator('.sheet-foot [data-act="reset"]').click()
     assert len(titles(page)) == 3 and page.locator('#f-abroad input[value="world"]').is_checked()
     assert page.locator('#profile input[data-p="deg"][value="ma"]').is_checked()
+    assert page.input_value("#where") == "Stuttgart"  # "zuerst" blendet nichts aus und bleibt
+    page.select_option("#where-km", "50")
+    page.locator('.sheet-foot [data-act="reset"]').click()
+    assert page.input_value("#where") == ""
 
 
 @pytest.mark.parametrize("width", [390, 1000, 1400])

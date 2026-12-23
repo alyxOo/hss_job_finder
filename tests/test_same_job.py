@@ -248,3 +248,19 @@ def test_the_same_publisher_job_from_two_boards():
 def test_unusual_asterisks_are_read_like_the_usual_one():
     from hss_job_finder.model import normalize_text
     assert normalize_text("Mitarbeiter\u2217in") == "Mitarbeiter*in"
+
+
+def test_contract_words_and_town_after_the_title():
+    # Arbeitsagentur und Indeed am 23.12.2026: dieselbe Stelle mit "auf Honorarbasis" und mit "| Honorarbasis | Hamburg"
+    a = Job(source="Arbeitsagentur", title="Dozent:in für Deutsch und Schutz & Sicherheit (m/w/d) auf Honorarbasis", url="https://a.example/1",
+            employer="Damago GmbH", place="Hamburg", country="Deutschland")
+    b = Job(source="Indeed", title="Dozent:in für Deutsch und Schutz & Sicherheit (m/w/d) | Honorarbasis | Hamburg", url="https://b.example/1",
+            employer="damago GmbH", place="Hamburg, HH, Germany", country="Deutschland")
+    assert len(bundle([a, b])) == 1
+
+
+def test_institute_with_its_english_name():
+    title = "Eine*n wissenschaftliche*n Mitarbeiter*in für das Wissensmanagement"
+    a = job("Arbeitsagentur", title, "DIPF Leibniz-Institut für Bildungsforschung und Bildungsinformation", "Berlin")
+    b = job("Indeed", title, "German Institute for International Educational Research", "Berlin, BE, Germany")
+    assert len(bundle([a, b])) == 1
