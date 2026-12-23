@@ -471,6 +471,92 @@ def test_script_also_reads_what_github_could_not():
     assert [e["name"] for e in chosen["sources"]["pages"]["list"]] == ["jobs.ch, Linguistik"]
 
 
+def _eures_run(monkeypatch, tmp_path, missed, only="pages"):
+    """Ein Lauf des Skripts, bei dem GitHub die Hosts in missed zuletzt nicht abrufen konnte."""
+    import yaml
+    from datetime import date
+    from hss_job_finder import browser, state as state_store
+    from test_eures import DETAIL, HIT
+    seen = {"posts": 0, "details": 0, "files": {}}
+
+    class FakeNet:
+        blocked: set = set(); problems: dict = {}; pages_read = 0
+        def __init__(self, hosts=(), **kw): seen["hosts"] = self.hosts = hosts
+        def uses_browser(self, url): return browser.on_hosts(url, self.hosts)
+        def close(self): pass
+        def text(self, url, **kw): return "<main><a href='https://eu-careers.europa.eu/job/1'>Computational Linguist</a></main>"
+        def post_json(self, url, payload):
+            seen["posts"] += 1
+            return {"jvs": [HIT]}
+        def json(self, url, **kw):
+            seen["details"] += 1
+            return DETAIL
+    cfg = tmp_path / "config.yaml"
+    cfg.write_text("""areas: [daf, computational_linguistics]
+ad_texts: {enabled: false}
+sources:
+  eures: {enabled: true, max_pages: 1, searches: [{countries: [nl], title: [Duits]}]}
+  pages:
+    list:
+      - {name: EU Careers, url: "https://eu-careers.europa.eu/en/jobs", link_contains: /job/}
+""", encoding="utf-8")
+    state = {}
+    state_store.remember_blocked(state, missed, date.today())
+    remote = {browser.GITHUB_FILE: json.dumps(state)}
+    monkeypatch.setattr(browser, "BrowserNet", FakeNet)
+    monkeypatch.setattr(browser, "remote_read", lambda folder, name: remote.get(name) or seen["files"].get(name))
+    monkeypatch.setattr(browser, "remote_write", lambda folder, files, identity=None: seen["files"].update(files) or "Hochgeladen.")
+    assert browser.main(["--config", str(cfg), "--only", only, "--no-run"]) == 0
+    seen["sources"] = sorted(j["source"] for j in yaml.safe_load(seen["files"].get(browser.LIST_FILE, "jobs: []"))["jobs"])
+    return seen
+
+
+def test_script_takes_over_eures_when_it_refused_github(monkeypatch, tmp_path, capsys):
+    """EURES ist eine Schnittstelle. Hat sie GitHub abgelehnt, fragt das Skript sie vom eigenen Rechner aus, aber nicht über das
+    Browserfenster: Dort käme statt der Daten eine Anzeige der Daten an."""
+    seen = _eures_run(monkeypatch, tmp_path, {"europa.eu", "eu-careers.europa.eu"})
+    assert seen["sources"] == ["EU Careers", "EURES"] and seen["posts"] == 1
+    assert "europa.eu" not in seen["hosts"] and "eu-careers.europa.eu" in seen["hosts"]
+    assert "   1  EURES" in capsys.readouterr().out
+    # Ort und Gehalt stehen im Merkzettel des Skripts, der nächste Lauf holt sie nicht noch einmal
+    again = _eures_run(monkeypatch, tmp_path, {"europa.eu"})
+    assert again["details"] == 1  # neuer Merkzettel, zum Vergleich
+    from hss_job_finder import browser
+    memory = json.loads(seen["files"][browser.MEMORY_FILE])
+    assert memory["eures"]["ABC123"]["city"] == "Leiden" and browser.load_memory(json.dumps(memory), False)["eures"] == memory["eures"]
+
+
+def test_script_leaves_eures_to_github_otherwise(monkeypatch, tmp_path):
+    assert _eures_run(monkeypatch, tmp_path, {"eu-careers.europa.eu"})["posts"] == 0  # GitHub hat EURES selbst gelesen
+    assert _eures_run(monkeypatch, tmp_path, {"europa.eu"}, only="daad")["posts"] == 0  # nur DAAD gewählt
+
+
+def test_what_github_read_itself_replaces_the_local_list(tmp_path):
+    """Das Skript springt ein, solange eine Seite GitHub sperrt. Liest GitHub sie wieder selbst, zählt nur noch dessen Liste, sonst
+    blieben vergebene Stellen bis zu drei Wochen stehen."""
+    import yaml
+    from datetime import date
+    local = tmp_path / "browser.yaml"
+    local.write_text(yaml.safe_dump({"checked": date.today().isoformat(), "keep_days": 21, "jobs": [
+        {"title": "Linguist (m/w/d) alt", "url": "https://www.jobs.ch/1", "source": "jobs.ch, Linguistik"},
+        {"title": "Lektor für Deutsch", "url": "https://www.daad.de/2", "source": "DAAD"},
+        {"title": "Computerlinguist (m/w/d)", "url": "https://zu.example/3", "source": "Gesperrte Seite"}]}), encoding="utf-8")
+    hand = tmp_path / "manual_jobs.yaml"
+    hand.write_text(yaml.safe_dump({"checked": date.today().isoformat(), "jobs": [
+        {"title": "Linguistin (m/w/d) von Hand", "url": "https://www.jobs.ch/9", "source": "jobs.ch, Linguistik"}]}), encoding="utf-8")
+
+    class N(FixtureNet):
+        def text(self, url, **kw):
+            if "zu.example" in url:
+                raise requests.HTTPError("403")
+            return "<main><a href='/stelle/7'>Lektorin Sprachwissenschaft (m/w/d)</a></main>"
+    cfg = {"areas": ["linguistics", "daf"], "ad_texts": {"enabled": False}, "manual_files": [str(local), str(hand)],
+           "sources": {"pages": {"list": [{"name": "jobs.ch, Linguistik", "url": "https://www.jobs.ch/liste", "link_contains": "/stelle/"},
+                                          {"name": "Gesperrte Seite", "url": "https://zu.example/liste", "link_contains": "/stelle/"}]}}}
+    jobs, _ = cli.run(cfg, {"pages"}, {}, N())
+    assert sorted(j.url for j in jobs) == ["https://www.daad.de/2", "https://www.jobs.ch/9", "https://www.jobs.ch/stelle/7", "https://zu.example/3"]
+
+
 def test_browser_leaves_out_pictures_and_fonts(tmp_path):
     """Ohne Bilder und Schriften ruft eine Seite statt Dutzenden nur wenige Dateien ab. Auch verkleinert liest das Skript sie ganz."""
     pytest.importorskip("playwright")

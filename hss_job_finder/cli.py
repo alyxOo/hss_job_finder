@@ -187,8 +187,9 @@ def run(cfg: dict, only: set[str], state: dict, net: Net, goethe_refresh: bool =
     """Ein Lauf: Quellen abfragen, filtern, Anzeigen lesen, Ausschlüsse anwenden."""
     areas = [b for b in (areas or cfg.get("areas") or ["daf"]) if b in job_filter.AREAS]
     raw, errors = collect(source_steps(cfg, only, state, net, areas, goethe_refresh), cfg, state)
+    read_now = {s.source for s in raw if not s.from_run}
     raw += keep_summer_schools(state, raw)
-    raw += manual_jobs(cfg.get("manual_files") or [])
+    raw += manual_jobs(cfg.get("manual_files") or [], read_now=read_now)
     fill_manual_gaps(raw, cfg)
     jobs = select(raw, cfg, areas)
 
@@ -232,9 +233,14 @@ def apply_manual_details(postings: list[Job]) -> None:
         facts.from_details(s, det)
 
 
-def manual_jobs(files: list[str], today: date | None = None) -> list[Job]:
+LOCAL_LIST = "browser.yaml"  # die Liste des Skripts auf dem eigenen Rechner (fetch_jobs.sh)
+
+
+def manual_jobs(files: list[str], today: date | None = None, read_now: set[str] | frozenset = frozenset()) -> list[Job]:
     """Von Hand geprüfte Stellen aus YAML-Dateien (source, checked, keep_days, area, jobs mit title, url, country).
-    Für Seiten, die das Tool nicht selbst lesen darf. Die Einträge verfallen keep_days Tage nach checked."""
+    Für Seiten, die das Tool nicht selbst lesen darf. Die Einträge verfallen keep_days Tage nach checked.
+    read_now: Quellen, die dieser Lauf selbst gelesen hat. Ihre Einträge aus der Liste des Skripts zählen nicht mehr, sonst blieben
+    vergebene Stellen stehen, wenn eine Seite GitHub nur vorübergehend gesperrt hatte."""
     today = today or date.today()
     found = []
     for name in files:
@@ -252,6 +258,8 @@ def manual_jobs(files: list[str], today: date | None = None) -> list[Job]:
             continue
         d, m, y = str(data["checked"])[8:10], str(data["checked"])[5:7], str(data["checked"])[:4]
         for e in data.get("jobs") or []:
+            if path.name == LOCAL_LIST and e.get("source") in read_now:
+                continue
             # Ein Eintrag mit eigenem Datum (seen) stammt aus einem früheren Lauf und verfällt nach diesem Datum
             try:
                 if e.get("seen") and (today - date.fromisoformat(str(e["seen"]))).days > int(data.get("keep_days", 30)):
@@ -273,7 +281,7 @@ def last_local_read(files: list[str]) -> str:
     """Tag, an dem das Skript auf dem eigenen Rechner zuletzt gelesen hat (TT.MM.JJJJ), leer ohne dessen Liste."""
     for name in files:
         path = Path(name)
-        if path.name == "browser.yaml" and path.is_file():
+        if path.name == LOCAL_LIST and path.is_file():
             checked = re.search(r"^checked: '?(\d{4})-(\d{2})-(\d{2})", path.read_text(encoding="utf-8"), re.M)
             if checked:
                 return ".".join(reversed(checked.groups()))

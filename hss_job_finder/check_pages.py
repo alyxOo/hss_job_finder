@@ -3,6 +3,8 @@
 
 Zeigt, was das Tool auf einer Seite sieht, bevor sie als Quelle in die config.yaml kommt: Antwort, robots.txt, Links zu
 Stellen, eingebettete Portale und Feeds. --sources liest Einträge der config.yaml wie ein Lauf und zeigt ihre Stellen.
+--browser liest dabei in Chrome wie das Skript auf dem eigenen Rechner, für Listen, die erst per JavaScript erscheinen.
+--around zeigt den Quelltext rund um ein Wort (regulärer Ausdruck), wenn der Aufbau einer Liste zählt.
 Über den Workflow "Seiten prüfen" läuft das auf GitHub, denn manche Seiten antworten einem Rechenzentrum anders als dem
 eigenen Rechner. Jede Adresse bekommt einen Abruf und einen für robots.txt.
 """
@@ -28,6 +30,7 @@ MAX_LINKS = 60
 MAX_HEADINGS = 25
 MAX_TEXT = 700
 SAMPLE_ADS = 2
+AROUND = (500, 1500)  # Zeichen Quelltext vor und hinter dem gesuchten Wort
 
 
 def robots_allow(net: Net, url: str) -> str:
@@ -72,7 +75,17 @@ def describe(html: str, url: str) -> list[str]:
     return lines + [f"Text, wie ihn das Tool liest, {len(read)} Zeichen: {read[:MAX_TEXT]}"]
 
 
-def look_at(url: str, net: Net) -> Iterator[str]:
+def source_around(html: str, pattern: str) -> list[str]:
+    """Quelltext rund um den ersten Treffer jedes gesuchten Worts ("a|b" sind zwei Wörter), in einer Zeile je Wort."""
+    lines = []
+    for word in filter(None, pattern.split("|")):
+        hit = re.search(word, html)
+        if hit:
+            lines.append(f"Quelltext bei {word}: {' '.join(html[max(0, hit.start() - AROUND[0]):hit.end() + AROUND[1]].split())}")
+    return lines
+
+
+def look_at(url: str, net: Net, around: str = "") -> Iterator[str]:
     """Eine Adresse, die noch nicht in der config.yaml steht."""
     yield f"== {url}"
     try:
@@ -84,17 +97,24 @@ def look_at(url: str, net: Net) -> Iterator[str]:
         response.encoding = response.apparent_encoding
     yield f"HTTP {response.status_code}, {response.url}, {robots_allow(net, response.url)}, {len(response.text)} Zeichen"
     yield from describe(response.text, response.url)
+    yield from source_around(response.text, around)
 
 
-def try_sources(names: str, net: Net, cfg: dict) -> Iterator[str]:
-    """Einträge der config.yaml, deren Name einen der Teile enthält (mit ";" getrennt): ihre Stellen mit Ort und Bereichen,
-    + heißt passt, - fällt weg. Dazu die ersten Anzeigen, damit man sieht, ob das Tool auch ihren Text lesen kann."""
+def chosen(names: str, cfg: dict) -> list[dict]:
+    """Einträge der config.yaml, deren Name einen der Teile enthält (mit ";" getrennt)."""
     parts = [n.strip().lower() for n in names.split(";") if n.strip()]
-    for entry in cfg["sources"]["pages"]["list"]:
-        if not any(p in entry["name"].lower() for p in parts):
-            continue
+    return [e for e in cfg["sources"]["pages"]["list"] if any(p in e["name"].lower() for p in parts)]
+
+
+def try_sources(names: str, net: Net, cfg: dict, in_browser: bool = False) -> Iterator[str]:
+    """Die Stellen der gewählten Einträge mit Ort und Bereichen, + heißt passt, - fällt weg. Dazu die ersten Anzeigen, damit man
+    sieht, ob das Tool auch ihren Text lesen kann."""
+    for entry in chosen(names, cfg):
         yield f"== {entry['name']}"
-        if entry.get("browser_only"):
+        if entry.get("ignore_robots"):
+            yield "liest nur das lokale Skript, weil die robots.txt es verbietet"
+            continue
+        if entry.get("browser_only") and not in_browser:
             yield "liest nur das lokale Skript"
             continue
         try:
@@ -124,15 +144,29 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Zeigt, was das Tool auf einer Seite sieht.")
     parser.add_argument("urls", nargs="*", help="Adressen, auch mehrere in einem Argument mit Leerzeichen getrennt")
     parser.add_argument("--sources", default="", help='Einträge der config.yaml, Namensteile mit ";" getrennt')
+    parser.add_argument("--browser", action="store_true", help="in Chrome lesen wie das lokale Skript, auch Einträge mit browser_only")
+    parser.add_argument("--around", default="", help='Quelltext rund um diese Wörter zeigen, mit "|" getrennt')
     parser.add_argument("--config", type=Path, help="Pfad zur config.yaml")
     args = parser.parse_args(argv)
-    net = Net(pause=1.0, attempts=1)
-    for url in " ".join(args.urls).split():
-        for line in look_at(url, net):
-            print(line if line.startswith("==") else f"   {line}", flush=True)
-    if args.sources.strip():
-        for line in try_sources(args.sources, net, load_config(args.config)[0]):
-            print(line if line.startswith("==") else f"   {line}", flush=True)
+    urls = " ".join(args.urls).split()
+    cfg = load_config(args.config)[0] if args.sources.strip() else {}
+    if args.browser:
+        from . import browser
+        pages_read = urls + [e["url"] for e in (chosen(args.sources, cfg) if cfg else [])]
+        net = browser.BrowserNet(hosts=tuple(sorted({urlparse(u).netloc.lower().removeprefix("www.") for u in pages_read})),
+                                 headless=True, own_chrome=True, attempts=1)
+    else:
+        net = Net(pause=1.0, attempts=1)
+    try:
+        for url in urls:
+            for line in look_at(url, net, args.around):
+                print(line if line.startswith("==") else f"   {line}", flush=True)
+        if cfg:
+            for line in try_sources(args.sources, net, cfg, args.browser):
+                print(line if line.startswith("==") else f"   {line}", flush=True)
+    finally:
+        if args.browser:
+            net.close()
     return 0
 
 

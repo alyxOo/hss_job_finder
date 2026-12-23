@@ -310,6 +310,47 @@ def test_check_pages_reads_entries_of_the_config_like_a_run():
     assert lines[7:] == ["== Verlag B", "nicht abrufbar: HTTPError: 404", "== Verlag C", "liest nur das lokale Skript"]
 
 
+def test_check_pages_shows_the_source_around_a_word():
+    """Für den Aufbau einer Liste reicht der sichtbare Text nicht: --around zeigt den Quelltext rund um die ersten Treffer."""
+    from hss_job_finder import check_pages
+    html = "<p>" + "x" * 5000 + '</p>\n<table>\n  <tr><td id="a">4711</td></tr></table>' + "y" * 5000
+    lines = check_pages.source_around(html, r"4711|gibtesnicht")
+    assert len(lines) == 1 and lines[0].startswith("Quelltext bei 4711: ") and '<table> <tr><td id="a">4711</td></tr></table>' in lines[0]
+    assert len(lines[0]) < 2500 and check_pages.source_around(html, "") == []
+
+
+def test_check_pages_can_look_like_the_local_script(monkeypatch, capsys, tmp_path):
+    """--browser liest wie das Skript auf dem eigenen Rechner, auch Einträge mit browser_only. So lässt sich ein solcher Eintrag
+    prüfen, bevor er auf dem eigenen Rechner läuft. Einträge mit ignore_robots bleiben dem eigenen Rechner vorbehalten."""
+    from hss_job_finder import browser, check_pages
+    seen = {}
+
+    class Fake:
+        def __init__(self, hosts=(), **kw):
+            seen.update(hosts=hosts, headless=kw.get("headless"))
+        def text(self, url, **kw):
+            return "User-agent: *" if url.endswith("robots.txt") else "<a href='/job/1'>Lektorin Linguistik (m/w/d)</a>"
+        def get(self, url, **kw):
+            return browser.Page(url, 200, {"content-type": "text/html"}, self.text(url).encode(), self.text(url))
+        def close(self):
+            seen["closed"] = True
+    cfg = tmp_path / "config.yaml"
+    cfg.write_text("""areas: [linguistics]
+sources:
+  pages:
+    list:
+      - {name: Verlag C, url: "https://www.c.example/jobs", link_contains: /job/, browser_only: true}
+      - {name: Verlag D, url: "https://d.example/jobs", link_contains: /job/, browser_only: true, ignore_robots: true}
+""", encoding="utf-8")
+    monkeypatch.setattr(browser, "BrowserNet", Fake)
+    assert check_pages.main(["--config", str(cfg), "--browser", "--sources", "Verlag", "https://neu.example/liste"]) == 0
+    printed = capsys.readouterr().out
+    assert set(seen["hosts"]) == {"c.example", "d.example", "neu.example"} and seen["headless"] and seen["closed"]
+    assert "+ Lektorin Linguistik (m/w/d) |  | linguistics | https://www.c.example/job/1" in printed
+    assert "== Verlag D\n   liest nur das lokale Skript, weil die robots.txt es verbietet" in printed
+    assert "== https://neu.example/liste\n   HTTP 200" in printed
+
+
 def test_one_list_with_two_kinds_of_addresses():
     """Zoll (23.12.2026): ein Teil der Anzeigen liegt auf der eigenen Seite, der andere im Bewerbungsportal des ITZBund."""
     html = """<ul><li><a href="/SharedDocs/Stellenangebote/koch.html?nn=1">Koch (m/w/d)</a></li>

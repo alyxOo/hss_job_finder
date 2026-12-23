@@ -52,6 +52,9 @@ log = logging.getLogger(__name__)
 BROWSER_HOSTS = ("goethe.de", "daad.de", "kultweet.de")
 # geo: die gesperrten Seiten der Kulturgeographie (Menüpunkt 5 in fetch_jobs.sh), pages: alle übrigen Seiten
 BROWSER_SOURCES = "goethe,daad,kultweet,pages,geo"
+# Quellen mit einer Schnittstelle statt Webseiten. Lehnt sie GitHub ab, fragt das Skript sie vom eigenen Rechner aus ab, aber
+# ohne Browserfenster: Chrome zeigt statt der Daten eine Ansicht davon.
+API_SOURCES = {"eures": "europa.eu"}
 
 
 def on_hosts(url: str, hosts) -> bool:
@@ -73,7 +76,7 @@ def site_hosts(only: set[str], page_entries: list[dict]) -> dict[str, set[str]]:
     """Alle Seiten, die das Skript in diesem Lauf liest, in der Reihenfolge der config.yaml, mit ihren Hosts."""
     sites: dict[str, set[str]] = {}
     for name, source, host in (("goethe", "Goethe-Institut", "goethe.de"), ("daad", "DAAD", "daad.de"),
-                               ("kultweet", "KULTweet", "kultweet.de")):
+                               ("kultweet", "KULTweet", "kultweet.de"), ("eures", "EURES", API_SOURCES["eures"])):
         if name in only:
             sites.setdefault(source, set()).add(host)
     if "pages" in only:
@@ -520,6 +523,14 @@ def missed_on_github(text: str | None, today: date) -> set[str]:
     return hosts
 
 
+def take_over(only: set[str], hosts: tuple[str, ...], missed: set[str]) -> tuple[set[str], tuple[str, ...]]:
+    """Was GitHub nicht abrufen konnte, kommt zu diesem Lauf dazu (Menüpunkt 4): Quellen mit Schnittstelle als Quelle, alle
+    übrigen Hosts für das Browserfenster."""
+    if "pages" in only:
+        only = only | {name for name, host in API_SOURCES.items() if host in missed}
+    return only, hosts + tuple(sorted(h for h in missed - set(API_SOURCES.values()) if not on_hosts("https://" + h, hosts)))
+
+
 def start_run(folder: Path) -> str:
     """Stößt nach dem Hochladen den Lauf auf GitHub an, damit die Seite gleich neu gebaut wird. Braucht gh."""
     import shutil
@@ -589,24 +600,25 @@ def run_sources(only: set[str]) -> set[str]:
     return (only - {"geo"}) | ({"pages"} if "geo" in only else set())
 
 
+MEMORY = ("details", "page_hashes", "goethe", "eures")
+
+
 def load_memory(text: str | None, fresh: bool) -> dict:
     """Was frühere Läufe gelesen haben. page_hashes: Stand der Seiten, die nur auf Änderungen beobachtet werden.
-    goethe: wann welche Länderseite zuletzt gelesen wurde, der nächste Lauf beginnt mit den ältesten."""
+    goethe: wann welche Länderseite zuletzt gelesen wurde, der nächste Lauf beginnt mit den ältesten. eures: Orte und Gehälter."""
     if not text or fresh:
         return {}
     try:
         saved = json.loads(text)
     except ValueError:
         return {}
-    return {"details": saved.get("details", {}), "page_hashes": saved.get("page_hashes", {}),
-            "goethe": saved.get("goethe", {})}
+    return {key: saved.get(key, {}) for key in MEMORY}
 
 
 def memory_text(state: dict) -> str:
     """Nur Gelesenes und Gelöschtes merken. Was diesmal gesperrt war, ist beim nächsten Lauf wieder dran."""
     state["details"] = {k: v for k, v in state.get("details", {}).items() if v.get("read") or v.get("dead")}
-    return json.dumps({"details": state["details"], "page_hashes": state.get("page_hashes", {}),
-                       "goethe": state.get("goethe", {})}, ensure_ascii=False)
+    return json.dumps({key: state.get(key, {}) for key in MEMORY}, ensure_ascii=False)
 
 
 def _read_count(state: dict) -> int:
@@ -653,10 +665,9 @@ def main(argv: list[str] | None = None) -> int:
     # So reicht die knappe Seitenzahl mancher Anbieter über mehrere Läufe für alle Anzeigen.
     folder = config_path.resolve().parent
     out = Path(a.out) if a.out else None
-    if not out:
-        missed = missed_on_github(remote_read(folder, GITHUB_FILE), date.today())
-        hosts += tuple(sorted(h for h in missed if not on_hosts("https://" + h, hosts)))
     only = {x.strip().lower() for x in a.only.split(",") if x.strip()}
+    if not out:
+        only, hosts = take_over(only, hosts, missed_on_github(remote_read(folder, GITHUB_FILE), date.today()))
     cfg = browser_config(cfg, only, hosts, a)
     only = run_sources(only)
     sites = site_hosts(only, (cfg["sources"].get("pages") or {}).get("list", []))
@@ -683,7 +694,7 @@ def main(argv: list[str] | None = None) -> int:
         highlights.mark_by_field(postings, None, cfg.get("highlights") or {})
     finally:
         net.close()
-    postings = [s for s in postings if net.uses_browser(s.url) or s.source.startswith(("Goethe", "DAAD", "KULTweet"))]
+    postings = [s for s in postings if net.uses_browser(s.url) or s.source.startswith(("Goethe", "DAAD", "KULTweet", "EURES"))]
     head = ("# Von hss_job_finder_browser geschrieben: Stellen von Seiten, die das Tool auf GitHub nicht abrufen kann,\n"
             "# auf dem eigenen Rechner in einem Browserfenster gelesen. Nicht von Hand ändern, der nächste Lauf überschreibt die Datei.\n")
     listing = to_manual(postings, date.today())
