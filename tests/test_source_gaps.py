@@ -458,6 +458,27 @@ def test_interamt_list_of_an_authority():
     assert named[0].employer == "ZITiS"
 
 
+def test_check_pages_shows_what_would_be_on_the_page():
+    """--final: der ganze Ablauf mit den gewählten Einträgen. Bei area: humanities entscheidet erst der Anzeigentext."""
+    from hss_job_finder import check_pages
+    texts = {"1": "Wir setzen ein abgeschlossenes geisteswissenschaftliches Studium voraus.", "2": "Abgeschlossene Ausbildung als Landwirtin oder Landwirt."}
+
+    class Offline:
+        blocked: set = set()
+
+        def text(self, url, **kw):
+            return """<ul><li><a href="/job/1">Referentin Kulturprogramm (m/w/d)</a></li><li><a href="/job/2">Mitarbeit auf dem Versuchsgut (m/w/d)</a></li></ul>"""
+
+        def get(self, url, **kw):
+            return _answer(f"<main><p>{texts[url[-1]] * 8}</p></main>".encode())
+    cfg = {"areas": ["humanities"], "sources": {"pages": {"list": [
+        {"name": "Uni A", "url": "https://a.example/jobs", "link_contains": "/job/", "area": "humanities", "country": "Deutschland"},
+        {"name": "Andere", "url": "https://b.example/jobs", "link_contains": "/job/", "area": "humanities"}]}}}
+    lines = list(check_pages.final_list("uni a", Offline(), cfg))
+    assert lines[0] == "== Danach auf der Seite: 1"
+    assert lines[1].startswith("Referentin Kulturprogramm (m/w/d) |") and lines[1].endswith("| https://a.example/job/1") and len(lines) == 2
+
+
 def test_one_list_with_two_kinds_of_addresses():
     """Zoll (23.12.2026): ein Teil der Anzeigen liegt auf der eigenen Seite, der andere im Bewerbungsportal des ITZBund."""
     html = """<ul><li><a href="/SharedDocs/Stellenangebote/koch.html?nn=1">Koch (m/w/d)</a></li>

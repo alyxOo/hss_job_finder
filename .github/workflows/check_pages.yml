@@ -11,6 +11,9 @@ on:
       sources:
         description: "Einträge der config.yaml, Namensteile mit ; getrennt"
         type: string
+      final:
+        description: "Zu den Einträgen auch zeigen, welche Stellen am Ende auf der Seite stünden (liest alle passenden Anzeigen)"
+        type: boolean
       browser:
         description: "In Chrome lesen wie das lokale Skript (Listen, die erst per JavaScript erscheinen)"
         type: boolean
@@ -39,5 +42,6 @@ jobs:
           SOURCES: ${{ inputs.sources }}
           AROUND: ${{ inputs.around }}
           BROWSER: ${{ inputs.browser && '--browser' || '' }}
+          FINAL: ${{ inputs.final && '--final' || '' }}
           HSS_JOB_FINDER_CHROME_ARGS: --no-sandbox
-        run: python -m hss_job_finder.check_pages --config config.yaml $BROWSER --around "$AROUND" --sources "$SOURCES" "$URLS"
+        run: python -m hss_job_finder.check_pages --config config.yaml $BROWSER $FINAL --around "$AROUND" --sources "$SOURCES" "$URLS"

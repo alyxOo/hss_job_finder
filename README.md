@@ -75,8 +75,9 @@ single ads, go into `manual_jobs.yaml`. The filters for each area are in
 `hss_job_finder/filters/`.
 
 Before a new source goes in, `python -m hss_job_finder.check_pages URL` shows what the tool sees on a page, and
-`--sources "part of the name"` lists the jobs that an entry in `config.yaml` finds. The workflow "Seiten prüfen" does the
-same on GitHub, where some sites answer differently than at home.
+`--sources "part of the name"` lists the jobs that an entry in `config.yaml` finds, with `--final` also those that remain
+after all ads are read. `--browser` reads in Chrome like `fetch_jobs.sh`. The workflow "Seiten prüfen" does the same on
+GitHub, where some sites answer differently than at home.
 
 ## Using it for another degree
 

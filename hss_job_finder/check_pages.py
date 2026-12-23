@@ -3,7 +3,8 @@
 
 Zeigt, was das Tool auf einer Seite sieht, bevor sie als Quelle in die config.yaml kommt: Antwort, robots.txt, Links zu
 Stellen, eingebettete Portale und Feeds. --sources liest Einträge der config.yaml wie ein Lauf und zeigt ihre Stellen.
---browser liest dabei in Chrome wie das Skript auf dem eigenen Rechner, für Listen, die erst per JavaScript erscheinen.
+--final liest dazu alle passenden Anzeigen und zeigt, welche Stellen am Ende auf der Seite stünden.
+--browser liest in Chrome wie das Skript auf dem eigenen Rechner, für Listen, die erst per JavaScript erscheinen.
 --around zeigt den Quelltext rund um ein Wort (regulärer Ausdruck), wenn der Aufbau einer Liste zählt.
 Über den Workflow "Seiten prüfen" läuft das auf GitHub, denn manche Seiten antworten einem Rechenzentrum anders als dem
 eigenen Rechner. Jede Adresse bekommt einen Abruf und einen für robots.txt.
@@ -20,7 +21,7 @@ from urllib.parse import urljoin, urlparse
 from bs4 import BeautifulSoup
 
 from . import details, facts, filters as job_filter
-from .cli import load_config
+from .cli import load_config, run
 from .model import Job, normalize_text
 from .net import USER_AGENT, Net, decode
 from .sources import pages
@@ -139,10 +140,23 @@ def try_sources(names: str, net: Net, cfg: dict, in_browser: bool = False) -> It
                 yield f"Anzeige nicht lesbar: {type(e).__name__}: {str(e)[:150]} ({s.url})"
 
 
+def final_list(names: str, net: Net, cfg: dict, in_browser: bool = False) -> Iterator[str]:
+    """Der ganze Ablauf nur mit diesen Einträgen, vom Filter über das Lesen aller Anzeigen bis zu den Ausschlüssen."""
+    entries = [e for e in chosen(names, cfg) if not e.get("ignore_robots")]
+    jobs, errors = run({**cfg, "manual_files": [], "browser_run": in_browser, "sources": {"pages": {"enabled": True, "list": entries}}},
+                       {"pages"}, {}, net)
+    yield f"== Danach auf der Seite: {len(jobs)}"
+    for s in jobs:
+        yield f"{s.title} | {s.place} | {', '.join(s.areas)} | verlangt {', '.join(s.requirements) or 'nichts'} | {s.url}"
+    for error in errors:
+        yield f"Hinweis: {error}"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Zeigt, was das Tool auf einer Seite sieht.")
     parser.add_argument("urls", nargs="*", help="Adressen, auch mehrere in einem Argument mit Leerzeichen getrennt")
     parser.add_argument("--sources", default="", help='Einträge der config.yaml, Namensteile mit ";" getrennt')
+    parser.add_argument("--final", action="store_true", help="mit --sources: zeigen, was am Ende auf der Seite stünde")
     parser.add_argument("--browser", action="store_true", help="in Chrome lesen wie das lokale Skript, auch Einträge mit browser_only")
     parser.add_argument("--around", default="", help='Quelltext rund um diese Wörter zeigen, mit "|" getrennt')
     parser.add_argument("--config", type=Path, help="Pfad zur config.yaml")
@@ -162,6 +176,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(line if line.startswith("==") else f"   {line}", flush=True)
         if cfg:
             for line in try_sources(args.sources, net, cfg, args.browser):
+                print(line if line.startswith("==") else f"   {line}", flush=True)
+            for line in final_list(args.sources, net, cfg, args.browser) if args.final else ():
                 print(line if line.startswith("==") else f"   {line}", flush=True)
     finally:
         if args.browser:
