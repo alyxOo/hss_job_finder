@@ -412,10 +412,12 @@ def search(net: Net, cfg: dict, state: dict, refresh: bool = False) -> tuple[lis
     postings: list[Job] = []
     errors: list[str] = []
     central_html = None
+    done = getattr(net, "done", set())  # ganz gelesene Quellen, für das Browser-Skript (keep_blocked)
     try:
         central_html = net.text(CENTRAL)
         if cfg.get("central", True):
             postings += parse_central(central_html)
+            done.add("Goethe-Institut (Zentrale)")
     except Exception as e:  # noqa: BLE001  eine kaputte Quelle soll den Lauf nicht stoppen
         errors.append(f"Goethe-Zentrale: {e}")
 
@@ -431,7 +433,14 @@ def search(net: Net, cfg: dict, state: dict, refresh: bool = False) -> tuple[lis
     run = stored["run"] = int(stored.get("run", 0)) + 1
     read_run = stored.setdefault("read_run", {})
     order = sorted(listing.items(), key=lambda item: (read_run.get(item[0], 0), RNG.random()))
+    # list_pages setzt nur das Browser-Skript: Nach so vielen Abrufen hört es mit den Länderseiten auf, der Rest seiner Abrufe
+    # gilt den Anzeigen. Der nächste Lauf beginnt mit den übrigen Ländern.
+    limit = cfg.get("list_pages")
     for nr, (cc, entry_cfg) in enumerate(order, 1):
+        if limit and net.read["goethe.de"] >= limit:
+            net.partial.add("www.goethe.de")
+            print(f"  Goethe: {nr - 1} von {len(listing)} Länderseiten gelesen, der nächste Lauf beginnt mit den übrigen", file=sys.stderr)
+            break
         if nr % 20 == 0:
             print(f"  Goethe-Länderseiten: {nr}/{len(listing)} gelesen", file=sys.stderr)
         url = entry_cfg["url"]
@@ -464,20 +473,5 @@ def search(net: Net, cfg: dict, state: dict, refresh: bool = False) -> tuple[lis
                 errors.append(f"Goethe nach {nr} von {len(listing)} Länderseiten abgebrochen, der nächste Lauf "
                               f"beginnt mit den übrigen: {e}")
                 break
+        done.add(source)
     return postings, errors
-
-
-def fallback_links(state: dict) -> dict:
-    """Länderseiten zum Selbstöffnen, wenn goethe.de das Tool sperrt."""
-    menu = dict((state.get("goethe") or {}).get("menu") or default_menu())
-    for cc, entry_cfg in EXTRA_PAGES.items():
-        if not any(e["url"] == entry_cfg["url"] for e in menu.values()):
-            menu[cc] = entry_cfg
-    umlauts = str.maketrans({"Ä": "A", "Ö": "O", "Ü": "U", "ä": "a", "ö": "o", "ü": "u", "ß": "ss", "Ô": "O", "ô": "o"})
-    links = sorted(((e["name"] or cc.upper(), e["url"]) for cc, e in menu.items()), key=lambda x: x[0].translate(umlauts).lower())
-    return {
-        "title": "Goethe-Institut: Länderseiten zum Selbstöffnen",
-        "text": "goethe.de lässt das Tool nicht zu, im Browser funktionieren die Seiten. Hier stehen die Karriereseiten "
-                "der Goethe-Institute und die zentrale Stellenliste.",
-        "links": [("Zentrale Stellenliste", CENTRAL)] + links,
-    }

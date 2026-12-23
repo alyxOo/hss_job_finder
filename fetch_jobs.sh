@@ -1,15 +1,96 @@
 #!/usr/bin/env bash
 # Liest im eigenen Chrome die Seiten, die der Lauf auf GitHub nicht abrufen kann: Goethe und DAAD sowie alle
 # Einträge mit browser_only in config.yaml (baito, Glassdoor, service.bund.de, stellenanzeigen.de, Hueber,
-# Apotheker Verlag), dazu die gesperrten Seiten der Kulturgeographie in Berlin (Punkt 5). Das Hochladen erledigt hss_job_finder_browser selbst und nennt am Ende die Stellen je Seite.
-# Starten: Doppelklick auf "HSS Job Finder abrufen" im Anwendungsmenü oder ./fetch_jobs.sh im Terminal.
-# Einmal einrichten:  ./fetch_jobs.sh --install   (legt den Eintrag im Anwendungsmenü an)
+# Apotheker Verlag), dazu die gesperrten Seiten der Kulturgeographie in Berlin (Punkt 5) und alles, was GitHub zuletzt nicht
+# abrufen konnte. Das Hochladen erledigt hss_job_finder_browser selbst und nennt am Ende die Stellen je Seite.
+#
+#   ./fetch_jobs.sh                  von Hand starten, fragt nach den Quellen
+#   ./fetch_jobs.sh --daily          ab jetzt jeden Tag um 12:30 Uhr von selbst, ohne Fragen
+#   ./fetch_jobs.sh --daily 18:00    dasselbe zu einer anderen Uhrzeit
+#   ./fetch_jobs.sh --daily off      wieder ausschalten
+#   ./fetch_jobs.sh --install        legt einen Eintrag im Anwendungsmenü an
 set -u
 DIR="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 cd "$DIR"
 
+# --auto: der tägliche Start von selbst. Niemand sieht zu, deshalb keine Fragen und am Ende kein Warten auf eine Taste.
+AUTO=""
+if [ "${1:-}" = "--auto" ]; then AUTO=1; fi
+finish() {
+  if [ -z "$AUTO" ]; then echo; read -r -p "Fertig. Eingabetaste schließt das Fenster. " _; fi
+  exit "${1:-0}"
+}
 
-finish() { echo; read -r -p "Fertig. Eingabetaste schließt das Fenster. " _; exit "${1:-0}"; }
+# Täglicher Start über systemd. War der Rechner um die Uhrzeit aus, startet der Lauf nach dem nächsten Anmelden.
+UNIT="hss_job_finder_fetch"
+UNITS="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+if [ "${1:-}" = "--daily" ]; then
+  at="${2:-12:30}"
+  if ! systemctl --user show-environment >/dev/null 2>&1; then
+    echo "Der tägliche Start braucht Linux mit systemd. Hier geht nur der Start von Hand: ./fetch_jobs.sh"
+    exit 1
+  fi
+  if [ "$at" = "off" ]; then
+    systemctl --user disable --now "$UNIT.timer" >/dev/null 2>&1
+    rm -f "$UNITS/$UNIT.timer" "$UNITS/$UNIT.service"
+    systemctl --user daemon-reload
+    echo "Der tägliche Start ist ausgeschaltet."
+    exit 0
+  fi
+  if ! printf '%s' "$at" | grep -Eq '^([01]?[0-9]|2[0-3]):[0-5][0-9]$'; then
+    echo "Uhrzeit bitte so: ./fetch_jobs.sh --daily 18:00 (ausschalten mit --daily off)"
+    exit 1
+  fi
+  mkdir -p "$UNITS"
+  cat > "$UNITS/$UNIT.service" <<SERVICE
+[Unit]
+Description=HSS Job Finder: Stellenseiten lesen, die GitHub nicht abrufen kann
+
+[Service]
+Type=oneshot
+ExecStart="$DIR/fetch_jobs.sh" --auto
+TimeoutStartSec=4h
+SERVICE
+  cat > "$UNITS/$UNIT.timer" <<TIMER
+[Unit]
+Description=HSS Job Finder jeden Tag um $at Uhr
+
+[Timer]
+OnCalendar=*-*-* $at:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+TIMER
+  systemctl --user daemon-reload && systemctl --user enable --now "$UNIT.timer" >/dev/null 2>&1 \
+    || { echo "Einrichten fehlgeschlagen."; exit 1; }
+  echo "Eingerichtet: Der HSS Job Finder liest ab jetzt jeden Tag um $at Uhr die gesperrten Seiten und lädt die Stellen hoch."
+  echo "Dabei öffnet sich ein verkleinertes Chrome-Fenster, das du offen lässt. Was gelesen wurde, steht in last_run.log."
+  echo "Ausschalten: ./fetch_jobs.sh --daily off"
+  exit 0
+fi
+
+LOG="$DIR/last_run.log"
+if [ -n "$AUTO" ] && [ -z "${HSS_JOB_FINDER_UPDATED:-}" ]; then
+  # Heute schon gelesen, etwa von Hand: Ein zweiter Lauf brächte nur eine Sperre bei Goethe
+  if grep -Eq "^Lauf vom $(date '+%d.%m.%Y').*(alle|goethe|--auto)" "$LOG" 2>/dev/null && grep -q "^Lauf beendet" "$LOG"; then exit 0; fi
+  # Gleich nach dem Anmelden fehlen dem Dienst noch Bildschirm und Netz, bis zu fünf Minuten darauf warten
+  for _ in $(seq 60); do
+    eval "$(systemctl --user show-environment | grep -E '^(DISPLAY|WAYLAND_DISPLAY|XAUTHORITY|XDG_SESSION_TYPE|DBUS_SESSION_BUS_ADDRESS|SSH_AUTH_SOCK)=' | sed 's/^/export /')"
+    [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && GIT_TERMINAL_PROMPT=0 git ls-remote --quiet origin main >/dev/null 2>&1 && break
+    sleep 5
+  done
+  export GIT_TERMINAL_PROMPT=0  # fehlt die Anmeldung bei GitHub, abbrechen statt auf eine Eingabe warten
+fi
+
+# Nur ein Lauf zur Zeit, sonst lesen der tägliche und ein von Hand gestarteter dieselben Seiten doppelt
+RUNNING="${XDG_RUNTIME_DIR:-/tmp}/hss_job_finder_fetch.pid"
+other="$(cat "$RUNNING" 2>/dev/null)"
+if [ -n "$other" ] && [ "$other" != "$$" ] && grep -qa fetch_jobs "/proc/$other/cmdline" 2>/dev/null; then
+  echo "Es läuft schon ein Abruf."
+  finish 0
+fi
+echo "$$" > "$RUNNING"
 
 # Umbenennung von LingDaFJobs in hss_job_finder (19.12.2026): Merkzettel, Einstellungen und Browserprofil
 # an den neuen Ort verschieben, die Adresse von GitHub anpassen. Gelöscht wird dabei nichts.
@@ -83,14 +164,14 @@ fi
 
 pip install --quiet -e ".[browser]" || { echo "Installation fehlgeschlagen."; finish 1; }
 
-# Ohne Optionen fragt das Skript, welche Quellen gelesen werden (Enter = alle). Mit Optionen (etwa --only daad) nicht.
+# Ohne Optionen fragt das Skript, welche Quellen gelesen werden (Enter = alle). Mit Optionen (--only daad, --auto) nicht.
 if [ "$#" -eq 0 ] && [ -t 0 ]; then
   echo
   echo "Welche Quellen sollen gelesen werden?"
-  echo "  1  Goethe-Institut (zentrale Seite, Länder, Institute; dauert etwa 40 Minuten)"
+  echo "  1  Goethe-Institut (je Lauf ein Teil der Länder, dauert etwa 10 Minuten)"
   echo "  2  DAAD"
   echo "  3  KULTweet"
-  echo "  4  übrige Seiten (baito, Glassdoor, Hueber, Klett Sprachen, service.bund.de, stellenanzeigen.de ...)"
+  echo "  4  übrige Seiten (baito, Glassdoor, Hueber, Klett Sprachen, service.bund.de ... und was GitHub nicht abrufen konnte)"
   echo "  5  Kulturgeographie Berlin (Berliner Karriereportal, Glassdoor, service.bund.de, stellenanzeigen.de, baito)"
   read -r -p "Nummern, z. B. 234 oder 2 3 4 5. Enter = alle: " choice
   only=""
@@ -114,7 +195,6 @@ fi
 
 echo "Lese die Seiten im Browser ..."
 # Die Ausgabe steht zusätzlich in last_run.log im Projektordner, auch wenn das Fenster schon zu ist.
-LOG="$DIR/last_run.log"
 echo "Lauf vom $(date '+%d.%m.%Y %H:%M'), Quellen: ${*:-alle}" > "$LOG"
 PYTHONUNBUFFERED=1 hss_job_finder_browser --config config.yaml "$@" 2>&1 | tee -a "$LOG"
 if [ "${PIPESTATUS[0]}" -ne 0 ]; then echo "Das Lesen ist abgebrochen. Die Ausgabe steht in last_run.log." | tee -a "$LOG"; finish 1; fi

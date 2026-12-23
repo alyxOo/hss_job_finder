@@ -3,10 +3,10 @@
 function words() { return ui.search.value.toLowerCase().split(/\s+/).filter(w => w && w !== "-") }
 const wordFits = (text, w) => w[0] === "-" ? !text.includes(w.slice(1)) : text.includes(w)
 function fits(d, f = F, ws = words()) {
-  if (showMine) return !!mineKey(d)  // Meine Stellen: alle gemerkten, ohne Filter
-  if (showHidden !== isHidden(d)) return false
-  if (!showHidden) {
-    if (onlyFresh && !isNewForMe(d)) return false
+  if (view === "mine") return !!mineKey(d)  // Meine Stellen: alle gemerkten, ohne Filter
+  if ((view === "hidden") !== isHidden(d)) return false
+  if (view !== "hidden") {
+    if (view === "fresh" && !isNewForMe(d)) return false
     if (f.without.length && d.areas.every(a => f.without.includes(a))) return false
     if (f.where.length && !f.where.some(w => whereFits(d, w))) return false
     if (!abroadFits(d, f)) return false

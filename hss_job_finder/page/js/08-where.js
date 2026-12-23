@@ -12,7 +12,7 @@ const normPlace = t => String(t || "").toLowerCase().replace(/\(.*?\)/g, " ").re
 const COUNTRY_LIST = (window.COUNTRIES || []).map(([cc, name, names]) => ({ cc, name, keys: [name, ...names].map(normPlace) }))
 const countryName = cc => (COUNTRY_LIST.find(c => c.cc === cc) || { name: cc }).name
 const PREFERRED_COUNTRIES = ["DE", "AT", "CH", "LI", "LU"]
-// "zuerst" blendet nichts aus: Nahe Stellen stehen in jeder Gruppe oben (inOrder in 06-table.js)
+// "zuerst" blendet nichts aus: Nahe Stellen stehen in jeder Gruppe oben (inOrder in 06-list.js)
 const KM_CHOICES = ["first", 0, 10, 25, 50, 100, 250, 500]
 const kmText = k => k === "first" ? "zuerst" : k ? `+${k} km` : "nur der Ort"
 function distanceKm(a, b) {
@@ -102,7 +102,7 @@ async function showSuggestions() {
   if (text !== ui.where.value) return  // inzwischen weitergetippt
   options = found; active = found.length ? 0 : -1
   ui.whereList.innerHTML = found.length ? found.map((o, i) =>
-    `<li role="option" data-i="${i}" aria-selected="${i === active}"><span>${esc(o.label)}</span><span class="kind">${esc(o.kind)}${o.t === "place" ? "" : ` · ${countIn(o)} Stellen`}</span></li>`).join("")
+    `<li role="option" data-i="${i}" aria-selected="${i === active}"><span>${esc(o.label)}</span><span class="kind">${esc(o.kind)}${o.t === "place" ? "" : `, ${countIn(o)} Stellen`}</span></li>`).join("")
     : (text.trim() ? `<li class="kind">Nichts gefunden. Versuche Postleitzahl, Ort, Land oder Kontinent.</li>` : "")
   ui.whereList.hidden = !ui.whereList.innerHTML
   ui.where.setAttribute("aria-expanded", String(!ui.whereList.hidden))
@@ -115,11 +115,11 @@ function pick(o) {
   if (entry.t === "place" && homePlace()) entry.km = homePlace().km  // ein anderer Ort behält "zuerst" oder den Umkreis
   F.where = [entry]
   ui.whereList.hidden = true; ui.where.setAttribute("aria-expanded", "false")
-  drawWhere(); saveState(); render()
+  drawWhere(); filtersChanged()
 }
 function clearWhere() {
   F.where = []; ui.whereList.hidden = true
-  drawWhere(); saveState(); render()
+  drawWhere(); filtersChanged()
 }
 // Im Feld steht der Ort ohne Länderkürzel wie bei StepStone ("Gerlingen"), das Kürzel zeigt der Tooltip
 function whereText(w) { return w ? (w.t === "remote" ? "Remote" : w.t === "place" ? w.label.replace(/\s*\([A-Z]{2}\)$/, "") : w.label) : "" }
@@ -137,7 +137,7 @@ function drawWhere() {
 // Die Auswahl ist so breit wie der gewählte Umkreis, nicht wie die längste Stufe: mehr Platz für den Ortsnamen
 function fitKm() {
   const text = (ui.km.selectedOptions[0] || {}).text || ""
-  ui.km.style.width = `calc(${text.length}ch + 1.1rem)`
+  ui.km.style.width = `calc(${text.length}ch + 1.35rem)`
 }
 let suggestTimer = null
 // Beim Tippen gelten die alten Vorschläge nicht mehr, bis die neuen da sind
@@ -167,7 +167,7 @@ ui.where.addEventListener("blur", () => setTimeout(() => {
 }, 150))
 ui.clear.addEventListener("click", () => { clearWhere(); ui.where.focus() })
 ui.km.addEventListener("change", () => {
-  if (F.where[0]) { F.where[0].km = ui.km.value === "first" ? "first" : Number(ui.km.value); fitKm(); saveState(); render() }
+  if (F.where[0]) { F.where[0].km = ui.km.value === "first" ? "first" : Number(ui.km.value); fitKm(); filtersChanged() }
 })
 // Klick auf eine freie Stelle im Rahmen setzt den Cursor ins Eingabefeld
 $("where-field").addEventListener("mousedown", e => {

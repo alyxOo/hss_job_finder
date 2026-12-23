@@ -394,7 +394,7 @@ def test_check_page_after_redirect_blocks_the_target_not_the_board():
     from hss_job_finder import browser
 
     net = object.__new__(browser.BrowserNet)
-    net.blocked, net.pages_read, net.problems = set(), 0, {}
+    net.blocked, net.pages_read, net.problems, net.limits = set(), 0, {}, {}
     net.allowed = lambda url: True
     html = "<html><title>Just a moment...</title></html>"
     net._fetch = lambda url: browser.Page("https://www.arbeitgeber.example/stelle", 200, {}, html.encode(), html)
@@ -403,3 +403,96 @@ def test_check_page_after_redirect_blocks_the_target_not_the_board():
     except Exception:
         pass
     assert "www.kultweet.de" not in net.blocked and "www.arbeitgeber.example" in net.blocked
+
+
+def _quiet_net(limits):
+    """BrowserNet ohne Browser: jede Adresse liefert dieselbe kleine Seite."""
+    from collections import Counter
+    from hss_job_finder import browser
+    net = object.__new__(browser.BrowserNet)
+    net.hosts, net.limits, net.read = ("goethe.de", "daad.de"), limits, Counter()
+    net.blocked, net.partial, net.done, net.pages_read, net.problems = set(), set(), set(), 0, {}
+    net.allowed = lambda url: True
+    net._fetch = lambda url: browser.Page(url, 200, {}, b"<html>ok</html>", "<html>ok</html>")
+    return net
+
+
+def test_script_stops_before_a_site_blocks_it():
+    """goethe.de sperrte bisher nach 47 bis 60 Seiten. Das Skript hört vorher auf und liest am nächsten Tag weiter."""
+    from hss_job_finder import browser
+    from hss_job_finder.net import Blocked
+    net = _quiet_net({"goethe.de": 2})
+    for i in range(2):
+        net.get(f"https://www.goethe.de/ins/{i}")
+    with pytest.raises(Blocked, match="im nächsten Lauf"):
+        net.get("https://www.goethe.de/ins/3")
+    assert net.partial == net.blocked == {"www.goethe.de"} and net.read["goethe.de"] == 2
+    net.get("https://www.daad.de/x")  # andere Seiten gehen weiter
+    lines = browser.site_table([], {"Goethe-Institut": {"goethe.de"}, "DAAD": {"daad.de"}}, net.blocked, net.partial)
+    assert lines == ["     0  Goethe-Institut (der Rest kommt im nächsten Lauf)", "     0  DAAD"]
+    assert browser.GOETHE_LIST_PAGES < browser.HOST_LIMIT["goethe.de"] < 47
+
+
+def test_goethe_leaves_requests_for_the_ads_and_continues_next_time():
+    from datetime import date
+    import yaml
+    from hss_job_finder import browser
+    from hss_job_finder.sources import goethe
+    net, state = _quiet_net({"goethe.de": 40}), {}
+    cfg = {"list_pages": 3, "institutes": False, "subpages": False, "countries": ["pl", "fr", "it", "es"]}
+    goethe.search(net, cfg, state)
+    assert net.read["goethe.de"] == 3 and net.partial == {"www.goethe.de"} and not net.blocked  # die Zentrale und zwei Länder
+    first = {s for s in net.done if s != "Goethe-Institut (Zentrale)"}
+    assert len(first) == 2
+    # Alte Einträge der gelesenen Länder sind weg, wenn sie dort nicht mehr stehen. Die der übrigen bleiben.
+    old = yaml.safe_dump({"checked": "2026-12-20", "jobs": [
+        {"title": c, "url": f"https://www.goethe.de/ins/{c}", "source": f"Goethe-Institut {c}"} for c in ("Polen", "Frankreich", "Italien", "Spanien")]})
+    jobs = []
+    browser.keep_blocked(jobs, old, net.partial, date(2026, 12, 23), read_hosts={"goethe.de"}, done=net.done)
+    assert {j["source"] for j in jobs} == {f"Goethe-Institut {c}" for c in ("Polen", "Frankreich", "Italien", "Spanien")} - first
+    net = _quiet_net({"goethe.de": 40})
+    goethe.search(net, cfg, state)
+    assert {s for s in net.done if s != "Goethe-Institut (Zentrale)"} == {j["source"] for j in jobs}  # jetzt die anderen beiden
+
+
+def test_script_also_reads_what_github_could_not():
+    from datetime import date
+    import json
+    from hss_job_finder import browser, state as state_store
+    state = {}
+    state_store.remember_blocked(state, {"www.jobs.ch", "eu-careers.europa.eu"}, date(2026, 12, 22))
+    state_store.remember_unreachable(state, {"www.uni-x.de"}, date(2026, 12, 22))
+    text = json.dumps(state)
+    assert browser.missed_on_github(text, date(2026, 12, 23)) == {"jobs.ch", "eu-careers.europa.eu", "uni-x.de"}
+    assert browser.missed_on_github(text, date(2026, 12, 30)) == set() == browser.missed_on_github(None, date(2026, 12, 23)) == browser.missed_on_github("kaputt", date(2026, 12, 23))
+    import argparse
+    cfg = {"sources": {"pages": {"list": [{"name": "jobs.ch, Linguistik", "url": "https://www.jobs.ch/de/x"}, {"name": "Andere", "url": "https://a.example/"}]}}}
+    chosen = browser.browser_config(cfg, {"pages"}, ("jobs.ch",), argparse.Namespace(max_ads=40, list_pages=1))
+    assert [e["name"] for e in chosen["sources"]["pages"]["list"]] == ["jobs.ch, Linguistik"]
+
+
+def test_browser_leaves_out_pictures_and_fonts(tmp_path):
+    """Ohne Bilder und Schriften ruft eine Seite statt Dutzenden nur wenige Dateien ab. Auch verkleinert liest das Skript sie ganz."""
+    pytest.importorskip("playwright")
+    import http.server, threading
+    from hss_job_finder import browser
+    asked = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            asked.append(self.path)
+            body = b"<html><style>@font-face{font-family:x;src:url(/x.woff2)} body{font-family:x}</style><body>Text<img src=/bild.png?v=1><script>document.body.append(' nachgeladen')</script></body></html>"
+            self.send_response(200); self.send_header("Content-Type", "text/html"); self.end_headers(); self.wfile.write(body)
+        def log_message(self, *a): pass
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    host = f"127.0.0.1:{server.server_port}"
+    try:
+        net = browser.BrowserNet(hosts=(host,), browser_pause=0.1, headless=True, minimized=True)
+    except RuntimeError as e:
+        pytest.skip(str(e))
+    try:
+        assert "nachgeladen" in net.text(f"http://{host}/seite")
+        assert "/seite" in asked and not [p for p in asked if "bild" in p or "woff" in p]
+    finally:
+        net.close(); server.shutdown()

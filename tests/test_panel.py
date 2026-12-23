@@ -10,7 +10,7 @@ STUTTGART = {"t": "place", "cc": "DE", "name": "stuttgart", "label": "Stuttgart 
 
 
 def titles(page):
-    return sorted(page.locator("tr.job a.title").all_inner_texts())
+    return sorted(page.locator(".job a.title").all_inner_texts())
 
 
 def stored(**keys):
@@ -53,7 +53,7 @@ def test_near_jobs_lead_every_group(open_page):
     good = "Studium DaF oder Germanistik. Berufseinsteiger willkommen."
     near, far = job("DaF nah", "Deutschkurse für Erwachsene. Studium.", areas=["daf"], country="Deutschland", place="Esslingen"), job("DaF fern", good, areas=["daf"], country="Deutschland", place="Kiel")
     near.geo, far.geo = (48.74, 9.31), (54.32, 10.13)
-    order = lambda page: page.locator("tr.job a.title").all_inner_texts()
+    order = lambda page: page.locator(".job a.title").all_inner_texts()
     page = open_page([far, near])
     assert order(page) == ["DaF fern", "DaF nah"]
     page = open_page([far, near], before=stored(filter={"v": 3, "where": [{**STUTTGART, "km": "first"}]}))

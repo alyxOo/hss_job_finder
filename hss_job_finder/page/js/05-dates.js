@@ -31,11 +31,8 @@ function parseDay(text) {
   const t = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]))
   return t.getUTCDate() === +m[1] && t.getUTCMonth() === +m[2] - 1 ? t.toISOString().slice(0, 10) : ""
 }
-// Vertragszeile unter dem Titel: Vertrag und Arbeitsform, "befristet" mit Ende oder Dauer
-function termsLine(d) {
-  const items = d.work.map(w => w === "befristet" ? termText(d) : w)
-  return items.length ? `<span class="small terms">${esc(items.join(", "))}</span>` : ""
-}
+// Vertrag und Arbeitsform in einer Zeile, "befristet" mit Ende oder Dauer
+const termsText = d => d.work.map(w => w === "befristet" ? termText(d) : w).join(", ")
 function startHtml(d) {
   const day = startDay(d)
   if (!day) return ""
@@ -64,15 +61,10 @@ function reqItems(d) {
 }
 function reqHtml(d) {
   const items = reqItems(d)
-  if (!items.length) return d.read ? "" : '<span class="small">Anzeige nicht gelesen</span>'
-  return items.map(([text, kind, proof]) => `<span class="flag ${kind}"${proof ? ` title="${esc(proof)}"` : ""}>${esc(text)}</span>`).join(" ")
+  if (!items.length) return d.read ? "" : '<span class="muted">Anzeige nicht gelesen</span>'
+  return items.map(([text, kind, proof]) => `<span class="flag ${kind}"${proof ? ` title="${esc(proof)}"` : ""}>${esc(text)}</span>`).join("")
 }
 
 // Seit wann die Anzeige online ist. Nennt die Quelle kein Datum, steht der Tag, an dem das Tool sie zuerst gefunden hat.
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 function onlineSince(d) { return ISO_DAY.test(d.date || "") ? { day: d.date, found: false } : { day: d.since || "", found: true } }
-function onlineHtml(d) {
-  const o = onlineSince(d)
-  if (!o.day) return ""
-  return esc(formatDate(o.day)) + (o.found ? '<span class="small" title="Die Quelle nennt kein Datum. Das ist der Tag, an dem das Tool die Anzeige zuerst gefunden hat.">gefunden</span>' : "")
-}

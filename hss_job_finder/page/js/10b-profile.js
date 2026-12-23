@@ -24,7 +24,7 @@ function profileText() {
   return out.join(", ")
 }
 function profileLine() {
-  $("profile-line").innerHTML = `Reihenfolge nach: ${esc(profileText())} <button type="button" class="text-button" data-act="profile">ändern</button>`
+  $("profile-line").innerHTML = `<span>Reihenfolge nach: ${esc(profileText())}</span> <button type="button" class="text-button" data-act="profile">ändern</button>`
 }
 
 drawProfile()

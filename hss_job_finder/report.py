@@ -1,9 +1,9 @@
 """Bericht als HTML-Seite und CSV-Datei.
 
 Die Seite ist eine Liste von Einträgen wie in einem Wörterbuch, links ein Register mit allen Filtern.
-Schriften: Literata (Überschriften, Stellentitel) und Atkinson Hyperlegible Next (alles andere),
-Icons: Phosphor. Alles von jsDelivr mit fester Version. Ohne Internet greifen Systemschriften,
-die Seite funktioniert trotzdem vollständig.
+Schriften: Literata (Überschriften, Stellentitel) und Atkinson Hyperlegible Next (alles andere), von jsDelivr mit fester
+Version. Ohne Internet greifen Systemschriften, die Seite funktioniert trotzdem vollständig. Die Zeichen (Phosphor) stehen in
+der Seite selbst.
 """
 from __future__ import annotations
 
@@ -31,7 +31,6 @@ CDN = {
     "font_serif": "https://cdn.jsdelivr.net/npm/@fontsource-variable/literata@5.3.1/opsz.min.css",
     "font_serif_italic": "https://cdn.jsdelivr.net/npm/@fontsource-variable/literata@5.3.1/opsz-italic.min.css",
     "font_sans": "https://cdn.jsdelivr.net/npm/@fontsource-variable/atkinson-hyperlegible-next@5.3.1/index.min.css",
-    "icons": "https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css",
 }
 
 LINGUISTIC_AREAS = {"linguistics", "german_studies", "computational_linguistics"}
@@ -121,11 +120,15 @@ def _row(s: Job, rates: dict | None = None) -> dict:
     }
 
 
-def _notice_blocks(errors: list[str], fallback: list[dict] | None) -> str:
+def _notice_blocks(errors: list[str], local_read: str = "") -> str:
+    """Unter den Erklärungen: wann das Skript auf dem eigenen Rechner zuletzt gelesen hat und welche Quellen fehlen."""
     e = html.escape
     out = ""
+    if local_read:
+        out += (f"<p>Goethe-Institut, DAAD und einige andere Seiten lassen sich nur von einem eigenen Rechner aus lesen, "
+                f"zuletzt geschah das am {e(local_read)}.</p>")
     if errors:
-        out += (f'<details class="notice notice-error"><summary><i class="ph ph-warning-circle" aria-hidden="true"></i> '
+        out += (f'<details class="notice"><summary><svg class="icon" aria-hidden="true"><use href="#i-warning-circle"/></svg>'
                 f'{len(errors)} Quelle{"n" if len(errors) != 1 else ""} nicht erreichbar</summary>'
                 '<p>Stellen dieser Quellen fehlen oder stammen aus einem früheren Lauf.</p><ul>'
                 + "".join(f"<li>{e(f)}</li>" for f in errors) + "</ul></details>")
@@ -133,7 +136,7 @@ def _notice_blocks(errors: list[str], fallback: list[dict] | None) -> str:
 
 
 def write_html(postings: list[Job], errors: list[str], file_path: Path, when: datetime | None = None,
-               rates: dict | None = None, fallback: list[dict] | None = None, wages: dict | None = None) -> None:
+               rates: dict | None = None, wages: dict | None = None, local_read: str = "") -> None:
     # Immer mitteleuropäische Zeit (CET, UTC+1, ganzjährig ohne Sommerzeit), gleich wo der Lauf rechnet
     when = (when or datetime.now()).astimezone(CET)
     rows = [_row(s, rates) for s in sorted_jobs(postings)]
@@ -141,7 +144,7 @@ def write_html(postings: list[Job], errors: list[str], file_path: Path, when: da
     values = {
         **CDN, "date": f"{when:%d.%m.%Y}", "updated": f"{when:%d.%m.%Y} um {when:%H:%M} Uhr CET",
         "total": len(postings), "new": sum(s.new for s in postings), "abroad": sum(s.abroad for s in postings),
-        "entry": sum("Einstieg möglich" in s.hints for s in postings), "notices": _notice_blocks(errors, fallback),
+        "entry": sum("Einstieg möglich" in s.hints for s in postings), "notices": _notice_blocks(errors, local_read),
         "rates": json.dumps(rates or {}, ensure_ascii=False).replace("</", "<\\/"),
         # Durchschnittlicher Monatslohn je Land in US-Dollar (ILOSTAT) für die Gehaltssortierung
         "wages": json.dumps(wages or {}, ensure_ascii=False).replace("</", "<\\/"),
@@ -157,13 +160,13 @@ def write_html(postings: list[Job], errors: list[str], file_path: Path, when: da
 
 
 def _template() -> str:
-    """Die Seite besteht aus dem Ordner page: Gerüst (page.html), Gestaltung (page.css) und Bedienung (js/*.js).
-    Ausgeliefert wird eine einzige HTML-Datei, in die CSS und JavaScript eingesetzt sind."""
+    """Die Seite besteht aus dem Ordner page: Gerüst (page.html), Gestaltung (page.css), Zeichen (icons.svg) und Bedienung
+    (js/*.js). Ausgeliefert wird eine einzige HTML-Datei, in die alles eingesetzt ist."""
     folder = Path(__file__).with_name("page")
     read = lambda name: (folder / name).read_text(encoding="utf-8")
     # Die Bedienung steht nach Themen in page/js, in der Reihenfolge der Dateinamen zu einem Skript verbunden
     script = '"use strict"\n' + "\n".join(p.read_text(encoding="utf-8") for p in sorted((folder / "js").glob("*.js")))
-    return read("page.html").replace("@@css@@", read("page.css")).replace("@@js@@", script)
+    return read("page.html").replace("@@css@@", read("page.css")).replace("@@icons@@", read("icons.svg")).replace("@@js@@", script)
 
 
 PAGE = _template()

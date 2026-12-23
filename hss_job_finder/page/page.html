@@ -2,181 +2,198 @@
 <html lang="de"><head><meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3f5f7">
 <title>HSS Job Finder @@date@@</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c6469'/%3E%3Cpath d='M7 18h4v7H7zM14 12h4v13h-4zM21 6h4v19h-4z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="@@font_serif@@">
 <link rel="stylesheet" href="@@font_sans@@">
-<link rel="stylesheet" href="@@icons@@">
 <style>
 @@css@@</style></head><body>
-<header class="wrap">
-  <div class="brand"><h1>HSS Job Finder</h1><span class="sub"><span class="fullname">Humanities and Social Sciences</span><span class="updated">Stand @@updated@@</span></span></div>
-  <div class="field-switch" id="field-switch" role="group" aria-label="Fachgebiet">
-    <button type="button" data-field="ling" aria-pressed="true" title="Stellen für DaF, Linguistik und was Absolventen damit machen"><span class="long">Linguistik &amp; DaF</span><span class="short">Ling.</span></button>
-    <button type="button" data-field="geo" aria-pressed="false" title="Stellen für Kulturgeographie in Berlin und Umgebung"><span class="long">Kulturgeographie</span><span class="short">Geo</span></button>
-  </div>
-  <div class="money" aria-label="Gehaltsanzeige">
-    <select class="control" id="currency" aria-label="Währung"></select>
-  </div>
-</header>
-
-<div class="toolbar">
-  <div class="wrap">
-    <div class="controls">
-      <label class="search"><i class="ph ph-magnifying-glass" aria-hidden="true"></i>
-        <input class="control" type="search" id="search" placeholder="Suchen: Titel, Ort, Sprache …" aria-label="Stellen durchsuchen"></label>
+@@icons@@
+<div class="top" id="top">
+  <header class="bar">
+    <div class="brand"><h1>HSS Job Finder</h1><span class="fullname">Humanities and Social Sciences</span></div>
+    <div class="field-switch" id="field-switch" role="group" aria-label="Fachgebiet">
+      <button type="button" data-field="ling" aria-pressed="true" title="Stellen für DaF, Linguistik und was Absolventen damit machen"><span class="long">Linguistik &amp; DaF</span><span class="short">Ling.</span></button>
+      <button type="button" data-field="geo" aria-pressed="false" title="Stellen für Kulturgeographie in Berlin und Umgebung"><span class="long">Kulturgeographie</span><span class="short">Geo</span></button>
     </div>
-    <details class="filter-box" id="filter-box" open>
-    <summary><i class="ph ph-sliders-horizontal" aria-hidden="true"></i>Filter <span id="filter-count"></span></summary>
-    <div class="filter-panel">
-    <div class="filters">
-      <div class="group where"><label class="group-name" for="where">Wo?</label>
-        <div class="where-box">
-          <div class="where-row">
-            <div class="where-field" id="where-field">
-              <input class="control where" type="text" id="where" autocomplete="off" role="combobox" aria-autocomplete="list"
-                aria-controls="where-list" aria-expanded="false" placeholder="PLZ, Ort, Land, Kontinent oder Remote">
-              <button class="where-clear" type="button" id="where-clear" title="Feld leeren" aria-label="Feld leeren" hidden>×</button>
-              <select class="where-km" id="where-km" aria-label="Umkreis" title="„zuerst“ stellt nahe Stellen nach oben und blendet nichts aus. Ein Umkreis blendet alle anderen Stellen aus." hidden></select>
-              <button class="locate" type="button" id="locate" title="Mein Standort" aria-label="Mein Standort"><i class="ph ph-crosshair" aria-hidden="true"></i></button>
+    <span class="updated">Stand @@updated@@</span>
+  </header>
+  <div class="toolbar">
+    <div class="bar">
+      <label class="search"><svg class="icon" aria-hidden="true"><use href="#i-magnifying-glass"/></svg>
+        <input class="control" type="search" id="search" placeholder="Titel, Ort, Sprache …" aria-label="Stellen durchsuchen"></label>
+      <details class="filter-box" id="filter-box" open>
+      <summary><svg class="icon" aria-hidden="true"><use href="#i-sliders-horizontal"/></svg>Filter <span id="filter-count"></span></summary>
+      <div class="filter-panel">
+      <div class="filters">
+        <div class="group where"><label class="group-name" for="where">Wo?</label>
+          <div class="where-box">
+            <div class="where-row">
+              <div class="where-field" id="where-field">
+                <input class="where-input" type="text" id="where" autocomplete="off" role="combobox" aria-autocomplete="list"
+                  aria-controls="where-list" aria-expanded="false" placeholder="PLZ, Ort, Land, Kontinent oder Remote">
+                <button class="where-clear" type="button" id="where-clear" title="Feld leeren" aria-label="Feld leeren" hidden><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+                <select class="where-km" id="where-km" aria-label="Umkreis" title="„zuerst“ stellt nahe Stellen nach oben und blendet nichts aus. Ein Umkreis blendet alle anderen Stellen aus." hidden></select>
+                <button class="locate" type="button" id="locate" title="Mein Standort" aria-label="Mein Standort"><svg class="icon" aria-hidden="true"><use href="#i-crosshair"/></svg></button>
+              </div>
+              <button class="help-button" type="button" id="where-info" title="So funktioniert das Feld" aria-label="So funktioniert das Feld" aria-expanded="false" aria-controls="where-help"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></button>
             </div>
-            <button class="control icon" type="button" id="where-info" title="So funktioniert das Feld" aria-label="So funktioniert das Feld" aria-expanded="false" aria-controls="where-help"><i class="ph ph-info" aria-hidden="true"></i></button>
-          </div>
-          <ul class="suggest" id="where-list" role="listbox" hidden></ul>
-          <div class="help" id="where-help" hidden>
-            <p>Beim Klick ins Feld stehen schon Vorschläge da. Tippe für mehr: eine Postleitzahl, einen Ort, ein Land, einen
-              Kontinent oder „Remote“.</p>
-            <p>Bei Ort und Postleitzahl wählst du rechts im Feld den Umkreis. „zuerst“ blendet nichts aus: Stellen bis 60 km
-              stehen dann in jeder Gruppe oben. „nur der Ort“ zeigt nur den Ort selbst. Ortsunabhängige Stellen zählen beim Land, in dem sie ausgeschrieben sind.</p>
-            <p>„Ausland“ gilt, solange du nicht selbst ein Land, einen Kontinent oder einen Ort im Ausland aussuchst.</p>
-            <p>Das Fadenkreuz trägt deinen Standort aus dem Browser mit 25 km Umkreis ein. Er bleibt auf diesem Gerät.</p>
-            <p>Postleitzahlen gibt es für Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg.</p>
-          </div>
-          <div class="set-row" id="abroad-row" role="radiogroup" aria-label="Ausland"><span class="set-name">Ausland</span><span class="seg" id="f-abroad">
-            <label title="Nur Stellen in Deutschland"><input type="radio" name="f-abroad" value="no"><span>nein</span></label>
-            <label title="EU, EWR und Schweiz: Dort brauchst du keine Arbeitserlaubnis"><input type="radio" name="f-abroad" value="eu"><span>EU</span></label>
-            <label title="Alle Länder. Außerhalb der EU brauchst du fast immer eine Arbeitserlaubnis, diese Stellen stehen weiter unten."><input type="radio" name="f-abroad" value="world"><span>weltweit</span></label></span></div>
-        </div></div>
-      <div class="group mine" id="profile"><span class="group-name">Das bringe ich mit<span class="group-note">Bestimmt die Reihenfolge.</span></span>
-        <div><div class="profile-body" id="profile-body"></div><span class="boxes" id="f-enough"></span></div></div>
-      <div class="group areas"><span class="group-name">Bereich<span class="pick"><button type="button" class="text-button" data-areas="all" aria-label="Alle Bereiche anhaken">alle</button><button type="button" class="text-button" data-areas="none" aria-label="Alle Bereiche abwählen">keine</button></span></span><span class="boxes" id="f-area"></span></div>
-      <div class="group"><span class="group-name">Vertrag</span><span class="boxes" id="f-contract"></span></div>
-      <div class="group"><span class="group-name">Arbeitsform</span><span class="boxes" id="f-work"></span></div>
-      <div class="group"><span class="group-name">Zeitraum</span>
-        <span class="boxes plain dates"><label class="date-field"><span>Beginn am</span> <input class="control date" type="text" id="startby" inputmode="numeric" maxlength="10" placeholder="TT.MM.JJJJ" title="Zeigt nur Stellen, die an diesem Tag oder früher beginnen. Stellen ab sofort und ohne Angabe bleiben."></label>
-          <label class="date-field"><span>Befristung bis</span> <input class="control date" type="text" id="termto" inputmode="numeric" maxlength="10" placeholder="TT.MM.JJJJ" title="Blendet befristete Stellen aus, die vor diesem Tag enden. Nennt die Anzeige nur eine Dauer und keinen Beginn, zählt sie ab heute. Unbefristete Stellen und Stellen ohne Angabe bleiben."></label></span></div>
-      <div class="group"><label class="group-name" for="days">Anzeige online seit</label>
-        <span class="boxes plain"><input class="control days" type="number" id="days" min="1" step="1" inputmode="numeric" placeholder="alle"> <span>Tagen oder weniger</span></span></div>
-    </div>
-    <div class="sheet-foot">
-      <button type="button" class="secondary" data-act="reset" title="Zeigt wieder alle Stellen. Was du mitbringst und ein Ort mit „zuerst“ bleiben stehen. Deine Einstellungen speichert der Browser auf diesem Gerät von selbst.">Zurücksetzen</button>
-      <button type="button" class="primary" id="show-results">Stellen zeigen</button>
-    </div>
-    </div>
-    </details>
-    <div class="status">
-      <span id="count" aria-live="polite"></span>
-      <span id="active"></span>
+            <ul class="suggest" id="where-list" role="listbox" hidden></ul>
+            <div class="help" id="where-help" hidden>
+              <p>Beim Klick ins Feld stehen schon Vorschläge da. Tippe für mehr: eine Postleitzahl, einen Ort, ein Land, einen
+                Kontinent oder „Remote“.</p>
+              <p>Bei Ort und Postleitzahl wählst du rechts im Feld den Umkreis. „zuerst“ blendet nichts aus: Stellen bis 60 km
+                stehen dann in jeder Gruppe oben. „nur der Ort“ zeigt nur den Ort selbst. Ortsunabhängige Stellen zählen beim Land, in dem sie ausgeschrieben sind.</p>
+              <p>„Ausland“ gilt, solange du nicht selbst ein Land, einen Kontinent oder einen Ort im Ausland aussuchst.</p>
+              <p>Das Fadenkreuz trägt deinen Standort aus dem Browser mit 25 km Umkreis ein. Er bleibt auf diesem Gerät.</p>
+              <p>Postleitzahlen gibt es für Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg.</p>
+            </div>
+            <div class="set-row" id="abroad-row" role="radiogroup" aria-label="Ausland"><span class="set-name">Ausland</span><span class="seg" id="f-abroad">
+              <label title="Nur Stellen in Deutschland"><input type="radio" name="f-abroad" value="no"><span>nein</span></label>
+              <label title="EU, EWR und Schweiz: Dort brauchst du keine Arbeitserlaubnis"><input type="radio" name="f-abroad" value="eu"><span>EU</span></label>
+              <label title="Alle Länder. Außerhalb der EU brauchst du fast immer eine Arbeitserlaubnis, diese Stellen stehen weiter unten."><input type="radio" name="f-abroad" value="world"><span>weltweit</span></label></span></div>
+          </div></div>
+        <div class="group mine" id="profile"><span class="group-name">Das bringe ich mit<span class="group-note">Bestimmt die Reihenfolge.</span></span>
+          <div><div class="profile-body" id="profile-body"></div><span class="boxes" id="f-enough"></span></div></div>
+        <div class="group areas"><span class="group-name">Bereich<span class="pick"><button type="button" class="text-button" data-areas="all" aria-label="Alle Bereiche anhaken">alle</button><button type="button" class="text-button" data-areas="none" aria-label="Alle Bereiche abwählen">keine</button></span></span><span class="boxes" id="f-area"></span></div>
+        <div class="group"><span class="group-name">Vertrag</span><span class="boxes" id="f-contract"></span></div>
+        <div class="group"><span class="group-name">Arbeitsform</span><span class="boxes" id="f-work"></span></div>
+        <div class="group"><span class="group-name">Zeitraum</span>
+          <span class="dates"><label class="date-field"><span>Beginn am</span> <input class="control" type="text" id="startby" inputmode="numeric" maxlength="10" placeholder="TT.MM.JJJJ" title="Zeigt nur Stellen, die an diesem Tag oder früher beginnen. Stellen ab sofort und ohne Angabe bleiben."></label>
+            <label class="date-field"><span>Befristung bis</span> <input class="control" type="text" id="termto" inputmode="numeric" maxlength="10" placeholder="TT.MM.JJJJ" title="Blendet befristete Stellen aus, die vor diesem Tag enden. Nennt die Anzeige nur eine Dauer und keinen Beginn, zählt sie ab heute. Unbefristete Stellen und Stellen ohne Angabe bleiben."></label></span></div>
+        <div class="group"><label class="group-name" for="days">Anzeige online seit</label>
+          <span class="days"><input class="control" type="number" id="days" min="1" step="1" inputmode="numeric" placeholder="alle"> <span>Tagen oder weniger</span></span></div>
+      </div>
+      <div class="sheet-foot">
+        <span class="foot-count" id="foot-count"></span>
+        <button type="button" class="button" data-act="reset" title="Zeigt wieder alle Stellen. Was du mitbringst und ein Ort mit „zuerst“ bleiben stehen. Deine Einstellungen speichert der Browser auf diesem Gerät von selbst.">Zurücksetzen</button>
+        <button type="button" class="button primary" id="show-results">Stellen zeigen</button>
+      </div>
+      </div>
+      </details>
     </div>
   </div>
 </div>
 
 <main class="wrap">
   <aside class="sidebar" id="sidebar" aria-label="Filter"></aside>
-  <details class="info-box" id="geo-info" hidden>
-    <summary><i class="ph ph-compass" aria-hidden="true"></i> Berufsaussichten in der Kulturgeographie</summary>
-    <div class="info-text">
-      <p>Die Stellen kommen aus eigenen Suchen in Berlin und 50 km Umkreis, dazu von Instituten, Verbänden und
-        Stellenbörsen für Planung, Raumforschung und Nachhaltigkeit. Unter „Gesellschaft, Kultur &amp; Politik“ stehen verwandte Stellen in
-        Berlin und Umgebung, deren Anzeige ein Studium verlangt, das ein Abschluss in Kulturgeographie erfüllt, etwa Sozial-,
-        Kultur- oder Politikwissenschaften oder eine beliebige Fachrichtung. Stellen erscheinen hier erst, wenn ihr
-        Anzeigentext gelesen ist und kein fremdes Fach verlangt. Studentenjobs fehlen, weil sie eine Einschreibung verlangen. Bei Berliner Stellen steht der Bezirk, wenn die
-        Anzeige eine Postleitzahl, einen Ortsteil oder ein Bezirksamt nennt.</p>
-      <h3>Wohin Absolventinnen und Absolventen gehen</h3>
-      <ul>
-        <li>Stadt- und Regionalplanung, Stadtentwicklung und Quartiersmanagement, oft in der Verwaltung
-          (Senatsverwaltungen, Bezirksämter, Gemeinsame Landesplanung Berlin-Brandenburg) oder bei Trägern und Planungsbüros.</li>
-        <li>Klimaschutz und Klimaanpassung in Bezirken, Mobilität und Fußverkehrsplanung, Wirtschaftsförderung und
-          Regionalmanagement.</li>
-        <li>Geodaten und GIS, Markt- und Standortanalyse, Wohnungs- und Immobilienwirtschaft.</li>
-        <li>Forschung, Bildungsarbeit, Migration und Integration, Entwicklungszusammenarbeit, Tourismus.</li>
-      </ul>
-      <p>Quellen: <a href="https://geo-hu.pages.cms.hu-berlin.de/studium/de/beratung_kontakt/berufspraxis/Veranstaltungsarchiv.pdf">HU Berlin, Berufspraxis Geographie</a>,
-        <a href="https://geographie.nat.fau.de/studium/studiengaenge/master/ma-kg/berufliche-perspektiven-und-qualifikationen-ma-kulturgeographie">FAU Erlangen, M.A. Kulturgeographie</a>,
-        <a href="https://www.uni-goettingen.de/de/berufsperspektiven/57751.html">Uni Göttingen, Berufsperspektiven</a>.</p>
-      <h3>Zahlen zum Arbeitsmarkt</h3>
-      <ul>
-        <li>Stellen für Geographen nach Branchen (2011): Stadt-, Verkehrs- und Regionalplanung 46 %, Forschung 34 %,
-          Klimaschutz 18 %, Umweltbildung 17 %, Geodaten und GIS 17 %. Rund 70 % der Ausschreibungen verlangen
-          Berufserfahrung, rund 70 % der Stellen waren unbefristet.</li>
-        <li>2019 waren über 80 % der befragten Geographen mit ihrer Tätigkeit eher oder sehr zufrieden (DVAG-Studie).</li>
-        <li>Für den Berufseinstieg nennt eine Studie eine Wartezeit von etwa drei Monaten. In der Planung arbeiten
-          Geographen neben Raumplanern, Architekten und Bauingenieuren. In einer Umfrage unter Planern nannten 25 %
-          Kollegen mit Geographiestudium, in der Regionalplanung sind Geographen besonders oft vertreten.</li>
-        <li>Erhebung, Auswertung und Visualisierung von Daten gelingen schon mit dem Bachelor. Planung, Förderung und
-          Entwicklung trauen Arbeitgeber eher Masterabsolventen zu.</li>
-        <li>Eine kleine Befragung in Hamburg (2013) nennt als häufigstes Einkommen 35.000 bis 45.000 € brutto im Jahr.
-          Teamarbeit und Präsentieren zählten dort mehr als Fachwissen.</li>
-      </ul>
-      <p>Quellen: <a href="https://www.uni-goettingen.de/de/arbeitsmarkt+f%c3%bcr+geograph%2ainnen+-+positive+trends/362341.html">Uni Göttingen nach Wissenschaftsladen Bonn und DVAG</a>,
-        <a href="https://www.vhw.de/fileadmin/user_upload/08_publikationen/verbandszeitschrift/FWS/2015/2_2015/FWS_2_15_Diller.pdf">Diller 2015 (vhw)</a>,
-        <a href="https://www.uni-marburg.de/de/studium/service/zas/careerservice/taetigkeitsfelder/taetigkeitsfelder_geographie">Uni Marburg, Career Service</a>,
-        <a href="https://epub.sub.uni-hamburg.de/epub/volltexte/2014/32048/pdf/pohl_2013_absolventenbefragung.pdf">Pohl 2013, Uni Hamburg</a>.</p>
+  <div class="content">
+    <div class="views" role="group" aria-label="Ansicht">
+      <button type="button" class="view" data-view="all" id="all-button">Stellen <span class="n"></span></button>
+      <button type="button" class="view" data-view="fresh" id="fresh-button" title="Nur Stellen, die seit deinem letzten Besuch dazugekommen sind" hidden>Neue<span class="long"> Stellen</span> <span class="n"></span></button>
+      <button type="button" class="view" data-view="mine" id="mine-button" title="Stellen mit Stern, mit Stand und Notiz">Meine<span class="long"> Stellen</span> <span class="n"></span></button>
+      <button type="button" class="view" data-view="hidden" id="hidden-button" title="Stellen, die du mit × aussortiert hast" hidden>Aussortiert <span class="n"></span></button>
+      <details class="menu" id="more-menu">
+        <summary>Mehr<svg class="icon" aria-hidden="true"><use href="#i-caret-down"/></svg></summary>
+        <div class="menu-panel">
+          <div class="menu-part">
+            <label for="search-name">Diese Suche speichern</label>
+            <span class="save-search"><input class="control" type="text" id="search-name" maxlength="40" placeholder="Name für diese Suche">
+              <button type="button" class="button" id="search-save">Speichern</button></span>
+            <p class="small">Merkt sich Filter, Suche und Sortierung. Die Zahl daneben zeigt später, wie viele Stellen neu sind.</p>
+          </div>
+          <div class="menu-part menu-row"><label for="currency">Gehälter in</label><select class="control" id="currency"></select></div>
+          <div class="menu-part">
+            <button type="button" class="menu-item" data-act="csv" title="Die gefilterte Liste für Excel oder LibreOffice"><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg>Liste als Tabelle</button>
+            <button type="button" class="menu-item" data-act="backup" title="Merkliste, Notizen, gespeicherte Suchen und Einstellungen als Datei sichern"><svg class="icon" aria-hidden="true"><use href="#i-download-simple"/></svg>Meine Daten sichern</button>
+            <label class="menu-item" title="Eine gesicherte Datei laden, auch auf einem anderen Gerät"><svg class="icon" aria-hidden="true"><use href="#i-upload-simple"/></svg>Gesicherte Daten laden<input type="file" id="backup-file" accept=".json,application/json"></label>
+            <p class="small" id="backup-note" aria-live="polite"></p>
+          </div>
+        </div>
+      </details>
     </div>
-  </details>
-  <p class="profile-line" id="profile-line"></p>
-  <div class="sortbar" role="group" aria-label="Sortieren">
-    <span class="sort-label">Sortieren</span>
-    <button type="button" data-sort="fit">Passung</button><button type="button" data-sort="deadline">Frist</button><button type="button" data-sort="start">Beginn</button><button type="button" data-sort="online">Neueste</button><button type="button" data-sort="pay">Gehalt</button><button type="button" data-sort="place">Ort</button>
+    <div class="saved-list" id="saved-list" role="group" aria-label="Gespeicherte Suchen" hidden></div>
+    <div class="status" id="status">
+      <span id="count" aria-live="polite"></span>
+      <span id="active"></span>
+    </div>
+    <p class="profile-line" id="profile-line"></p>
+    <details class="info-box" id="geo-info" hidden>
+      <summary><svg class="icon" aria-hidden="true"><use href="#i-compass"/></svg>Berufsaussichten in der Kulturgeographie</summary>
+      <div class="info-text">
+        <p>Die Stellen kommen aus eigenen Suchen in Berlin und 50 km Umkreis, dazu von Instituten, Verbänden und
+          Stellenbörsen für Planung, Raumforschung und Nachhaltigkeit. Unter „Gesellschaft, Kultur &amp; Politik“ stehen verwandte Stellen in
+          Berlin und Umgebung, deren Anzeige ein Studium verlangt, das ein Abschluss in Kulturgeographie erfüllt, etwa Sozial-,
+          Kultur- oder Politikwissenschaften oder eine beliebige Fachrichtung. Stellen erscheinen hier erst, wenn ihr
+          Anzeigentext gelesen ist und kein fremdes Fach verlangt. Studentenjobs fehlen, weil sie eine Einschreibung verlangen. Bei Berliner Stellen steht der Bezirk, wenn die
+          Anzeige eine Postleitzahl, einen Ortsteil oder ein Bezirksamt nennt.</p>
+        <h3>Wohin Absolventinnen und Absolventen gehen</h3>
+        <ul>
+          <li>Stadt- und Regionalplanung, Stadtentwicklung und Quartiersmanagement, oft in der Verwaltung
+            (Senatsverwaltungen, Bezirksämter, Gemeinsame Landesplanung Berlin-Brandenburg) oder bei Trägern und Planungsbüros.</li>
+          <li>Klimaschutz und Klimaanpassung in Bezirken, Mobilität und Fußverkehrsplanung, Wirtschaftsförderung und
+            Regionalmanagement.</li>
+          <li>Geodaten und GIS, Markt- und Standortanalyse, Wohnungs- und Immobilienwirtschaft.</li>
+          <li>Forschung, Bildungsarbeit, Migration und Integration, Entwicklungszusammenarbeit, Tourismus.</li>
+        </ul>
+        <p>Quellen: <a href="https://geo-hu.pages.cms.hu-berlin.de/studium/de/beratung_kontakt/berufspraxis/Veranstaltungsarchiv.pdf">HU Berlin, Berufspraxis Geographie</a>,
+          <a href="https://geographie.nat.fau.de/studium/studiengaenge/master/ma-kg/berufliche-perspektiven-und-qualifikationen-ma-kulturgeographie">FAU Erlangen, M.A. Kulturgeographie</a>,
+          <a href="https://www.uni-goettingen.de/de/berufsperspektiven/57751.html">Uni Göttingen, Berufsperspektiven</a>.</p>
+        <h3>Zahlen zum Arbeitsmarkt</h3>
+        <ul>
+          <li>Stellen für Geographen nach Branchen (2011): Stadt-, Verkehrs- und Regionalplanung 46 %, Forschung 34 %,
+            Klimaschutz 18 %, Umweltbildung 17 %, Geodaten und GIS 17 %. Rund 70 % der Ausschreibungen verlangen
+            Berufserfahrung, rund 70 % der Stellen waren unbefristet.</li>
+          <li>2019 waren über 80 % der befragten Geographen mit ihrer Tätigkeit eher oder sehr zufrieden (DVAG-Studie).</li>
+          <li>Für den Berufseinstieg nennt eine Studie eine Wartezeit von etwa drei Monaten. In der Planung arbeiten
+            Geographen neben Raumplanern, Architekten und Bauingenieuren. In einer Umfrage unter Planern nannten 25 %
+            Kollegen mit Geographiestudium, in der Regionalplanung sind Geographen besonders oft vertreten.</li>
+          <li>Erhebung, Auswertung und Visualisierung von Daten gelingen schon mit dem Bachelor. Planung, Förderung und
+            Entwicklung trauen Arbeitgeber eher Masterabsolventen zu.</li>
+          <li>Eine kleine Befragung in Hamburg (2013) nennt als häufigstes Einkommen 35.000 bis 45.000 € brutto im Jahr.
+            Teamarbeit und Präsentieren zählten dort mehr als Fachwissen.</li>
+        </ul>
+        <p>Quellen: <a href="https://www.uni-goettingen.de/de/arbeitsmarkt+f%c3%bcr+geograph%2ainnen+-+positive+trends/362341.html">Uni Göttingen nach Wissenschaftsladen Bonn und DVAG</a>,
+          <a href="https://www.vhw.de/fileadmin/user_upload/08_publikationen/verbandszeitschrift/FWS/2015/2_2015/FWS_2_15_Diller.pdf">Diller 2015 (vhw)</a>,
+          <a href="https://www.uni-marburg.de/de/studium/service/zas/careerservice/taetigkeitsfelder/taetigkeitsfelder_geographie">Uni Marburg, Career Service</a>,
+          <a href="https://epub.sub.uni-hamburg.de/epub/volltexte/2014/32048/pdf/pohl_2013_absolventenbefragung.pdf">Pohl 2013, Uni Hamburg</a>.</p>
+      </div>
+    </details>
+    <section class="list" id="list" aria-label="Stellen">
+      <div class="sortbar" role="group" aria-label="Sortieren">
+        <span class="sort-label">Sortieren</span>
+        <button type="button" data-sort="fit" title="Nach Passung, das ist die normale Reihenfolge">Passung</button>
+        <button type="button" data-sort="deadline" title="Nächste Frist zuerst">Frist</button>
+        <button type="button" data-sort="online" title="Neueste Anzeigen zuerst">Neueste</button>
+        <button type="button" data-sort="pay" title="Höchstes Gehalt zuerst, gemessen am Durchschnittslohn im Land der Stelle">Gehalt</button>
+        <button type="button" data-sort="start" title="Frühester Beginn zuerst">Beginn</button>
+        <button type="button" data-sort="place" title="Nach Land und Ort">Ort</button>
+        <button type="button" data-sort="area" title="Nach Bereich">Bereich</button>
+        <button type="button" data-sort="title" title="Nach Titel, A bis Z">Titel</button>
+      </div>
+      <div id="rows"></div>
+    </section>
+    <button class="button more" id="more" type="button" hidden></button>
+    <footer>
+      <h2>So funktioniert die Seite</h2>
+      <div class="help-grid">
+        <section><h3>Passung</h3>
+          <p>Die Balken vor dem Titel zeigen, wie gut eine Stelle zu dem passt, was du mitbringst. Gezählt wird, ob die Anzeige dein Fach
+            nennt, welchen Abschluss, wie viel Erfahrung und welche Sprachen sie verlangt, und ob du dort ohne Arbeitserlaubnis arbeiten darfst.
+            Rot markierte Voraussetzungen fehlen dir nach deinen Angaben. Die Gründe stehen in den Details. Die Rechnung folgt festen
+            Regeln und ersetzt nicht das Lesen der Anzeige.</p></section>
+        <section><h3>Suchen</h3>
+          <p>Ein Klick auf den Titel öffnet die Anzeige, ein Klick auf die Zeile zeigt die Details. In der Suche schließt ein Minus Wörter
+            aus, zum Beispiel „redakteur -praktikum“. Filter und Suche stehen in der Adresse der Seite, als Lesezeichen oder zum
+            Weitergeben. Was du mitbringst, dein Standort und ein Ort mit „zuerst“ kommen nicht in die Adresse.</p></section>
+        <section><h3>Merken</h3>
+          <p>„neu“ heißt: seit deinem letzten Besuch dazugekommen, beim ersten Besuch seit dem letzten Lauf. Mit dem Stern merkst du dir
+            eine Stelle, in den Details stehen dann Stand und Notiz. Mit × sortierst du eine Stelle aus. Merkliste, Notizen,
+            gespeicherte Suchen und Einstellungen bleiben nur in deinem Browser auf diesem Gerät. Unter „Mehr“ sicherst du sie als Datei
+            und lädst sie wieder.</p></section>
+        <section><h3>Angaben aus den Anzeigen</h3>
+          <p>Voraussetzungen, Fristen, Beginn und Befristung sind aus dem Anzeigentext gelesen und können Fehler enthalten.
+            Beginn „sofort“ steht auch für einen Termin, der schon vorbei ist. Gehälter stehen so, wie die Anzeige sie nennt,
+            umgerechnet in die gewählte Währung mit den Referenzkursen der Europäischen Zentralbank.</p></section>
+        <section><h3>Orte</h3>
+          <p>Stellen ohne erkennbaren Ort erscheinen bei Land und Kontinent, beim Umkreis um einen Ort nicht. Ortsunabhängige Stellen
+            erscheinen beim Umkreis um jeden Ort ihres Landes. Orte und Postleitzahlen: <a href="https://www.geonames.org">GeoNames</a>, Lizenz CC BY 4.0.</p></section>
+      </div>
+      @@notices@@
+    </footer>
   </div>
-  <div class="tools" role="group" aria-label="Meine Stellen und gespeicherte Suchen">
-    <button type="button" class="tool" data-act="mine" id="mine-button" aria-pressed="false">★ Meine Stellen</button>
-    <button type="button" class="tool" data-act="fresh" id="fresh-button" aria-pressed="false" title="Nur Stellen zeigen, die seit deinem letzten Besuch dazugekommen sind" hidden></button>
-    <span class="saved-list" id="saved-list"></span>
-    <button type="button" class="tool more-tools" id="more-tools" aria-expanded="false">Mehr</button>
-    <span class="save-search"><input class="control" type="text" id="search-name" maxlength="40" placeholder="Name für diese Suche" aria-label="Name für diese Suche">
-      <button type="button" class="tool" id="search-save" title="Speichert Filter, Suche und Sortierung unter diesem Namen. Die Zahl daneben zeigt später, wie viele Stellen seitdem neu sind.">Suche speichern</button></span>
-    <span class="data-tools">
-      <button type="button" class="tool" data-act="csv" title="Die gefilterte Liste als Tabelle für Excel oder LibreOffice">Liste als Tabelle</button>
-      <button type="button" class="tool" data-act="backup" title="Merkliste, Notizen, gespeicherte Suchen und Einstellungen als Datei sichern">Sichern</button>
-      <label class="tool" title="Eine gesicherte Datei laden, auch auf einem anderen Gerät">Laden<input type="file" id="backup-file" accept=".json,application/json" hidden></label>
-      <span class="small" id="backup-note" aria-live="polite"></span>
-    </span>
-  </div>
-  <div class="table-wrap">
-    <table>
-      <thead><tr>
-        <th class="c-mark" title="Nach Passung sortieren, das ist die normale Reihenfolge" data-sort="fit"><button type="button" aria-label="Passung"></button></th>
-        <th class="c-title" title="Nach Stelle sortieren, A bis Z" data-sort="title"><button type="button">Stelle</button></th>
-        <th class="c-place" title="Nach Land und Ort sortieren" data-sort="place"><button type="button">Ort</button></th>
-        <th class="c-area" title="Nach Bereich sortieren" data-sort="area"><button type="button">Bereich</button></th>
-        <th class="c-req"><span class="plain">Voraussetzungen</span></th>
-        <th class="c-pay" title="Nach Gehalt sortieren, gemessen am Durchschnittslohn im Land der Stelle, höchstes zuerst" data-sort="pay"><button type="button" style="justify-content:flex-end">Gehalt</button></th>
-        <th class="c-deadline" title="Nach Frist sortieren, nächste zuerst" data-sort="deadline"><button type="button">Frist</button></th>
-        <th class="c-start" title="Nach Beginn sortieren, früheste zuerst" data-sort="start"><button type="button">Beginn</button></th>
-        <th class="c-online" title="Neueste Anzeigen zuerst" data-sort="online"><button type="button">Online seit</button></th>
-        <th class="c-hide"><span class="plain" aria-label="Aussortieren"></span></th>
-      </tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-  </div>
-  <button class="more" id="more" type="button" hidden></button>
-  <footer>
-    <p>Die Balken vor dem Titel zeigen, wie gut eine Stelle zu dem passt, was du mitbringst. Gezählt wird, ob die Anzeige dein Fach
-      nennt, welchen Abschluss, wie viel Erfahrung und welche Sprachen sie verlangt, und ob du dort ohne Arbeitserlaubnis arbeiten darfst.
-      Die Gründe stehen in den Details. Die Rechnung folgt festen Regeln und ersetzt nicht das Lesen der Anzeige.
-      In der Suche schließt ein Minus Wörter aus, zum Beispiel „redakteur -praktikum“.</p>
-    <p>Roter Punkt: neu seit deinem letzten Besuch (beim ersten Besuch: neu seit dem letzten Lauf). Mit dem Stern merkst du dir eine Stelle,
-      in den Details stehen dann Stand, Notiz und bei einer Frist „Frist in den Kalender“. Filter und Suche stehen in der Adresse der Seite,
-      als Lesezeichen oder zum Weitergeben. Was du mitbringst, dein Standort und ein Ort mit „zuerst“ kommen nicht in die Adresse.
-      Merkliste, Notizen, gespeicherte Suchen und Einstellungen bleiben nur in deinem Browser auf diesem Gerät. Mit „Sichern“ lädst du sie als Datei herunter, mit „Laden“ holst du sie zurück.</p>
-    <p> Ein Klick auf den Titel öffnet die Anzeige, ein Klick auf die Zeile zeigt Details, ein Klick auf einen Spaltenkopf sortiert.
-      Rot markierte Voraussetzungen fehlen dir nach deinen Angaben. Mit × sortierst du eine Anzeige aus. Haken und aussortierte Anzeigen merkt sich dein Browser auf diesem Gerät.</p>
-    <p>Voraussetzungen, Fristen, Beginn und Befristung sind aus dem Anzeigentext gelesen und können Fehler enthalten.
-      Beginn „sofort“ steht auch für einen Termin, der schon vorbei ist. Gehälter stehen so, wie die Anzeige sie nennt,
-      umgerechnet in die gewählte Währung mit den Referenzkursen der Europäischen Zentralbank.</p>
-    <p>Orte und Postleitzahlen für den Umkreis: <a href="https://www.geonames.org">GeoNames</a>, Lizenz CC BY 4.0. Stellen ohne erkennbaren Ort erscheinen bei Land und Kontinent, beim Umkreis um einen Ort nicht. Ortsunabhängige Stellen erscheinen beim Umkreis um jeden Ort ihres Landes.</p>
-    @@notices@@
-  </footer>
 </main>
 
 <script>window.JOBS = @@data@@; window.RATES = @@rates@@; window.WAGES = @@wages@@; window.COUNTRIES = @@countries@@;</script>

@@ -27,11 +27,12 @@ const TODAY = new Date().toISOString().slice(0, 10)
 const AREA_CLASS = { "DaF": "a-daf", "Linguistik": "a-ling", "Forensische Linguistik": "a-for", "Geisteswissenschaften": "a-hum", "Technische Redaktion": "a-tech", "KI-Annotation": "a-ann", "Marketing & Kommunikation": "a-mkt",
                     "Redaktion & Lektorat": "a-edit", "Sprachdienste & UX-Writing": "a-lang",
                     "Bildung & Hochschule": "a-edu", "Summer Schools": "a-school",
-                    "Stadt- & Regionalentwicklung": "a-geo", "Mobilität & Verkehr": "a-geo", "Geodaten & GIS": "a-geo",
-                    "Klima & Nachhaltigkeit": "a-geo", "Migration & Integration": "a-geo", "Entwicklungszusammenarbeit": "a-geo",
-                    "Tourismus & Standortmarketing": "a-geo", "Geographie & Raumforschung": "a-geo", "Gesellschaft, Kultur & Politik": "a-geo" }
+                    "Stadt- & Regionalentwicklung": "a-stadt", "Mobilität & Verkehr": "a-mob", "Geodaten & GIS": "a-gis",
+                    "Klima & Nachhaltigkeit": "a-klima", "Migration & Integration": "a-migr", "Entwicklungszusammenarbeit": "a-entw",
+                    "Tourismus & Standortmarketing": "a-tour", "Geographie & Raumforschung": "a-raum", "Gesellschaft, Kultur & Politik": "a-ges" }
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c])
 const $ = id => document.getElementById(id)
+const icon = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`  // Zeichnungen in page/icons.svg
 const de = (a, b) => String(a).localeCompare(String(b), "de", { sensitivity: "base" })
 const store = {
   get(key) { try { return localStorage.getItem(key) } catch (e) { return null } },
@@ -39,7 +40,7 @@ const store = {
 }
 const ui = { search: $("search"), currency: $("currency"), days: $("days"), startby: $("startby"), termto: $("termto"),
              where: $("where"), whereList: $("where-list"), km: $("where-km"), clear: $("where-clear"),
-             filterBox: $("filter-box") }
+             filterBox: $("filter-box"), menu: $("more-menu") }
 // Handy: der Filter ist eine eigene Ebene über der Seite (siehe page.css)
 const phone = window.matchMedia("(max-width: 760px)")
 // Filter und aussortierte Anzeigen merkt sich der Browser (localStorage), nichts davon verlässt das Gerät
@@ -99,11 +100,16 @@ const hidden = new Set(load("hss_job_finder-hidden", []))
 // Dieselbe Stelle kann beim nächsten Lauf unter einer anderen ihrer Adressen stehen. Gemerkt und aussortiert gilt für alle.
 const urlsOf = d => d._urls || (d._urls = [d.url, ...(d.others || []).map(o => o.url)])
 const isHidden = d => hidden.size > 0 && urlsOf(d).some(u => hidden.has(u))
-let showHidden = false
-let showMine = false  // Ansicht "Meine Stellen"
-let onlyFresh = false  // nur Stellen, die seit dem letzten Besuch dazugekommen sind
+// Ansicht über der Liste: all (alle), fresh (seit dem letzten Besuch dazugekommen), mine (gemerkt), hidden (aussortiert)
+let view = "all"
 let appliedNow = []  // gesetzte Filter, wie sie über der Liste stehen (appliedFilters)
 function saveState() { store.set(FILTER_KEY, JSON.stringify(F)); store.set("hss_job_finder-hidden", JSON.stringify([...hidden])) }
+// Nach jeder Änderung an Filter oder Suche. Wer gerade bei "Meine Stellen" oder "Aussortiert" ist, kommt zurück zur Liste, denn
+// nur dort wirken sie.
+function filtersChanged() {
+  if (view === "mine" || view === "hidden") view = "all"
+  saveState(); render()
+}
 const sort = { key: "", dir: 1 }
 if (LINK.has("sort")) { const [k, dir] = LINK.get("sort").split(","); sort.key = k || ""; sort.dir = dir === "-1" ? -1 : 1 }
 let shown = PAGE_SIZE

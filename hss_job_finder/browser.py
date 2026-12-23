@@ -1,8 +1,9 @@
-"""Aufruf: hss_job_finder_browser [--config DATEI] [--only QUELLEN] [--hosts HOSTS] [--out DATEI]
+"""Aufruf: hss_job_finder_browser [--config DATEI] [--only QUELLEN] [--hosts HOSTS] [--out DATEI] [--auto]
 
 Liest Seiten, die das Tool auf GitHub nicht abrufen kann, auf dem eigenen Rechner in einem sichtbaren
 Browserfenster: goethe.de und daad.de sperren GitHub, dazu kommen alle Einträge mit browser_only in der config.yaml
-(etwa baito, Glassdoor, service.bund.de, stellenanzeigen.de). Die passenden Stellen landen als Handliste im Branch
+(etwa baito, Glassdoor, service.bund.de, stellenanzeigen.de) und alle Seiten, die der letzte Lauf auf GitHub nicht
+abrufen konnte. Die passenden Stellen landen als Handliste im Branch
 data auf GitHub (browser.yaml), der tägliche Lauf übernimmt sie von dort. Auf dem Rechner bleibt nichts liegen.
 Am Ende steht für jede Seite, wie viele Stellen sie gebracht hat.
 
@@ -11,7 +12,9 @@ Regeln, an die sich das Skript hält:
 - eine Seite nach der anderen mit Pause, robots.txt wird beachtet. Ausnahme: Seiten, die in der config.yaml mit
   ignore_robots: true stehen (Entscheidung vom 16.12.2026, für wenige Suchseiten pro Lauf).
 - bei HTTP 403/429 oder einer Sicherheitsabfrage (Captcha) hört es für diese Seite auf, es löst nichts selbst
-- nur von Hand gestartet, nicht im täglichen Lauf auf GitHub
+- je Seite nur so viele Abrufe pro Lauf, wie sie bisher ohne Sperre zuließ (HOST_LIMIT), der Rest kommt im nächsten Lauf
+- Bilder, Schriften und Videos lädt es nicht, das spart den Seiten die meisten Abrufe
+- läuft nur auf dem eigenen Rechner, von Hand oder einmal am Tag von selbst (./fetch_jobs.sh --daily)
 
 Einrichten (einmal): pip install -e ".[browser]". Gebraucht wird ein installiertes Chrome oder Chromium.
 """
@@ -26,6 +29,7 @@ import re
 import sys
 import threading
 import time
+from collections import Counter
 from datetime import date
 from pathlib import Path
 from urllib import robotparser
@@ -79,30 +83,46 @@ def site_hosts(only: set[str], page_entries: list[dict]) -> dict[str, set[str]]:
     return sites
 
 
-def site_table(jobs: list[dict], sites: dict[str, set[str]], blocked) -> list[str]:
-    """Zeilen "Anzahl  Seite" für jede Seite des Laufs, auch ohne Treffer. Gesperrte Seiten sind markiert."""
+def site_table(jobs: list[dict], sites: dict[str, set[str]], blocked, partial=()) -> list[str]:
+    """Zeilen "Anzahl  Seite" für jede Seite des Laufs, auch ohne Treffer. Markiert sind gesperrte Seiten und solche, die das
+    Skript wegen HOST_LIMIT nur zum Teil gelesen hat."""
     counts: dict[str, int] = {name: 0 for name in sites}
     for j in jobs:
         name = site_name(j.get("source", ""))
         counts[name] = counts.get(name, 0) + 1
     lines = []
     for name, count in counts.items():
-        hit = any(on_hosts("https://" + b, sites.get(name, ())) for b in blocked)
-        lines.append(f"  {count:4}  {name}" + (" (gesperrt, nicht alle Seiten gelesen)" if hit else ""))
+        hit = lambda hosts: any(on_hosts("https://" + b, sites.get(name, ())) for b in hosts)
+        lines.append(f"  {count:4}  {name}" + (" (der Rest kommt im nächsten Lauf)" if hit(partial)
+                                               else " (gesperrt, nicht alle Seiten gelesen)" if hit(blocked) else ""))
     return lines
 
 
 PAUSE = 3.0
 # Längere Pausen für einzelne Hosts. goethe.de sperrte am 16.12.2026 nach 60 Seiten mit 3 Sekunden Abstand und am
-# 18.12.2026 nach 47 Seiten mit 1,5 Sekunden. Goethe erlaubt höchstens 5 Abrufe pro Minute.
-# Goethe: höchstens 5 Abrufe je Minute (Absprache). jobsgopublic: Crawl-delay 10 in der robots.txt.
+# 18.12.2026 nach 47 Seiten mit 1,5 Sekunden. Deshalb dort höchstens 5 Abrufe je Minute.
+# jobsgopublic: Crawl-delay 10 in der robots.txt.
 # KULTweet sperrt bei vielen schnellen Abrufen der Anzeigen, Berliner Karriereportal: Rücksicht auf die Verwaltung.
 HOST_PAUSE = {"goethe.de": 12.0, "jobsgopublic.com": 10.0, "kultweet.de": 8.0, "karriereportal-stellen.berlin.de": 5.0}
+
+
+# So viele Seiten liest ein Lauf höchstens, der Rest kommt im nächsten dran. goethe.de sperrte nach 47 bis 60 Seiten,
+# KULTweet nach rund 35. Wer vorher aufhört, wird nicht gesperrt und kommt am nächsten Tag weiter.
+HOST_LIMIT = {"goethe.de": 45, "kultweet.de": 30}
+GOETHE_LIST_PAGES = 28  # davon für die Länderseiten, damit auch für die Anzeigen selbst Abrufe bleiben
+
+# Dateien, die das Skript nicht braucht. Eine Seite im Browser ruft sonst Dutzende Bilder und Schriften mit ab.
+SKIP_FILES = ["*.jpg*", "*.jpeg*", "*.png*", "*.gif*", "*.webp*", "*.avif*", "*.svg*", "*.ico*", "*.woff*", "*.ttf*", "*.otf*",
+              "*.mp4*", "*.webm*", "*.mp3*"]
+# Fenster verkleinert (--auto): Chrome soll die Seiten trotzdem ganz laden
+KEEP_LOADING = ("--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding")
 
 
 def host_pause(host: str, default: float) -> float:
     host = host.lower().removeprefix("www.")
     return max(default, HOST_PAUSE.get(host, 0.0))
+
+
 # Sicherheitsabfragen. "Nur einen Moment…" ist die deutsche Seite von Cloudflare (Glassdoor-Anzeigen, 16.12.2026).
 CHALLENGE = re.compile(r"captcha|are you a (human|robot)|sind sie ein (mensch|roboter)|verify you are human|"
                        r"sicherheitsüberprüfung|access denied|zugriff verweigert|unusual traffic|just a moment|"
@@ -140,7 +160,8 @@ class BrowserNet(Net):
 
     def __init__(self, hosts=BROWSER_HOSTS, pause: float = 1.0, browser_pause: float = PAUSE, headless: bool = False,
                  channel: str | None = None, own_chrome: bool = False, chrome_path: str | None = None,
-                 chrome_args: tuple = (), robots_exceptions: tuple = (), **kwargs):
+                 chrome_args: tuple = (), robots_exceptions: tuple = (), minimized: bool = False,
+                 limits: dict[str, int] | None = None, **kwargs):
         super().__init__(pause=pause, **kwargs)
         self.hosts = tuple(h.lower() for h in hosts)
         # Hosts, deren robots.txt das Skript auf ausdrücklichen Wunsch nicht anwendet (ignore_robots in config.yaml)
@@ -152,8 +173,13 @@ class BrowserNet(Net):
         self.chrome_path = chrome_path
         # HSS_JOB_FINDER_CHROME_ARGS: zusätzliche Startoptionen, auf GitHub nötig (--no-sandbox)
         self.chrome_args = tuple(chrome_args) or tuple(os.environ.get("HSS_JOB_FINDER_CHROME_ARGS", "").split())
+        self.minimized = minimized
         self._process = None
         self.pages_read = 0
+        self.limits = HOST_LIMIT if limits is None else limits
+        self.read: Counter = Counter()  # gelesene Seiten je Host aus limits
+        self.partial: set[str] = set()  # Hosts, die wegen limits nur zum Teil gelesen sind
+        self.done: set[str] = set()     # Quellen, die in diesem Lauf ganz gelesen sind (Goethe: Länder)
         self.problems: dict[str, list[str]] = {}  # Host -> warum Seiten nicht gelesen wurden
         self._jobs: queue.Queue = queue.Queue()
         self._robots: dict[str, robotparser.RobotFileParser | None] = {}
@@ -181,6 +207,7 @@ class BrowserNet(Net):
                 browser = pw.chromium.launch(headless=self.headless, channel=self.channel)
                 context = browser.new_context(locale="de-DE")
             page = context.new_page()
+            self._prepare(context, page)
         except Exception as e:  # noqa: BLE001
             self._start_error = RuntimeError(
                 f"Browser lässt sich nicht starten: {e}. Ist Google Chrome oder Chromium installiert? "
@@ -206,6 +233,20 @@ class BrowserNet(Net):
         if self._process:
             self._process.terminate()
 
+    def _prepare(self, context, page) -> None:
+        """Bilder und Schriften weglassen, im täglichen Lauf das Fenster verkleinern. Geht etwas davon in einer Chrome-Fassung
+        nicht, liest das Skript trotzdem."""
+        wishes = [("Network.enable", {}), ("Network.setBlockedURLs", {"urls": SKIP_FILES})]
+        try:
+            chrome = context.new_cdp_session(page)
+            if self.minimized:
+                window = chrome.send("Browser.getWindowForTarget")["windowId"]
+                wishes.append(("Browser.setWindowBounds", {"windowId": window, "bounds": {"windowState": "minimized"}}))
+            for method, params in wishes:
+                chrome.send(method, params)
+        except Exception as e:  # noqa: BLE001
+            log.info("Chrome-Einstellung nicht übernommen: %s", e)
+
     def _start_own_chrome(self) -> str:
         """Startet das installierte Chrome mit eigenem Profilordner und gibt die Adresse zum Ansteuern zurück."""
         import shutil
@@ -222,7 +263,7 @@ class BrowserNet(Net):
         profile = Path.home() / ".cache" / "hss_job_finder_chrome"
         profile.mkdir(parents=True, exist_ok=True)
         args = [binary, f"--remote-debugging-port={port}", f"--user-data-dir={profile}", "--no-first-run",
-                "--no-default-browser-check", *self.chrome_args, "about:blank"]
+                "--no-default-browser-check", *(KEEP_LOADING if self.minimized else ()), *self.chrome_args, "about:blank"]
         if self.headless:
             args.insert(1, "--headless=new")
         self._process = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -325,8 +366,15 @@ class BrowserNet(Net):
             raise Blocked(f"{host} hat Abrufe in diesem Lauf gesperrt")
         if not self.allowed(url):
             raise requests.HTTPError(f"robots.txt von {host} schließt {url} aus")
+        limited = next((h for h in self.limits if on_hosts(url, (h,))), None)
+        if limited and self.read[limited] >= self.limits[limited]:
+            self.partial.add(host)
+            self.blocked.add(host)
+            raise Blocked(f"{host}: {self.limits[limited]} Seiten gelesen, der Rest kommt im nächsten Lauf dran")
         page = self._fetch(url)
         self.pages_read += 1
+        if limited:
+            self.read[limited] += 1
         if self.pages_read % 20 == 0:
             print(f"  Browser: {self.pages_read} Seiten gelesen, gerade {host.removeprefix('www.')}", file=sys.stderr)
         if page.status_code in BLOCK_ON or (page._html is not None and len(page._html) < 20000 and CHALLENGE.search(page._html)
@@ -359,9 +407,10 @@ def to_manual(postings: list[Job], today: date, keep_days: int = 21) -> dict:
 
 
 def keep_blocked(jobs: list[dict], old_text: str | None, blocked_hosts, today: date, keep_days: int = 21,
-                 read_hosts: set[str] | None = None) -> int:
-    """Sperrt eine Seite mitten im Lauf, bleiben ihre Einträge aus der vorhandenen Liste stehen. Ebenso die Einträge
+                 read_hosts: set[str] | None = None, done=()) -> int:
+    """Liest ein Lauf eine Seite nur zum Teil, bleiben ihre Einträge aus der vorhandenen Liste stehen. Ebenso die Einträge
     von Seiten, die in diesem Lauf gar nicht gelesen wurden (read_hosts: die Hosts dieses Laufs ohne "www.").
+    done: Quellen dieser Seiten, die ganz gelesen sind. Was dort fehlt, ist nicht mehr ausgeschrieben.
 
     Sonst würde ein abgebrochener oder auf einige Quellen beschränkter Lauf eine vollständige Liste durch eine
     halbe ersetzen. Einträge, die älter als keep_days sind, fallen trotzdem heraus."""
@@ -382,7 +431,7 @@ def keep_blocked(jobs: list[dict], old_text: str | None, blocked_hosts, today: d
         except ValueError:
             continue
         not_read = read_hosts is not None and host.lower().removeprefix("www.") not in read_hosts
-        if (host in blocked_hosts or not_read) and entry["url"] not in have and age <= keep_days:
+        if (host in blocked_hosts or not_read) and entry["url"] not in have and age <= keep_days and entry.get("source") not in done:
             jobs.append({**entry, "seen": seen})
             kept += 1
     return kept
@@ -393,6 +442,8 @@ def keep_blocked(jobs: list[dict], old_text: str | None, blocked_hosts, today: d
 DATA_BRANCH = "data"
 LIST_FILE = "browser.yaml"            # die Handliste mit den gelesenen Stellen
 MEMORY_FILE = "browser_state.json"    # was schon gelesen ist, damit es nicht noch einmal abgerufen wird
+GITHUB_FILE = "state.json"            # Merkzettel des Laufs auf GitHub
+GITHUB_DAYS = 3                       # so lange gilt, was dort über gesperrte Seiten steht
 
 
 def _git(folder: Path, *args: str, stdin: str | None = None, env: dict | None = None):
@@ -450,6 +501,25 @@ def remote_write(folder: Path, files: dict[str, str], message: str = "Im Browser
     return f"Hochladen fehlgeschlagen: {error}"
 
 
+def missed_on_github(text: str | None, today: date) -> set[str]:
+    """Seiten, die ein Lauf auf GitHub in den letzten Tagen nicht abrufen konnte (gesperrt oder keine Verbindung). Viele Seiten
+    lehnen Rechenzentren ab und antworten einem gewöhnlichen Anschluss, deshalb liest das Skript sie mit."""
+    try:
+        state = json.loads(text or "{}")
+    except ValueError:
+        return set()
+    hosts: set[str] = set()
+    for key in ("blocked_hosts", "unreachable_hosts"):
+        entry = state.get(key) or {}
+        try:
+            fresh = (today - date.fromisoformat(str(entry.get("date", "")))).days <= GITHUB_DAYS
+        except ValueError:
+            continue
+        if fresh:
+            hosts |= {h.lower().removeprefix("www.") for h in entry.get("hosts", [])}
+    return hosts
+
+
 def start_run(folder: Path) -> str:
     """Stößt nach dem Hochladen den Lauf auf GitHub an, damit die Seite gleich neu gebaut wird. Braucht gh."""
     import shutil
@@ -477,6 +547,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--list-pages", type=int, default=1, help="KULTweet: Listenseiten je Fachgebiet (neueste zuerst)")
     p.add_argument("--fresh", action="store_true", help="Gemerktes verwerfen und alle Anzeigen neu lesen")
     p.add_argument("--no-run", action="store_true", help="nach dem Hochladen keinen Lauf auf GitHub starten")
+    p.add_argument("--auto", action="store_true", help="für den täglichen Lauf von selbst: das Fenster startet verkleinert")
     p.add_argument("-v", "--verbose", action="store_true")
     return p.parse_args(argv)
 
@@ -495,6 +566,8 @@ def browser_config(cfg: dict, only: set[str], hosts: tuple[str, ...], a: argpars
     for name in ("goethe", "daad", "kultweet"):
         if name in only:
             sources[name] = {**(sources.get(name) or {}), "enabled": True}
+    if "goethe" in only:
+        sources["goethe"]["list_pages"] = GOETHE_LIST_PAGES
     # KULTweet sperrt nach rund 35 Seiten. Wenige Listenseiten lesen, damit Abrufe für die Anzeigen bleiben.
     sources["kultweet"] = {**(sources.get("kultweet") or {}), "max_pages": a.list_pages}
     if only & {"pages", "geo"}:
@@ -548,7 +621,7 @@ def print_summary(listing: dict, postings: list[Job], sites: dict[str, set[str]]
     print(f"{len(listing['jobs'])} Stellen in der Liste, davon {read} mit gelesenem Anzeigentext "
           f"({len(postings)} in diesem Lauf gelesen, {net.pages_read} Seiten im Browser)")
     print("Stellen je Seite:")
-    for line in site_table(listing["jobs"], sites, net.blocked):
+    for line in site_table(listing["jobs"], sites, net.blocked, getattr(net, "partial", ())):
         print(line)
     for f in errors:
         print(f"  Hinweis: {f}", file=sys.stderr)
@@ -576,24 +649,27 @@ def main(argv: list[str] | None = None) -> int:
     page_entries = (cfg.get("sources", {}).get("pages") or {}).get("list", [])
     hosts = tuple(h.strip().lower() for h in a.hosts.split(",") if h.strip())
     hosts += tuple(sorted(_hosts_of(page_entries, "browser_only") - set(hosts)))
+    # Was schon gelesen ist und die bisherige Liste liegen im Branch data auf GitHub, bei --out neben der Zieldatei.
+    # So reicht die knappe Seitenzahl mancher Anbieter über mehrere Läufe für alle Anzeigen.
+    folder = config_path.resolve().parent
+    out = Path(a.out) if a.out else None
+    if not out:
+        missed = missed_on_github(remote_read(folder, GITHUB_FILE), date.today())
+        hosts += tuple(sorted(h for h in missed if not on_hosts("https://" + h, hosts)))
     only = {x.strip().lower() for x in a.only.split(",") if x.strip()}
     cfg = browser_config(cfg, only, hosts, a)
     only = run_sources(only)
     sites = site_hosts(only, (cfg["sources"].get("pages") or {}).get("list", []))
     print(f"Konfiguration: {config_path}")
     print(f"Liest im Browser: {', '.join(sites)}")
-    print("Ein Browserfenster öffnet sich. Bitte offen lassen, bis das Skript fertig ist.")
+    print("Ein Browserfenster öffnet sich" + (" verkleinert" if a.auto else "") + ". Bitte offen lassen, bis das Skript fertig ist.")
     try:
         net = BrowserNet(hosts=hosts, robots_exceptions=tuple(sorted(_hosts_of(page_entries, "ignore_robots"))),
                          pause=float(cfg.get("pause_seconds", 1.0)), browser_pause=a.pause,
-                         own_chrome=not a.playwright_browser)
+                         own_chrome=not a.playwright_browser, minimized=a.auto)
     except RuntimeError as e:
         print(e, file=sys.stderr)
         return 1
-    # Was schon gelesen ist und die bisherige Liste liegen im Branch data auf GitHub, bei --out neben der Zieldatei.
-    # So reicht die knappe Seitenzahl mancher Anbieter über mehrere Läufe für alle Anzeigen.
-    folder = config_path.resolve().parent
-    out = Path(a.out) if a.out else None
     if out:
         memory_file = out.with_name("." + MEMORY_FILE)
         old_memory = memory_file.read_text(encoding="utf-8") if memory_file.is_file() else None
@@ -612,10 +688,11 @@ def main(argv: list[str] | None = None) -> int:
             "# auf dem eigenen Rechner in einem Browserfenster gelesen. Nicht von Hand ändern, der nächste Lauf überschreibt die Datei.\n")
     listing = to_manual(postings, date.today())
     read_hosts = {h for hs in sites.values() for h in hs}
-    kept = keep_blocked(listing["jobs"], old_list, net.blocked, date.today(), read_hosts=read_hosts)
+    kept = keep_blocked(listing["jobs"], old_list, net.blocked | getattr(net, "partial", set()), date.today(), read_hosts=read_hosts,
+                        done=getattr(net, "done", ()))
     list_text = head + yaml.safe_dump(listing, allow_unicode=True, sort_keys=False, width=200)
     if kept:
-        print(f"{kept} Stellen von gesperrten oder diesmal nicht gewählten Seiten aus der bisherigen Liste behalten")
+        print(f"{kept} Stellen von Seiten, die diesmal nicht oder nur zum Teil gelesen sind, aus der bisherigen Liste behalten")
     memory = memory_text(state)
     print_summary(listing, postings, sites, net, errors, _read_count(state) - known, known)
     if out:

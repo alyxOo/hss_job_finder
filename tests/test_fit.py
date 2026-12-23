@@ -57,14 +57,14 @@ def sample():
 
 def test_fitting_jobs_come_first_and_poor_ones_are_folded_not_removed(open_page):
     page = open_page(sample())
-    titles = lambda: page.locator("tr.job a.title").all_inner_texts()
+    titles = lambda: page.locator(".job a.title").all_inner_texts()
     assert titles() == [GOOD[0], "Redakteur (m/w/d)"]
-    heads = [h.split("\n")[0] for h in page.locator("tr.fit-head").all_inner_texts()]
+    heads = [h.split("\n")[0] for h in page.locator(".fit-head").all_inner_texts()]
     assert heads[0].startswith("Passt gut") and heads[1].startswith("Passt teilweise") and heads[2].startswith("Passt eher nicht")
     assert "3 von 3 Stellen" in page.locator("#count").inner_text()  # gezählt wird alles
-    page.click('tr.fit-head.poor [data-act="poor"]')
+    page.click('.fit-head.poor [data-act="poor"]')
     assert titles()[-1] == "Copywriter"
-    page.click('tr.fit-head.poor [data-act="poor"]')
+    page.click('.fit-head.poor [data-act="poor"]')
     assert len(titles()) == 2
     page.fill("#search", "copywriter")  # wer sucht, sieht auch die Gruppe unten
     assert titles() == ["Copywriter"]
@@ -76,8 +76,8 @@ def test_reasons_are_named(open_page):
     assert good["level"] == "good" and far["level"] == "poor" and good["score"] - far["score"] > 60
     assert "nennt Linguistik oder DaF als Studium" in good["plus"] and "Einstieg möglich" in good["plus"] and not good["minus"]
     assert any("Arbeitserlaubnis für Indien" in m for m in far["minus"]) and "5 Jahre Erfahrung verlangt" in far["minus"]
-    page.click("tr.job")
-    detail = page.locator("tr.detail").inner_text()
+    page.click(".job")
+    detail = page.locator(".detail").inner_text()
     assert "passt gut" in detail and "Dafür" in detail and "Sprachwissenschaften" in detail  # mit der Textstelle
 
 
@@ -111,7 +111,7 @@ def test_profile_changes_the_order_and_stays_in_the_browser(open_page):
     jobs = [job("Mit Master", "Abgeschlossenes Hochschulstudium (Master) der Germanistik.", areas=["humanities"], country="Deutschland"),
             job("Ohne Master", "Abgeschlossenes Hochschulstudium der Germanistik.", areas=["humanities"], country="Deutschland")]
     page = open_page(jobs)
-    titles = lambda: page.locator("tr.job a.title").all_inner_texts()
+    titles = lambda: page.locator(".job a.title").all_inner_texts()
     before = score(page, "Mit Master")["score"]
     assert titles()[0] == "Ohne Master"
     page.locator('#profile input[data-p="deg"][value="ma"]').check(force=True)
@@ -188,16 +188,16 @@ def test_internships_do_not_ask_for_years_of_experience(open_page):
 def test_minus_words_in_the_search(open_page):
     page = open_page([job("Redakteur Sport", areas=["editorial"]), job("Redakteur Kultur", areas=["editorial"])])
     page.fill("#search", "redakteur -sport")
-    assert page.locator("tr.job a.title").all_inner_texts() == ["Redakteur Kultur"]
+    assert page.locator(".job a.title").all_inner_texts() == ["Redakteur Kultur"]
 
 
 def test_a_chosen_sort_works_inside_the_groups(open_page):
     jobs = sample() + [job("Aachener Projektkoordination (m/w/d)", GOOD[1], areas=["language_services"], country="Deutschland")]
     page = open_page(jobs)
-    page.click('th[data-sort="title"] button')
-    titles = page.locator("tr.job a.title").all_inner_texts()
+    page.click('.sortbar [data-sort="title"]')
+    titles = page.locator(".job a.title").all_inner_texts()
     assert titles == ["Aachener Projektkoordination (m/w/d)", GOOD[0], "Redakteur (m/w/d)"]
-    page.click('th[data-sort="fit"] button')
+    page.click('.sortbar [data-sort="fit"]')
     assert page.evaluate("sort.key") == ""
 
 
@@ -211,7 +211,7 @@ def test_geography_has_its_own_profile(open_page):
 
 def test_nothing_sticks_out_on_a_phone(open_page):
     page = open_page(sample(), width=390)
-    wider = page.evaluate("[...document.querySelectorAll('body *')].filter(e => e.offsetParent && !e.closest('.sortbar') && e.getBoundingClientRect().right > innerWidth + 1).map(e => e.id || e.className || e.tagName)")
+    wider = page.evaluate("[...document.querySelectorAll('body *')].filter(e => e.offsetParent && !e.closest('.sortbar, details:not([open])') && e.getBoundingClientRect().right > innerWidth + 1).map(e => e.id || e.className || e.tagName)")
     assert wider == []
 
 
@@ -223,7 +223,7 @@ def test_only_jobs_that_are_new_since_the_last_visit(open_page):
     old.first_seen, fresh.first_seen, poor.first_seen = "2026-12-10", "2026-12-20", "2026-12-20"
     before = """localStorage.setItem("hss_job_finder-visit-ling", JSON.stringify({last: "2026-12-15"}))"""
     page = open_page([old, fresh, poor], before=before)
-    titles = lambda: page.locator("tr.job a.title").all_inner_texts()
+    titles = lambda: page.locator(".job a.title").all_inner_texts()
     button = page.locator("#fresh-button")
     assert button.inner_text().split() == ["Neue", "Stellen", "1"]  # die schlecht passende zählt nicht mit
     assert len(titles()) == 2
@@ -250,14 +250,14 @@ def test_a_job_in_several_cities_counts_where_you_live(open_page):
     s.others = [{"source": "DeutschAkademie", "url": "https://example.org/stuttgart", "place": "Stuttgart", "geo": [48.78, 9.18]},
                 {"source": "DeutschAkademie", "url": "https://example.org/berlin", "place": "Berlin", "geo": [52.52, 13.4]}]
     page = open_page([s])
-    row = page.locator("tr.job")
+    row = page.locator(".job")
     assert "Frankfurt" in row.inner_text() and "und 2 weitere Orte" in row.inner_text()
     here = {"t": "place", "cc": "DE", "name": "stuttgart", "lat": 48.78, "lon": 9.18, "km": 30}
     assert page.evaluate("w => whereFits(jobs[0], w)", here) and page.evaluate("w => whereFits(jobs[0], {...w, km: 0})", here)
     assert not page.evaluate("w => whereFits(jobs[0], {...w, lat: 54.3, lon: 10.1, name: 'kiel'})", here)
     before = score(page, s.title)["score"]
     page = open_page([s], before="""localStorage.setItem("hss_job_finder-filter", JSON.stringify({v: 3, where: [{t: "place", label: "Stuttgart (DE)", lat: 48.78, lon: 9.18, cc: "DE", km: "first"}]}))""")
-    row = page.locator("tr.job")
+    row = page.locator(".job")
     assert score(page, s.title)["score"] == before + 14 and "1 km von Stuttgart" in score(page, s.title)["plus"]
     assert row.locator(".c-place").inner_text().startswith("Stuttgart")
     assert row.locator("a.title").get_attribute("href") == "https://example.org/stuttgart"
@@ -270,5 +270,5 @@ def test_a_saved_place_filter_works_when_the_page_opens(open_page):
     near.geo, far.geo = (48.78, 9.18), (54.32, 10.13)
     stored = """localStorage.setItem("hss_job_finder-filter", JSON.stringify({v: 2, where: [{t: "place", cc: "DE", name: "stuttgart", label: "Stuttgart", lat: 48.78, lon: 9.18, km: 0}]}))"""
     page = open_page([near, far], before=stored)
-    assert page.locator("tr.job a.title").all_inner_texts() == ["Lektor nah"]
+    assert page.locator(".job a.title").all_inner_texts() == ["Lektor nah"]
     assert page.locator("#profile-body *").count() > 5  # auch die Teile danach sind da

@@ -1,4 +1,3 @@
-// Gesetzte Filter über der Liste
 // Gesetzte Filter als Kärtchen über der Liste: Art und Wert, ein Klick entfernt den Filter
 function appliedFilters() {
   const out = []

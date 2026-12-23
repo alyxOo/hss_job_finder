@@ -4,10 +4,10 @@ let filtersAtOpen = null
 ui.filterBox.addEventListener("toggle", () => {
   const sheet = phone.matches && ui.filterBox.open
   document.documentElement.classList.toggle("sheet-open", sheet)
-  for (const el of document.querySelectorAll("header, main, .controls, .status")) el.inert = sheet
+  for (const el of document.querySelectorAll("header, main, .search")) el.inert = sheet
   if (sheet) { filtersAtOpen = JSON.stringify(F); return }
   if (filtersAtOpen !== null && filtersAtOpen !== JSON.stringify(F)) {
-    const top = document.querySelector(".table-wrap").getBoundingClientRect().top + window.scrollY - document.querySelector(".toolbar").offsetHeight - 8
+    const top = $("list").getBoundingClientRect().top + window.scrollY - topHeight() - 8
     if (window.scrollY > top) window.scrollTo(0, top)
   }
   filtersAtOpen = null
@@ -31,48 +31,43 @@ if (ui.filterBox.open) ui.filterBox.dispatchEvent(new Event("toggle"))
 function resetAll() {
   // Danach sind alle Stellen wieder da. Was nur die Reihenfolge bestimmt, bleibt: "Das bringe ich mit" und ein Ort mit "zuerst".
   F = { ...DEFAULT, where: F.where.filter(w => w.km === "first") }
-  onlyFresh = false
+  if (view === "fresh") view = "all"
   ui.search.value = ""; drawWhere()
-  syncBoxes(); saveState(); render()
+  syncBoxes(); filtersChanged()
 }
 
 document.addEventListener("click", e => {
   const act = e.target.closest("[data-act]")
   if (act) {
     if (act.dataset.act === "reset") return resetAll()
-    if (act.dataset.act === "hidden") { showHidden = !showHidden; showMine = false }
     if (act.dataset.act === "poor") { showPoor = !showPoor; store.set(POOR_KEY, showPoor ? "1" : "0"); return render(false) }
-    if (act.dataset.act === "mine") { showMine = !showMine; showHidden = false }
-    if (act.dataset.act === "fresh") onlyFresh = !onlyFresh
-    if (["csv", "backup", "profile"].includes(act.dataset.act)) return
-    if (act.dataset.act === "restore") { hidden.clear(); showHidden = false; saveState() }
-    return render()
+    if (act.dataset.act === "restore") { hidden.clear(); view = "all"; saveState(); return render() }
+    return
   }
+  // Ein zweiter Klick auf die gewählte Ansicht führt zurück zur ganzen Liste
+  const tab = e.target.closest("[data-view]")
+  if (tab) { view = view === tab.dataset.view ? "all" : tab.dataset.view; return render() }
   const pickAreas = e.target.closest("[data-areas]")
   if (pickAreas) {
     F.without = pickAreas.dataset.areas === "none" ? [...ALL_AREAS] : []
-    syncBoxes(); saveState(); return render()
+    syncBoxes(); return filtersChanged()
   }
   const star = e.target.closest("[data-star]")
   if (star) { toggleMine(visible[+star.dataset.star]); return render(false) }
-  if (e.target.closest("tr.detail")) return  // Klicks in Stand, Notiz und Knöpfen der Details
   const hide = e.target.closest("[data-hide]")
   if (hide) {
     const d = visible[+hide.dataset.hide]
     if (isHidden(d)) urlsOf(d).forEach(u => hidden.delete(u)); else hidden.add(d.url)
-    if (!jobs.some(isHidden)) showHidden = false
+    if (view === "hidden" && !jobs.some(isHidden)) view = "all"
     saveState()
     return render(false)
   }
-  const row = e.target.closest("tr.job")
-  if (row && !e.target.closest("a")) {
-    const next = row.nextElementSibling
-    if (next && next.classList.contains("detail")) { next.remove(); row.classList.remove("open") }
-    else { row.insertAdjacentHTML("afterend", detailHtml(visible[+row.dataset.i])); row.classList.add("open") }
-  }
+  // Ein Klick auf die Zeile öffnet und schließt die Details. Klicks in den Details, auf Links und beim Markieren von Text nicht.
+  const row = e.target.closest(".job")
+  if (row && row.dataset.i && !e.target.closest("a, .detail") && !String(window.getSelection())) toggleDetail(row)
 })
-document.querySelectorAll("th[data-sort] button, .sortbar [data-sort]").forEach(b => b.addEventListener("click", () => {
-  const key = b.dataset.sort || b.parentElement.dataset.sort
+document.querySelectorAll(".sortbar [data-sort]").forEach(b => b.addEventListener("click", () => {
+  const key = b.dataset.sort
   if (key === "fit") { sort.key = ""; sort.dir = 1; return render() }  // Passung ist die normale Reihenfolge
   const down = key === "pay" || key === "online"  // höchstes Gehalt und neueste Anzeige zuerst
   if (sort.key !== key) { sort.key = key; sort.dir = down ? -1 : 1 }
@@ -81,33 +76,34 @@ document.querySelectorAll("th[data-sort] button, .sortbar [data-sort]").forEach(
   render()
 }))
 $("more").addEventListener("click", () => { shown += PAGE_SIZE; render(false) })
-ui.search.addEventListener("input", () => render())
+ui.search.addEventListener("input", filtersChanged)
 document.addEventListener("change", e => {
   const area = e.target.closest("[data-area]")
   if (area) {
     F.without = area.checked ? F.without.filter(a => a !== area.value) : [...F.without, area.value]
-    saveState(); return render()
+    return filtersChanged()
   }
   const i = e.target.closest("[data-f]")
   if (!i) return
   const key = i.dataset.f
   if (Array.isArray(F[key])) F[key] = i.checked ? [...new Set([...F[key], i.value])] : F[key].filter(v => v !== i.value)
   else F[key] = i.checked
-  saveState(); render()
+  filtersChanged()
 })
-$("f-abroad").addEventListener("change", e => { F.abroad = e.target.value; saveState(); render() })
-ui.days.addEventListener("input", () => { const n = parseInt(ui.days.value, 10); F.days = n > 0 ? n : ""; saveState(); render() })
+$("f-abroad").addEventListener("change", e => { F.abroad = e.target.value; filtersChanged() })
+ui.days.addEventListener("input", () => { const n = parseInt(ui.days.value, 10); F.days = n > 0 ? n : ""; filtersChanged() })
 // Datumsfelder: Der Filter greift erst bei einem vollständigen, gültigen Datum. Bis dahin ist das Feld markiert.
 for (const key of ["startby", "termto"]) {
   ui[key].addEventListener("input", () => {
     const value = ui[key].value.trim()
     F[key] = parseDay(value)
     ui[key].setAttribute("aria-invalid", value && !F[key] ? "true" : "false")
-    saveState(); render()
+    filtersChanged()
   })
 }
 ui.currency.addEventListener("change", () => { store.set("hss_job_finder-currency", ui.currency.value); render(false) })
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && ui.filterBox.open) { ui.filterBox.open = false; ui.filterBox.querySelector("summary").focus(); return }
+  if (e.key === "Escape" && ui.menu.open) { ui.menu.open = false; ui.menu.querySelector("summary").focus(); return }
+  if (e.key === "Escape" && ui.filterBox.open && !wide.matches) { ui.filterBox.open = false; ui.filterBox.querySelector("summary").focus(); return }
   if (e.key === "/" && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) { e.preventDefault(); ui.search.focus() }
 })

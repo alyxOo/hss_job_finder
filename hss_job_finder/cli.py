@@ -6,6 +6,7 @@ import json
 import faulthandler
 import os
 import logging
+import re
 import sys
 import time
 import webbrowser
@@ -257,6 +258,17 @@ def manual_jobs(files: list[str], today: date | None = None) -> list[Job]:
     return found
 
 
+def last_local_read(files: list[str]) -> str:
+    """Tag, an dem das Skript auf dem eigenen Rechner zuletzt gelesen hat (TT.MM.JJJJ), leer ohne dessen Liste."""
+    for name in files:
+        path = Path(name)
+        if path.name == "browser.yaml" and path.is_file():
+            checked = re.search(r"^checked: '?(\d{4})-(\d{2})-(\d{2})", path.read_text(encoding="utf-8"), re.M)
+            if checked:
+                return ".".join(reversed(checked.groups()))
+    return ""
+
+
 def fill_manual_gaps(postings: list[Job], cfg: dict) -> None:
     """Einträge aus dem Browser-Skript nennen Arbeitgeber und Ort nicht immer. Dann gelten die Angaben ihrer Quelle."""
     known = {e.get("name"): e for e in ((cfg.get("sources") or {}).get("pages") or {}).get("list", [])}
@@ -415,6 +427,7 @@ def main(argv: list[str] | None = None) -> int:
     rates = fx.fetch(net, state)
     wages = wage_level.fetch(net, state)
     state_store.remember_blocked(state, net.blocked, today)
+    state_store.remember_unreachable(state, {h for h, failed in net.unreachable.items() if failed >= 2}, today)
     highlights.mark_by_field(postings, rates, cfg.get("highlights") or {})
     state_store.save(data_dir / state_store.STATE_FILE, state)
 
@@ -422,11 +435,9 @@ def main(argv: list[str] | None = None) -> int:
     reports_dir = data_dir / "reports"
     reports_dir.mkdir(parents=True, exist_ok=True)
     html_path = reports_dir / f"hss_job_finder_{started:%Y-%m-%d}.html"
-    fallback = []
-    if any(f.startswith("Goethe") and ("sperrt" in f or "gesperrt" in f) for f in errors):
-        fallback.append(goethe.fallback_links(state))
-    report.write_html(postings, errors, html_path, started, rates, fallback, wages)
-    report.write_html(postings, errors, data_dir / "latest.html", started, rates, fallback, wages)
+    local_read = last_local_read(cfg.get("manual_files") or [])
+    report.write_html(postings, errors, html_path, started, rates, wages, local_read)
+    report.write_html(postings, errors, data_dir / "latest.html", started, rates, wages, local_read)
     if a.review:
         write_review(postings, data_dir / "review.jsonl.gz")
     report.write_csv(postings, reports_dir / f"hss_job_finder_{started:%Y-%m-%d}.csv")

@@ -310,7 +310,7 @@ def test_work_permit_and_master_hurdles():
     assert highlights.hurdles(job("Spanien", ["EU-Bürger zugelassen"]), cfg) == []
     assert highlights.hurdles(job("Deutschland", ["Hochschulabschluss"], "Bachelor"), cfg) == []
     assert highlights.hurdles(job("Deutschland", [], "Master"), cfg) == ["Master/Staatsexamen"]
-    assert '"Voraussetzungen"' not in report.PAGE and ">Voraussetzungen<" in report.PAGE
+    assert '"Voraussetzungen"' not in report.PAGE and "reqHtml(d)" in report.PAGE
 
 
 def test_school_jobs_abroad_need_teaching_licence():

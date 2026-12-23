@@ -66,6 +66,11 @@ def remember_blocked(state: dict, hosts: Iterable[str], today: date) -> None:
         state.pop("blocked_hosts", None)
 
 
+def remember_unreachable(state: dict, hosts: Iterable[str], today: date) -> None:
+    """Seiten, zu denen der Lauf keine Verbindung bekam. Das Skript auf dem eigenen Rechner versucht sie (browser.py)."""
+    state["unreachable_hosts"] = {"date": today.isoformat(), "hosts": sorted(hosts)}
+
+
 KEEP_DAYS = 180
 
 

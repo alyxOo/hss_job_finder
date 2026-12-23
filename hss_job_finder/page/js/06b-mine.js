@@ -15,30 +15,31 @@ function toggleMine(d) {
 }
 function starButton(d, i) {
   const on = !!mineKey(d)
-  return `<button type="button" class="star${on ? " on" : ""}" data-star="${i}" aria-pressed="${on}" title="${on ? "Nicht mehr merken" : "Merken"}" aria-label="${on ? "Nicht mehr merken" : "Stelle merken"}">${on ? "★" : "☆"}</button>`
+  return `<button type="button" class="icon-button star${on ? " on" : ""}" data-star="${i}" aria-pressed="${on}" title="${on ? "Nicht mehr merken" : "Merken"}" aria-label="${on ? "Nicht mehr merken" : "Stelle merken"}">${icon(on ? "star-fill" : "star")}</button>`
 }
 function mineLine(d) {
   const m = mine[mineKey(d)]
-  return m ? `<span class="mine-tag" title="${esc(m.n || "")}">★ ${esc(statusName(m.s))}</span>` : ""
+  return m ? `<p class="mine-tag">${icon("star-fill")}${esc(statusName(m.s))}${m.n ? `: ${esc(m.n)}` : ""}</p>` : ""
 }
-const mineFields = (url, m) => `<label class="mine-field">Stand <select class="control mine-status" data-url="${esc(url)}">${STATUS.map(([v, t]) =>
+const mineFields = (url, m) => `<div class="mine-box"><label class="mine-field">Stand <select class="control mine-status" data-url="${esc(url)}">${STATUS.map(([v, t]) =>
   `<option value="${v}"${v === m.s ? " selected" : ""}>${t}</option>`).join("")}</select></label>
-  <label class="mine-field note">Notiz <textarea class="control mine-note" data-url="${esc(url)}" rows="2" placeholder="z. B. Mail an Frau X am 20.12.">${esc(m.n || "")}</textarea></label>`
+  <label class="mine-field note"><span>Notiz</span> <textarea class="control mine-note" data-url="${esc(url)}" rows="2" placeholder="z. B. Mail an Frau X am 20.12.">${esc(m.n || "")}</textarea></label></div>`
 // Gemerkte Stellen, deren Anzeige nicht mehr in der Liste steht: Stand und Notiz bleiben, denn vielleicht läuft die Bewerbung noch
 const inList = new Set(window.JOBS.flatMap(urlsOf))
 const goneMine = () => Object.entries(mine).filter(([url]) => !inList.has(url)).sort((a, b) => (b[1].at || "").localeCompare(a[1].at || ""))
-const goneRow = ([url, m]) => `<tr class="gone"><td class="c-mark"></td><td colspan="8"><a class="title" href="${/^https?:/.test(url) ? esc(url) : "#"}" target="_blank" rel="noopener">${esc(m.t || url)}</a>
-  ${m.e ? `<span class="employer">${esc(m.e)}</span>` : ""}<span class="small">Anzeige nicht mehr in der Liste${m.at ? `, gemerkt am ${esc(formatDate(m.at))}` : ""}</span>
-  <div class="mine-box">${mineFields(url, m)}</div></td>
-  <td class="c-hide"><button type="button" class="star on" data-unmine="${esc(url)}" title="Nicht mehr merken" aria-label="Nicht mehr merken">★</button></td></tr>`
+const goneRow = ([url, m]) => `<article class="job gone"><span></span>
+  <div class="job-main"><h3><a class="title" href="${/^https?:/.test(url) ? esc(url) : "#"}" target="_blank" rel="noopener">${esc(m.t || url)}</a></h3>
+    <div class="meta">${m.e ? `<span class="employer">${esc(m.e)}</span>` : ""}<span>Anzeige nicht mehr in der Liste${m.at ? `, gemerkt am ${esc(formatDate(m.at))}` : ""}</span></div>
+    ${mineFields(url, m)}</div>
+  <div class="job-act"><button type="button" class="icon-button star on" data-unmine="${esc(url)}" title="Nicht mehr merken" aria-label="Nicht mehr merken">${icon("star-fill")}</button></div></article>`
+const APPLY_TEXT = "Bewerbung vorbereiten"
 function mineDetail(d) {
-  const key = mineKey(d)
-  const parts = []
-  if (key) parts.push(mineFields(key, mine[key]))
-  else parts.push(`<span class="small">Mit dem Stern rechts merkst du dir die Stelle, dann gibt es hier Stand und Notiz.</span>`)
-  parts.push(`<button type="button" class="text-button" data-apply title="Kopiert die wichtigsten Angaben der Stelle, zum Einfügen in einen Chat oder ein Anschreiben">Bewerbung vorbereiten</button>`)
-  if (d.deadline) parts.push(`<button type="button" class="text-button" data-ics title="Lädt einen Termin für deinen Kalender herunter, mit Erinnerung drei Tage vorher">Frist in den Kalender</button>`)
-  return `<div class="mine-box">${parts.join(" ")}</div>`
+  const key = mineKey(d), near = d.others.length ? nearHome(d) : null
+  return `<div class="actions"><a class="button primary" href="${esc(near ? near.url : d.url)}" target="_blank" rel="noopener">Anzeige öffnen${icon("arrow-square-out")}</a>
+    <button type="button" class="button" data-apply title="Kopiert die wichtigsten Angaben der Stelle, zum Einfügen in einen Chat oder ein Anschreiben">${icon("copy")}<span>${APPLY_TEXT}</span></button>
+    ${d.deadline ? `<button type="button" class="button" data-ics title="Lädt einen Termin für deinen Kalender herunter, mit Erinnerung drei Tage vorher">${icon("calendar-plus")}Frist in den Kalender</button>` : ""}
+    ${key ? "" : `<button type="button" class="button" data-star="${visible.indexOf(d)}" title="Danach gibt es hier Stand und Notiz">${icon("star")}Merken</button>`}</div>
+    ${key ? mineFields(key, mine[key]) : ""}`
 }
 document.addEventListener("change", e => {
   const el = e.target.closest(".mine-status, .mine-note")
@@ -46,11 +47,8 @@ document.addEventListener("change", e => {
   if (el.classList.contains("mine-status")) mine[el.dataset.url].s = el.value
   else mine[el.dataset.url].n = el.value
   saveMine()
-  if (el.closest("tr.gone")) return
-  const row = el.closest("tr.detail").previousElementSibling
-  const d = visible[+row.dataset.i]
-  const tag = row.querySelector(".mine-tag")
-  if (tag && d) tag.outerHTML = mineLine(d)
+  const row = el.closest(".job"), tag = row.querySelector(".mine-tag")
+  if (tag) tag.outerHTML = mineLine(visible[+row.dataset.i])
 })
 
 // ---------- Neu seit dem letzten Besuch ----------
@@ -86,13 +84,15 @@ if (LINK.has("q")) ui.search.value = LINK.get("q")
 const SEARCH_KEY = `hss_job_finder-searches-${FIELD}`
 const searches = load(SEARCH_KEY, [])
 const saveSearches = () => store.set(SEARCH_KEY, JSON.stringify(searches))
+// Welche Stellen in einer anderen Ansicht als der gewählten stünden
+function inView(name, list) {
+  const now = view
+  view = name
+  try { return list() } finally { view = now }
+}
 function matchesOf(s) {
-  const keep = [showMine, showHidden, onlyFresh]
-  showMine = false; showHidden = false; onlyFresh = false
   const ws = (s.q || "").toLowerCase().split(/\s+/).filter(Boolean), f = upgrade(s.f)
-  const out = jobs.filter(d => !isHidden(d) && fits(d, f, ws)).map(d => d.url)
-  ;[showMine, showHidden, onlyFresh] = keep
-  return out
+  return inView("all", () => jobs.filter(d => fits(d, f, ws)).map(d => d.url))
 }
 function saveSearch(name) {
   const s = { name, f: { ...F, where: F.where.filter(w => !w.own) }, q: ui.search.value.trim(), sort: { ...sort } }
@@ -105,36 +105,34 @@ function openSearch(s) {
   takeFilters(JSON.parse(JSON.stringify(s.f)))
   ui.search.value = s.q || ""
   sort.key = (s.sort && s.sort.key) || ""; sort.dir = (s.sort && s.sort.dir) || 1
-  showMine = false; showHidden = false; onlyFresh = false
+  view = "all"
   s.seen = matchesOf(s); saveSearches()
   drawWhere(); syncBoxes(); saveState(); render()
 }
 
-// ---------- Werkzeugleiste: Meine Stellen, gespeicherte Suchen ----------
-function drawTools() {
-  const n = Object.keys(mine).length
-  $("mine-button").innerHTML = showMine ? "zurück zur Liste" : `★ Meine Stellen${n ? ` <span class="n">${n}</span>` : ""}`
-  $("mine-button").setAttribute("aria-pressed", String(showMine))
+// ---------- Ansichten mit ihren Zahlen und die gespeicherten Suchen ----------
+function drawViews() {
   // Neue Stellen zählen nur, wenn sie zu den Filtern und wenigstens teilweise zum Profil passen
-  const fresh = showMine || showHidden ? 0 : jobs.filter(d => isNewForMe(d) && fits(d) && fitOf(d).level !== "poor").length
-  $("fresh-button").hidden = showMine || showHidden || !(fresh || onlyFresh)
-  $("fresh-button").innerHTML = `Neue Stellen <span class="n">${fresh}</span>`
-  $("fresh-button").setAttribute("aria-pressed", String(onlyFresh))
+  const counts = { all: view === "all" ? listed.length : inView("all", () => jobs.filter(d => fits(d)).length),
+    fresh: inView("fresh", () => jobs.filter(d => fits(d) && fitOf(d).level !== "poor").length),
+    mine: Object.keys(mine).length, hidden: jobs.filter(isHidden).length }
+  document.querySelectorAll("[data-view]").forEach(b => {
+    const name = b.dataset.view
+    b.setAttribute("aria-pressed", String(name === view))
+    b.querySelector(".n").textContent = counts[name] || name === "all" ? num(counts[name]) : ""
+    if (name === "fresh" || name === "hidden") b.hidden = !counts[name] && name !== view
+  })
+  $("saved-list").hidden = !searches.length
   $("saved-list").innerHTML = searches.map((s, i) => {
     const seen = new Set(s.seen || [])
     const fresh = matchesOf(s).filter(u => !seen.has(u)).length
-    return `<span class="saved"><button type="button" class="tool" data-saved="${i}" title="Suche öffnen${fresh ? `, ${fresh} neu seit dem letzten Öffnen` : ""}">${esc(s.name)}${fresh ? ` <span class="n new">+${fresh}</span>` : ""}</button><button type="button" class="unsave" data-unsave="${i}" title="Gespeicherte Suche löschen" aria-label="Gespeicherte Suche ${esc(s.name)} löschen">×</button></span>`
+    return `<span class="saved"><button type="button" data-saved="${i}" title="Suche öffnen${fresh ? `, ${fresh} neu seit dem letzten Öffnen` : ""}">${esc(s.name)}${fresh ? ` <span class="n">+${num(fresh)}</span>` : ""}</button><button type="button" class="unsave" data-unsave="${i}" title="Gespeicherte Suche löschen" aria-label="Gespeicherte Suche ${esc(s.name)} löschen">${icon("x")}</button></span>`
   }).join("")
 }
-$("more-tools").addEventListener("click", () => {
-  const open = document.querySelector(".tools").classList.toggle("open")
-  $("more-tools").setAttribute("aria-expanded", String(open))
-  $("more-tools").textContent = open ? "Weniger" : "Mehr"
-})
 $("search-save").addEventListener("click", () => {
   const name = $("search-name").value.trim()
   if (!name) { $("search-name").focus(); return }
-  saveSearch(name); $("search-name").value = ""; drawTools()
+  saveSearch(name); $("search-name").value = ""; ui.menu.open = false; drawViews()
 })
 $("search-name").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("search-save").click() } })
 
@@ -217,15 +215,16 @@ function csvText() {
 }
 document.addEventListener("click", e => {
   if (e.target.closest("[data-ics]")) {
-    const row = e.target.closest("tr.detail").previousElementSibling
-    const d = visible[+row.dataset.i]
+    const d = visible[+e.target.closest(".job").dataset.i]
     return download(`frist-${d.deadline}.ics`, icsText(d), "text/calendar")
   }
   const apply = e.target.closest("[data-apply]")
   if (apply) {
-    const row = apply.closest("tr.detail").previousElementSibling
-    const text = applyText(visible[+row.dataset.i])
-    copyText(text).then(ok => { apply.textContent = ok ? "Kopiert" : "Kopieren ging nicht"; setTimeout(() => { apply.textContent = "Bewerbung vorbereiten" }, 2500) })
+    const label = apply.querySelector("span")
+    copyText(applyText(visible[+apply.closest(".job").dataset.i])).then(ok => {
+      label.textContent = ok ? "Angaben kopiert" : "Kopieren ging nicht"
+      setTimeout(() => { label.textContent = APPLY_TEXT }, 2500)
+    })
     return
   }
   const act = e.target.closest("[data-act]")
@@ -236,7 +235,7 @@ document.addEventListener("click", e => {
   const saved = e.target.closest("[data-saved]")
   if (saved) return openSearch(searches[+saved.dataset.saved])
   const unsave = e.target.closest("[data-unsave]")
-  if (unsave) { searches.splice(+unsave.dataset.unsave, 1); saveSearches(); drawTools() }
+  if (unsave) { searches.splice(+unsave.dataset.unsave, 1); saveSearches(); drawViews() }
 })
 $("backup-file").addEventListener("change", async () => {
   const file = $("backup-file").files[0]

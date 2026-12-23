@@ -1,27 +1,58 @@
-// Tabelle: Zeilen, Details, Sortierung, Neuaufbau
-function rowHtml(d, i) {
+// Liste: Zeilen, Details, Sortierung, Neuaufbau
+// Jede Stelle ist ein Eintrag mit vier Teilen: Passung, Titel mit Arbeitgeber und Voraussetzungen, Frist und Gehalt, Stern und ×.
+// Auf dem Handy stehen dieselben Teile untereinander (page.css).
+const dayTip = iso => { const n = daysUntil(iso); return n < 0 ? "Frist vorbei" : n === 0 ? "heute" : n === 1 ? "morgen" : `noch ${n} Tage` }
+
+// Ort: Stadt, dazu das Land, wenn es nicht Deutschland ist, und die Entfernung zum Ort aus "Wo?"
+function placeHtml(d, near) {
   // Mehrere Orte: gezeigt und verlinkt wird die Anzeige, die am nächsten am Ort aus "Wo?" liegt
-  const near = d.others.length ? nearHome(d) : null
-  const city = near && near.city ? near.city : d.remote ? "Ortsunabhängig" : d.district || d.city
-  const more = (d.cities || []).filter(c => c !== city && c !== d.district)
-  const place = (city ? `${mark(city)}<span class="small">${mark(d.country)}</span>` : mark(d.country || d.place))
-    + (more.length && d.cities.length > 1 ? `<span class="small" title="${esc(more.join(", "))}">und ${more.length} ${more.length === 1 ? "weiterer Ort" : "weitere Orte"}</span>` : "")
-  const area = d.areas.map(a => `<span class="area ${AREA_CLASS[a] || "a-other"}">${esc(a)}</span>`).join(" ")
-  const deadline = d.deadline ? `<span class="${daysUntil(d.deadline) <= SOON_DAYS ? "soon" : ""}">${esc(formatDate(d.deadline))}</span>` : ""
-  return `<tr class="job" data-i="${i}">
-    <td class="c-mark">${fitBadge(d)}${isNewForMe(d) ? '<span class="dot" title="neu seit deinem letzten Besuch"></span>' : ""}</td>
-    <td class="c-title"><a class="title" href="${esc(near ? near.url : d.url)}" target="_blank" rel="noopener">${mark(d.title)}</a>
-      ${d.employer ? `<span class="employer">${mark(d.employer)}${ratingBadge(d)}</span>` : ""}
-      ${termsLine(d)}${mineLine(d)}${d.warn && d.warn.length ? `<span class="warn" title="${esc(d.warn.join(". "))}">⚠ ${esc(d.warn[0])}</span>` : ""}</td>
-    <td class="c-place">${place}</td>
-    <td class="c-area">${area}</td>
-    <td class="c-req">${reqHtml(d)}</td>
-    <td class="c-pay">${payText(d)}</td>
-    <td class="c-deadline">${deadline}</td>
-    <td class="c-start">${startHtml(d)}</td>
-    <td class="c-online${onlineSince(d).found ? " found" : ""}">${onlineHtml(d)}</td>
-    <td class="c-hide">${starButton(d, i)}<button type="button" class="hide" data-hide="${i}" title="${showHidden ? "Zurückholen" : "Aussortieren"}" aria-label="${showHidden ? "Anzeige zurückholen" : "Anzeige aussortieren"}">${showHidden ? "↩" : "×"}</button></td>
-  </tr>`
+  const spot = d.others.length ? near : null
+  const city = spot && spot.city ? spot.city : d.remote ? "Ortsunabhängig" : d.district || d.city
+  const country = d.country && (!city || d.remote || (d.cc && d.cc !== "DE")) ? d.country : ""
+  const parts = [city, country].filter(Boolean).map(mark)
+  if (near && !d.remote) parts.push(`${Math.max(1, Math.round(near.km))} km`)
+  const more = d.cities.length > 1 ? d.cities.filter(c => c !== city && c !== d.district) : []
+  return (parts.join(", ") || mark(d.place))
+    + (more.length ? ` <span title="${esc(more.join(", "))}">und ${more.length} ${more.length === 1 ? "weiterer Ort" : "weitere Orte"}</span>` : "")
+}
+function factsHtml(d) {
+  const online = onlineSince(d), facts = []
+  const add = (cls, name, value, tip = "") => { if (value) facts.push(`<div class="${cls}"${tip ? ` title="${esc(tip)}"` : ""}><dt>${name}</dt><dd>${value}</dd></div>`) }
+  if (d.deadline) add("c-deadline", "Frist", `<span class="${daysUntil(d.deadline) <= SOON_DAYS ? "soon" : ""}">${esc(formatDate(d.deadline))}</span>`, dayTip(d.deadline))
+  add("c-pay", "Gehalt", payText(d))
+  add("c-start", "Beginn", startHtml(d))
+  if (online.day) add("c-online", online.found ? "gefunden" : "online", esc(formatDate(online.day)),
+    online.found ? "Die Quelle nennt kein Datum. Das ist der Tag, an dem das Tool die Anzeige zuerst gefunden hat." : "")
+  return facts.length ? `<dl class="job-facts">${facts.join("")}</dl>` : "<div></div>"
+}
+const opened = new Set()  // Stellen mit offenen Details, sie bleiben beim Neuzeichnen offen
+function rowHtml(d, i) {
+  const near = nearHome(d), open = opened.has(d.url), back = view === "hidden"
+  const terms = termsText(d)
+  const meta = [d.employer ? `<span class="employer">${mark(d.employer)}${ratingBadge(d)}</span>` : "",
+    `<span class="c-place">${icon("map-pin")}${placeHtml(d, near)}</span>`,
+    terms ? `<span class="terms">${icon("file-text")}${esc(terms)}</span>` : ""].join("")
+  const tags = d.areas.map(a => `<span class="area ${AREA_CLASS[a] || ""}">${esc(a)}</span>`).join("") + reqHtml(d)
+  return `<article class="job${open ? " open" : ""}" data-i="${i}">
+    ${fitBadge(d)}
+    <div class="job-main">
+      <h3><a class="title" href="${esc(d.others.length && near ? near.url : d.url)}" target="_blank" rel="noopener">${mark(d.title)}</a>${isNewForMe(d) ? ' <span class="new" title="seit deinem letzten Besuch dazugekommen">neu</span>' : ""}</h3>
+      <div class="meta">${meta}</div>
+      <div class="tags">${tags}</div>
+      ${d.warn && d.warn.length ? `<p class="warn" title="${esc(d.warn.join(". "))}">${icon("warning")}${esc(d.warn[0])}</p>` : ""}${mineLine(d)}
+    </div>
+    ${factsHtml(d)}
+    <div class="job-act">${starButton(d, i)}<button type="button" class="icon-button hide" data-hide="${i}" title="${back ? "Zurückholen" : "Aussortieren"}" aria-label="${back ? "Stelle zurückholen" : "Stelle aussortieren"}">${icon(back ? "arrow-counter-clockwise" : "x")}</button>
+      <button type="button" class="toggle" aria-expanded="${open}"><span>Details</span>${icon("caret-down")}</button></div>
+    ${open ? detailHtml(d) : ""}
+  </article>`
+}
+function toggleDetail(row) {
+  const d = visible[+row.dataset.i], detail = row.querySelector(".detail")
+  if (detail) { detail.remove(); opened.delete(d.url) }
+  else { row.insertAdjacentHTML("beforeend", detailHtml(d)); row.querySelector(".detail").classList.add("fresh"); opened.add(d.url) }
+  row.classList.toggle("open", !detail)
+  row.querySelector(".toggle").setAttribute("aria-expanded", String(!detail))
 }
 // Arbeitgeberbewertungen zum Nachlesen. Glassdoor über die eigene Suche, kununu über eine Websuche nur auf
 // kununu.com (kununus eigene Suchadresse ist nicht geprüft). Rechtsformen und Klammerzusätze stören die Suche.
@@ -76,10 +107,10 @@ function detailHtml(d) {
   if (d.warn && d.warn.length) facts.push(["Achtung", `<span class="warn">${esc(d.warn.join(". "))}</span>`])
   const reviews = d.employer ? reviewLinks(d.employer) : ""
   if (d.rating) facts.push(["Bewertung", ratingText(d.rating)])
-  if (reviews) facts.push(["Bewertungen", reviews])
+  if (reviews) facts.push([d.rating ? "Weitere" : "Bewertungen", reviews])
   // Altersangaben stehen zuletzt, so wie die Anzeige sie nennt: ab, bis oder von–bis
   if (d.age) facts.push(["Alter", esc(d.age)])
-  return `<tr class="detail"><td colspan="10">${mineDetail(d)}<dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></td></tr>`
+  return `<div class="detail">${mineDetail(d)}<dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></div>`
 }
 
 const TO_MONTH = { monat: 1, jahr: 1 / 12, woche: 52 / 12, tag: 52 * 5 / 12 }
@@ -124,7 +155,8 @@ let listed = []  // ganze gefilterte Liste, auch über die erste Seite hinaus (f
 const POOR_KEY = "hss_job_finder-poor"
 let showPoor = store.get(POOR_KEY) === "1"
 const FIT_HEADS = { good: "Passt gut", ok: "Passt teilweise", poor: "Passt eher nicht" }
-const plural = n => `${n.toLocaleString("de-DE")} ${n === 1 ? "Stelle" : "Stellen"}`
+const num = n => n.toLocaleString("de-DE")
+const plural = n => `${num(n)} ${n === 1 ? "Stelle" : "Stellen"}`
 function inOrder(list, byFit) {
   // Stellen ohne Gehaltsangabe stehen bei der Gehaltssortierung immer unten
   if (sort.key === "pay") return [...list].sort((a, b) => (payKey(a) < 0) - (payKey(b) < 0) || sort.dir * SORTS.pay(a, b))
@@ -144,7 +176,7 @@ function render(resetPaging = true) {
   // Die Liste steht in drei Gruppen nach Passung (05b-fit.js), eine gewählte Sortierung gilt innerhalb jeder Gruppe.
   // "Meine Stellen" und Aussortierte stehen ohne Gruppen.
   const groups = { good: [], ok: [], poor: [] }
-  const grouped = !showMine && !showHidden
+  const grouped = view === "all" || view === "fresh"
   let closed = 0  // Stellen in der zugeklappten Gruppe
   if (grouped) {
     list.forEach(d => groups[fitOf(d).level].push(d))
@@ -156,30 +188,38 @@ function render(resetPaging = true) {
     list = open ? listed : [...groups.good, ...groups.ok]
   } else listed = list = inOrder(list, false)
   visible = list.slice(0, shown)
+  const headHtml = (k, extra) => `<div class="fit-head ${k}"><h2>${FIT_HEADS[k]}</h2><span class="n">${plural(groups[k].length)}</span>${extra}</div>`
   let level = ""
   const head = d => {
     const k = fitOf(d).level
     if (!grouped || k === level) return ""
     level = k
-    return `<tr class="fit-head ${k}"><td colspan="10"><h2>${FIT_HEADS[k]}</h2> <span class="n">${plural(groups[k].length)}</span>${k === "poor" && showPoor && !words().length ? '<button type="button" class="text-button" data-act="poor">zuklappen</button>' : ""}</td></tr>`
+    return headHtml(k, k === "poor" && showPoor && !words().length ? '<button type="button" class="text-button" data-act="poor">zuklappen</button>' : "")
   }
-  const poorRow = closed && list.length <= shown ? `<tr class="fit-head poor closed"><td colspan="10"><h2>${FIT_HEADS.poor}</h2> <span class="n">${plural(closed)}</span><button type="button" class="text-button" data-act="poor">anzeigen</button></td></tr>` : ""
-  const gone = showMine ? goneMine() : [], out = jobs.filter(isHidden).length
-  $("rows").innerHTML = list.length + gone.length ? visible.map((d, i) => head(d) + rowHtml(d, i)).join("") + poorRow + gone.map(goneRow).join("")
-    : `<tr class="empty"><td colspan="10">${showMine ? "Noch nichts gemerkt. Mit dem Stern merkst du dir eine Stelle." : showHidden ? "Nichts aussortiert." : ALL_AREAS.length && !ticked().length ? "Kein Bereich ist angehakt." : 'Keine Stelle passt. Nimm oben einen Haken heraus oder <button class="text-button" data-act="reset">setze die Filter zurück</button>.'}</td></tr>`
+  const poorRow = closed && list.length <= shown ? headHtml("poor", '<button type="button" class="text-button" data-act="poor">anzeigen</button>').replace("poor", "poor closed") : ""
+  const gone = view === "mine" ? goneMine() : [], out = jobs.filter(isHidden).length
+  const empty = view === "mine" ? "Noch nichts gemerkt. Mit dem Stern merkst du dir eine Stelle." : view === "hidden" ? "Nichts aussortiert."
+    : ALL_AREAS.length && !ticked().length ? "Kein Bereich ist angehakt."
+    : 'Keine Stelle passt zu diesen Filtern. <button type="button" class="text-button" data-act="reset">Filter zurücksetzen</button>'
+  $("rows").innerHTML = list.length + gone.length ? visible.map((d, i) => head(d) + rowHtml(d, i)).join("") + poorRow + gone.map(goneRow).join("") : `<p class="empty">${empty}</p>`
   const left = list.length - shown
   $("more").hidden = left <= 0
   $("more").textContent = `Weitere ${Math.min(PAGE_SIZE, left)} zeigen (noch ${left})`
-  $("count").innerHTML = showMine ? `<b>${list.length + gone.length}</b> gemerkte ${list.length + gone.length === 1 ? "Stelle" : "Stellen"}` : showHidden ? `<b>${list.length}</b> aussortierte Stellen` : `<b>${listed.length}</b> von ${jobs.length - out} Stellen<span class="fit-count">, ${groups.good.length} passen gut, ${groups.ok.length} teilweise</span>`
-  const changed = ui.search.value.trim() || appliedFilters().length
-  appliedNow = !showHidden && !showMine ? appliedFilters() : []
+
+  // Zeile über der Liste: Zahl der Stellen und die gesetzten Filter. Ohne Filter steht die Zahl nur an der Ansicht.
+  const saved = list.length + gone.length, total = jobs.length - out
+  $("count").innerHTML = view === "mine" ? `<b>${saved}</b> gemerkte ${saved === 1 ? "Stelle" : "Stellen"}` : view === "hidden" ? `<b>${list.length}</b> aussortierte ${list.length === 1 ? "Stelle" : "Stellen"}`
+    : `<b>${num(listed.length)}</b> von ${num(total)} Stellen<span class="fit-count">, ${num(groups.good.length)} passen gut, ${num(groups.ok.length)} teilweise</span>`
+  appliedNow = grouped ? appliedFilters() : []
+  const changed = grouped && (appliedNow.length > 0 || ui.search.value.trim() !== "")
   $("active").innerHTML = (appliedNow.length ? `<span class="applied">${appliedNow.map((a, i) =>
-    `<button type="button" data-applied="${i}" title="Filter entfernen"><span class="kind">${esc(a.kind)}</span>${esc(a.label)}</button>`).join("")}</span> ` : "")
-    + (changed && !showHidden && !showMine ? '<button class="text-button" data-act="reset">Filter zurücksetzen</button> ' : "")
-    + (showMine ? "" : showHidden ? '<button class="text-button" data-act="hidden">zurück zur Liste</button> <button class="text-button" data-act="restore">alle zurückholen</button>'
-      : out ? `<button class="text-button" data-act="hidden">${out} aussortiert, anzeigen</button>` : "")
-  document.querySelectorAll("th[data-sort]").forEach(th => th.setAttribute("aria-sort",
-    th.dataset.sort === (sort.key || "fit") ? (sort.dir > 0 ? "ascending" : "descending") : "none"))
+    `<button type="button" data-applied="${i}" title="Filter entfernen"><span class="kind">${esc(a.kind)}</span>${esc(a.label)}${icon("x")}</button>`).join("")}</span>` : "")
+    + (changed ? '<button type="button" class="text-button" data-act="reset">Filter zurücksetzen</button>' : "")
+    + (view === "hidden" ? '<button type="button" class="text-button" data-act="restore">alle zurückholen</button>' : "")
+  $("status").classList.toggle("idle", !changed && view !== "hidden")
+  $("foot-count").innerHTML = !grouped ? "" : listed.length === total ? plural(total) : `<b>${num(listed.length)}</b> von ${num(total)}`
+
+  $("list").dataset.sorted = sort.key
   document.querySelectorAll(".sortbar [data-sort]").forEach(b => {
     const on = b.dataset.sort === (sort.key || "fit")
     b.setAttribute("aria-pressed", on)
@@ -189,16 +229,18 @@ function render(resetPaging = true) {
   const set = appliedFilters().length
   $("filter-count").textContent = set ? String(set) : ""
   $("filter-count").title = set ? `${set} Filter gesetzt` : ""
-  $("show-results").textContent = `${listed.length} ${listed.length === 1 ? "Stelle" : "Stellen"} zeigen`
-  if (!showHidden && !showMine) updateCounts()
-  profileLine(); drawTools(); writeLink()
+  $("show-results").textContent = `${plural(listed.length)} zeigen`
+  if (grouped) updateCounts()
+  profileLine(); drawViews(); writeLink()
 }
 // Geht die Seite zwischen Handy- und Bildschirmbreite hin und her: Filter auf dem Bildschirm immer offen,
 // auf dem Handy geschlossen (das Schließen beim Laden steht gleich hinter dem Filter in page.html)
 phone.addEventListener("change", () => ui.filterBox.dispatchEvent(new Event("toggle")))
-// Am breiten Bildschirm schließt ein Klick außerhalb die aufgeklappte Filterfläche
+// Ein Klick außerhalb schließt die aufgeklappte Filterfläche und das Menü "Mehr"
 document.addEventListener("click", e => {
   // Ein Klick, dessen Ziel inzwischen neu gezeichnet wurde (× an einem Eintrag), zählt nicht als außerhalb
   // Nur echte Klicks: der unsichtbare Download-Link beim Speichern der Einstellungen schließt nichts
-  if (e.isTrusted && !phone.matches && !wide.matches && ui.filterBox.open && e.target.isConnected && !ui.filterBox.contains(e.target)) closeFilters()
+  if (!e.isTrusted || !e.target.isConnected) return
+  if (!phone.matches && !wide.matches && ui.filterBox.open && !ui.filterBox.contains(e.target)) closeFilters()
+  if (ui.menu.open && !ui.menu.contains(e.target)) ui.menu.open = false
 })

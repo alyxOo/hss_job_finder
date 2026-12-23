@@ -1,4 +1,6 @@
 """Die Seite mit der Tabelle, Währungskurse."""
+import re
+
 from helpers import *  # noqa: F401,F403
 
 # Diese Tests prüfen Filter und Anzeige, nicht die Passung: die Gruppe "Passt eher nicht" steht offen
@@ -63,16 +65,17 @@ def test_goethe_menu_not_found_reports_and_uses_stored():
     assert "mx" in listing and len(errors) == 1 and "nicht gefunden" in errors[0]
 
 
-def test_goethe_fallback_links_in_report(tmp_path):
+def test_page_names_missing_sources_and_the_last_local_read(tmp_path):
+    from hss_job_finder import cli
     from hss_job_finder.sources import goethe
-    block = goethe.fallback_links({})
-    names = [n for n, _ in block["links"]]
-    assert names[0] == "Zentrale Stellenliste" and "Frankreich" in names and "Mexiko" in names and len(names) == 85
-    file_path = tmp_path / "b.html"
-    report.write_html([], ["Goethe-Zentrale: www.goethe.de sperrt Abrufe (HTTP 403)"], file_path, fallback=[block])
+    assert len(goethe.default_menu()) == 83 and "mx" in goethe.default_menu() and "fr" in goethe.EXTRA_PAGES
+    listing, file_path = tmp_path / "browser.yaml", tmp_path / "b.html"
+    assert cli.last_local_read([str(listing)]) == ""
+    listing.write_text("# von hss_job_finder_browser\nsource: Im Browser gelesen\nchecked: '2026-12-23'\njobs: []\n", encoding="utf-8")
+    assert cli.last_local_read(["manual_jobs.yaml", str(listing)]) == "23.12.2026"
+    report.write_html([], ["jobs.ch, Linguistik: www.jobs.ch sperrt Abrufe (HTTP 403)"], file_path, local_read="23.12.2026")
     html = file_path.read_text(encoding="utf-8")
-    # Die Linkliste steht nicht mehr im Bericht, die Fehlermeldung der Quelle schon
-    assert "Länderseiten zum Selbstöffnen" not in html and "sperrt Abrufe" in html
+    assert "1 Quelle nicht erreichbar" in html and "sperrt Abrufe" in html and "zuletzt geschah das am 23.12.2026" in html
 
 
 def test_city_for_filter():
@@ -86,12 +89,22 @@ def test_page_is_slim():
     page = report.PAGE
     for gone in ("pro Stunde</button>", "Mehr Filter", 'id="map', "Working Holiday<", "Teilbereich der Linguistik", 'id="level"', "leaflet"):
         assert gone not in page, gone
-    for kept in ("Bachelor", "Master", "nur für Berufseinsteiger", "Online seit", ">Voraussetzungen<", 'id="currency"', 'data-sort="pay"'):
+    for kept in ("Bachelor", "Master", "nur für Berufseinsteiger", "Voraussetzungen", 'id="currency"', 'data-sort="pay"'):
         assert kept in page, kept
 
 
-def test_online_since_column():
-    assert ">Online seit<" in report.PAGE and 'data-sort="online"' in report.PAGE and 'id="sort"' not in report.PAGE
+def test_every_sort_has_a_button():
+    keys = re.findall(r'data-sort="(\w+)"', report.PAGE.split("<script")[0])
+    assert keys == ["fit", "deadline", "online", "pay", "start", "place", "area", "title"]
+    assert all(f"  {k}: (a, b) =>" in report.PAGE for k in keys)
+
+
+def test_page_needs_no_icon_font_and_has_every_icon():
+    """Die Zeichen stehen in der Seite selbst (icons.svg), jedes benutzte ist da."""
+    page = report.PAGE
+    used = set(re.findall(r'href="#i-([\w-]+)"', page)) | set(re.findall(r'icon\("([\w-]+)"\)', page)) | {"star", "star-fill", "x", "arrow-counter-clockwise"}
+    assert "phosphor-icons/web" not in page and 'class="ph' not in page
+    assert used and all(f'id="i-{name}"' in page for name in used)
 
 
 def test_stuttgart_option_and_no_city_filter():
@@ -137,7 +150,7 @@ def test_page_contract_filters_in_a_browser(tmp_path):
         try:
             page = browser.new_page(viewport={"width": 1000, "height": 800})  # Filter als Knopf mit Fläche
             open_all(page, out.as_uri())
-            rows = lambda: sorted(t.split("\n")[0] for t in page.locator("tr.job").all_inner_texts())
+            rows = lambda: sorted(t.split("\n")[0] for t in page.locator(".job").all_inner_texts())
             contract = page.locator("#f-contract").inner_text()
             assert "Anstellung" in contract and "Festanstellung" not in contract
             assert len(rows()) == 3
@@ -179,8 +192,8 @@ def test_page_start_and_term_in_a_browser(tmp_path):
         try:
             page = browser.new_page(viewport={"width": 1000, "height": 800})  # Filter als Knopf mit Fläche
             open_all(page, out.as_uri())
-            row = lambda name: page.locator("tr.job", has_text=name).inner_text()
-            titles = lambda: page.locator("tr.job a.title").all_inner_texts()
+            row = lambda name: page.locator(".job", has_text=name).inner_text()
+            titles = lambda: page.locator(".job a.title").all_inner_texts()
             assert de(soon) in row("Stelle A") and f"befristet bis {de(soon + timedelta(days=540))}" in row("Stelle A")
             assert "sofort" in row("Stelle B") and "befristet, 6 Monate" in row("Stelle B")
             assert f"befristet bis {de(first_end)}" in row("Stelle E")  # Ende aus Beginn und Dauer
@@ -192,9 +205,9 @@ def test_page_start_and_term_in_a_browser(tmp_path):
             page.fill("#termto", "31.02.2027")  # kein Datum: der Filter greift nicht
             assert len(titles()) == 5
             page.fill("#termto", "")
-            page.click("#show-results")  # die Filterfläche faltet sich in den Knopf, dann ist die Tabelle frei
+            page.click("#show-results")  # die Filterfläche faltet sich in den Knopf, dann ist die Liste frei
             page.wait_for_function("!document.getElementById('filter-box').open")
-            page.click('th[data-sort="start"] button')
+            page.click('.sortbar [data-sort="start"]')
             assert titles() == ["Stelle B", "Stelle A", "Stelle E", "Stelle D", "Stelle C"]
         finally:
             browser.close()
@@ -203,7 +216,7 @@ def test_page_start_and_term_in_a_browser(tmp_path):
 def test_page_on_a_phone(tmp_path):
     """Handy (390 × 844 px): Kopf und feste Leiste bleiben schmal, der Filter öffnet sich als eigene Ebene, in der
     jedes Feld erreichbar ist, die Sortierknöpfe stehen in einer Zeile, und eine Anzeige ohne Datum der Quelle
-    zeigt "gefunden am" statt "online seit"."""
+    zeigt "gefunden" statt "online"."""
     import shutil
     from datetime import date, timedelta
     sync_api = pytest.importorskip("playwright.sync_api")
@@ -231,7 +244,7 @@ def test_page_on_a_phone(tmp_path):
             page.wait_for_function("!document.getElementById('filter-box').open")
             assert page.locator("header").bounding_box()["height"] < 80
             assert page.locator(".toolbar").bounding_box()["height"] < 100
-            assert page.locator(".sortbar").bounding_box()["height"] < 45  # eine Zeile
+            assert page.locator(".sortbar").bounding_box()["height"] < 50  # eine Zeile
             # Filter: eigene Ebene über der Liste, auch das letzte Feld lässt sich in den Bildschirm holen
             page.click("#filter-box > summary")
             page.locator("#days").scroll_into_view_if_needed()
@@ -243,11 +256,10 @@ def test_page_on_a_phone(tmp_path):
             page.wait_for_function("!document.getElementById('filter-box').open")
             # Sortieren
             page.click('.sortbar [data-sort="start"]')
-            assert page.locator("tr.job a.title").all_inner_texts()[:3] == ["Stelle B", "Stelle C", "Stelle A"]
+            assert page.locator(".job a.title").all_inner_texts()[:3] == ["Stelle B", "Stelle C", "Stelle A"]
             # Tag, an dem das Tool die Anzeige gefunden hat
-            cell = page.locator("tr.job", has_text="Stelle B").locator("td.c-online")
-            assert cell.evaluate("c => getComputedStyle(c, '::before').content") == '"gefunden am "'
-            assert cell.locator(".small").is_hidden()
+            assert page.locator(".job", has_text="Stelle B").locator(".c-online").inner_text().split() == ["gefunden", "10.12.2026"]
+            assert page.locator(".job", has_text="Stelle A").locator(".c-online dt").inner_text() == "online"
         finally:
             browser.close()
 
@@ -275,9 +287,9 @@ def test_page_links_employer_reviews(tmp_path):
             page.wait_for_function("!document.getElementById('filter-box').open")
 
             def review_links(title):
-                page.locator("tr.job", has_text=title).locator("td.c-place").click()
-                links = page.locator("tr.detail a.review").evaluate_all("els => els.map(e => [e.textContent, e.href])")
-                page.locator("tr.job", has_text=title).locator("td.c-place").click()  # wieder zu
+                page.locator(".job", has_text=title).locator(".c-place").click()
+                links = page.locator(".detail a.review").evaluate_all("els => els.map(e => [e.textContent, e.href])")
+                page.locator(".job", has_text=title).locator(".c-place").click()  # wieder zu
                 return links
             assert review_links("Stelle A") == [
                 ["kununu", "https://duckduckgo.com/?q=site%3Akununu.com%20%22Dr.%20Josef%20Raabe%20Verlags%22"],
@@ -308,7 +320,7 @@ def test_page_starts_without_any_filter_in_a_browser(tmp_path):
         try:
             page = browser.new_page()
             open_all(page, out.as_uri())
-            rows = lambda: page.locator("tr.job").count()
+            rows = lambda: page.locator(".job").count()
             checked = lambda: page.locator("#filter-box input[data-f]:checked").count()
             assert rows() == 3 and checked() == 0
             page.locator('[data-f="enough"]').check()
@@ -343,7 +355,7 @@ def test_page_radius_and_languages(tmp_path):
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(tmp_path))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    titles = lambda page: sorted(page.locator("tr.job a.title").all_inner_texts())
+    titles = lambda page: sorted(page.locator(".job a.title").all_inner_texts())
     with sync_api.sync_playwright() as p:
         browser = p.chromium.launch(executable_path=chrome, headless=True)
         try:
@@ -376,7 +388,7 @@ def test_page_radius_and_languages(tmp_path):
             assert titles(page) == ["Stelle Berlin"]
             page.fill("#where", "")                        # Text löschen hebt die Wahl auf
             page.locator("#where").blur()
-            page.wait_for_function("document.querySelectorAll('tr.job').length === 5")
+            page.wait_for_function("document.querySelectorAll('.job').length === 5")
             # DaF-Stellen gelten als Deutsch: Wer nur Englisch angibt, hat für sie nicht genug, sobald der Schalter an ist
             page.locator('[data-f="enough"]').check()
             assert "Profesor de alemán" in titles(page) and "Marketing Madrid" not in titles(page)
@@ -404,11 +416,11 @@ def test_page_settings_saved_in_browser(tmp_path):
             open_all(page, (tmp_path / "seite.html").as_uri())
             assert page.locator("#settings-save, #settings-load").count() == 0
             page.locator('#f-area input[value="Marketing & Kommunikation"]').uncheck()
-            assert page.locator("tr.job").count() == 1
+            assert page.locator(".job").count() == 1
             page.reload()
-            assert not page.locator('#f-area input[value="Marketing & Kommunikation"]').is_checked() and page.locator("tr.job").count() == 1
+            assert not page.locator('#f-area input[value="Marketing & Kommunikation"]').is_checked() and page.locator(".job").count() == 1
             page.locator('.sheet-foot [data-act="reset"]').click()
-            assert page.locator("tr.job").count() == 2
+            assert page.locator(".job").count() == 2
             page.reload()
             assert page.locator("#f-area input:not(:checked)").count() == 0
         finally:
@@ -433,11 +445,11 @@ def test_page_sidebar_on_wide_screens(tmp_path):
             open_all(page, (tmp_path / "seite.html").as_uri())
             assert page.locator("#sidebar #where").is_visible() and page.locator("#filter-box").is_hidden()
             page.locator('#f-area input[value="Marketing & Kommunikation"]').uncheck()
-            assert page.locator("tr.job").count() == 1
+            assert page.locator(".job").count() == 1
             chip = page.locator("#active [data-applied]")
             assert chip.inner_text().split() == ["ohne", "Marketing", "&", "Kommunikation"]
             chip.click()
-            assert page.locator("tr.job").count() == 2 and page.locator('#f-area input[value="Marketing & Kommunikation"]').is_checked()
+            assert page.locator(".job").count() == 2 and page.locator('#f-area input[value="Marketing & Kommunikation"]').is_checked()
             # nichts ist eingeklappt und nichts lässt sich einklappen, auch die Sprachen stehen offen
             assert page.locator("#sidebar .fold, #sidebar .closed").count() == 0
             for box in ("#f-contract", "#f-work", "#f-enough", "#profile-body", "#startby", "#termto", "#days"):
@@ -447,7 +459,7 @@ def test_page_sidebar_on_wide_screens(tmp_path):
             assert abs(start["y"] - term["y"]) < 4 and term["x"] > start["x"]
             assert "Beginn am" in page.inner_text("#sidebar") and "Befristung bis" in page.inner_text("#sidebar")
             page.get_by_label("Honorar / freiberuflich").check()
-            assert page.locator("tr.job").count() == 1
+            assert page.locator(".job").count() == 1
         finally:
             browser.close()
 
@@ -475,7 +487,7 @@ def test_page_box_numbers_fit_the_list():
             # Ein Haken zeigt danach genau so viele Stellen (18.12.2026: Homeoffice zeigte "+48", obwohl die Liste kürzer wird)
             assert n("DaF") == "2" and n("Marketing") == "1" and n("unbefristet") == "1" and n("Honorar") == "1"
             page.locator('input[value="unbefristet"]').check()
-            assert page.locator("tr.job").count() == 1 and n("Honorar") == "1"  # der andere Haken der Gruppe zählt nicht mit
+            assert page.locator(".job").count() == 1 and n("Honorar") == "1"  # der andere Haken der Gruppe zählt nicht mit
             assert n("DaF") == "1" and n("Marketing") == "1"
         finally:
             browser.close()
@@ -498,13 +510,13 @@ def test_page_pay_sort_uses_local_wage_level():
         try:
             page = browser.new_page(viewport={"width": 1366, "height": 900})
             open_all(page, out.as_uri())
-            page.locator('th[data-sort="pay"] button').dispatch_event("click")
-            titles = page.locator("tr.job .c-title").all_inner_texts()
+            page.locator('.sortbar [data-sort="pay"]').dispatch_event("click")
+            titles = page.locator(".job h3").all_inner_texts()
             if "Schweiz" in titles[0]:  # erster Klick sortiert aufsteigend
-                page.locator('th[data-sort="pay"] button').dispatch_event("click")
-                titles = page.locator("tr.job .c-title").all_inner_texts()
+                page.locator('.sortbar [data-sort="pay"]').dispatch_event("click")
+                titles = page.locator(".job h3").all_inner_texts()
             assert "Polen" in titles[0]
-            assert "Durchschnittslohn" in page.locator("tr.job .c-pay .pay").first.get_attribute("title")
+            assert "Durchschnittslohn" in page.locator(".job .c-pay .pay").first.get_attribute("title")
         finally:
             browser.close()
 
@@ -530,7 +542,7 @@ def test_page_pay_fixes_obvious_unit_and_range_slips():
             open_all(page, out.as_uri())
             shares = page.evaluate("JOBS.map(d => Math.round(wageShare(d) * 100))")
             assert all(30 < s < 200 for s in shares), shares
-            assert "pro Jahr" in page.locator("tr.job", has_text="Frankreich").locator(".c-pay").inner_text()
+            assert "pro Jahr" in page.locator(".job", has_text="Frankreich").locator(".c-pay").inner_text()
         finally:
             browser.close()
 
@@ -563,7 +575,7 @@ def test_page_where_field_language_and_labels():
             assert "Remote" in offered and "Deutschland" in offered
             page.locator('[data-p="langs"][value="Englisch"]').uncheck(force=True)
             page.locator('[data-f="enough"]').check()
-            titles = page.locator("tr.job .c-title").all_inner_texts()
+            titles = page.locator(".job h3").all_inner_texts()
             assert any("Redakteur" in t for t in titles) and any("DaF" in t for t in titles) and not any("Editor" == t.strip() for t in titles)
             assert "Anzeige online seit" in page.inner_text("#sidebar")
         finally:
@@ -658,8 +670,8 @@ def test_page_language_fallbacks(title, country, areas, expected):
     assert page_languages(s) == expected
 
 
-def test_page_table_fits_without_side_scrolling(tmp_path):
-    """Alle Spalten passen nebeneinander auf den Bildschirm, auch mit langen Angaben: kein Querscrollen."""
+def test_page_list_fits_without_side_scrolling(tmp_path):
+    """Alle Angaben passen auf den Bildschirm, auch lange: kein Querscrollen, nichts überdeckt sich, kein Schlagwort bricht um."""
     import shutil
     sync_api = pytest.importorskip("playwright.sync_api")
     chrome = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
@@ -678,13 +690,21 @@ def test_page_table_fits_without_side_scrolling(tmp_path):
     with sync_api.sync_playwright() as p:
         browser = p.chromium.launch(executable_path=chrome, headless=True)
         try:
-            for width in (800, 1024, 1280, 1366, 1920):
+            for width in (390, 800, 1024, 1100, 1280, 1366, 1920):
                 page = browser.new_page(viewport={"width": width, "height": 900})
                 open_all(page, (tmp_path / "seite.html").as_uri())
-                page.wait_for_timeout(300)
-                over = page.evaluate("""() => { const t = document.querySelector('table'), w = t.parentElement
-                    return [t.scrollWidth, w.clientWidth, document.documentElement.scrollWidth, innerWidth] }""")
-                assert over[0] <= over[1] + 1 and over[2] <= over[3] + 1, (width, over)
+                page.evaluate("ui.filterBox.open = false")
+                page.wait_for_timeout(200)
+                assert page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 1, width
+                bad = page.evaluate("""() => {
+                    const box = e => e.getBoundingClientRect(), out = [], job = document.querySelector('.job')
+                    const parts = ['.job-main', '.job-facts', '.job-act'].map(s => box(job.querySelector(s)))
+                    parts.forEach((a, i) => parts.slice(i + 1).forEach(b => {
+                      if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) out.push('überdeckt') }))
+                    job.querySelectorAll('*').forEach(e => { if (box(e).right > box(job).right + 1) out.push(e.className || e.tagName) })
+                    job.querySelectorAll('.flag, .area').forEach(e => { if (box(e).height > 28) out.push('umgebrochen: ' + e.textContent) })
+                    return out }""")
+                assert bad == [], (width, bad)
                 page.close()
         finally:
             browser.close()
@@ -714,8 +734,8 @@ def test_page_remote_jobs_count_for_places_in_their_country(tmp_path):
             page.fill("#where", "70173")
             page.wait_for_selector("#where-list li[data-i]")
             page.keyboard.press("Enter")
-            assert sorted(page.locator("tr.job a.title").all_inner_texts()) == ["Remote Deutschland", "Stelle Stuttgart"]
-            assert "Ortsunabhängig" in page.inner_text("tr.job:has-text('Remote Deutschland')")
+            assert sorted(page.locator(".job a.title").all_inner_texts()) == ["Remote Deutschland", "Stelle Stuttgart"]
+            assert "Ortsunabhängig" in page.inner_text(".job:has-text('Remote Deutschland')")
         finally:
             browser.close()
             server.shutdown()
@@ -765,7 +785,7 @@ def test_field_switch_shows_one_field_at_a_time(tmp_path):
         try:
             page = browser.new_page(viewport={"width": 1300, "height": 900})
             open_all(page, out.as_uri())
-            titles = lambda: sorted(page.locator("tr.job a.title").all_inner_texts())
+            titles = lambda: sorted(page.locator(".job a.title").all_inner_texts())
             assert titles() == ["Lehrkraft DaF", "Linguist (m/w/d)", "Referent*in Öffentlichkeitsarbeit Stadtentwicklung"]
             assert page.locator("#geo-info").is_hidden()
             areas = page.locator("#f-area label").all_inner_texts()
@@ -777,8 +797,8 @@ def test_field_switch_shows_one_field_at_a_time(tmp_path):
             assert page.locator("#geo-info").is_visible()
             assert page.locator('#field-switch [data-field="geo"]').get_attribute("aria-pressed") == "true"
             assert [a.split()[0] for a in page.locator("#f-area label").all_inner_texts()] == ["Stadt-"]
-            assert "Berlin-Moabit (Mitte)" in page.locator("tr.job", has_text="Quartiersmanager").inner_text()
-            assert "Marketing" not in page.locator("tr.job", has_text="Öffentlichkeitsarbeit").inner_text()
+            assert "Berlin-Moabit (Mitte)" in page.locator(".job", has_text="Quartiersmanager").inner_text()
+            assert "Marketing" not in page.locator(".job", has_text="Öffentlichkeitsarbeit").inner_text()
             page.reload()
             assert page.locator('#field-switch [data-field="geo"]').get_attribute("aria-pressed") == "true"
             page.click('#field-switch [data-field="ling"]')
@@ -812,18 +832,18 @@ def test_page_mine_status_and_note(tmp_path):
         try:
             page = browser.new_page()
             open_all(page, out.as_uri())
-            page.locator('tr.job:has-text("Stelle DaF") [data-star]').click()
-            page.locator('[data-act="mine"]').click()
-            assert page.locator("tr.job").count() == 1
-            page.locator("tr.job").click()
+            page.locator('.job:has-text("Stelle DaF") [data-star]').click()
+            page.locator('[data-view="mine"]').click()
+            assert page.locator(".job").count() == 1
+            page.locator(".job").click()
             page.locator("select.mine-status").select_option("beworben")
             page.locator("textarea.mine-note").fill("Mail am 20.12.")
             page.locator("textarea.mine-note").blur()
             page.reload()
-            page.locator('[data-act="mine"]').click()
-            assert page.locator("tr.job").count() == 1
-            assert "beworben" in page.locator("tr.job").inner_text()
-            page.locator("tr.job").click()
+            page.locator('[data-view="mine"]').click()
+            assert page.locator(".job").count() == 1
+            assert "beworben" in page.locator(".job").inner_text()
+            page.locator(".job").click()
             assert page.locator("textarea.mine-note").input_value() == "Mail am 20.12."
         finally:
             browser.close()
@@ -848,14 +868,15 @@ def test_page_filters_in_the_link_and_saved_searches(tmp_path):
             assert "#" in link
             other = browser.new_context().new_page()
             other.goto(link)
-            assert other.locator("#f-area input:checked").count() == 1 and other.locator("tr.job").count() == 1
+            assert other.locator("#f-area input:checked").count() == 1 and other.locator(".job").count() == 1
+            page.locator("#more-menu > summary").click()
             page.locator("#search-name").fill("Nur DaF")
             page.locator("#search-save").click()
             assert page.locator("[data-saved]").count() == 1
             page.locator('.sheet-foot [data-act="reset"]').click()
-            assert page.locator("tr.job").count() == 2
+            assert page.locator(".job").count() == 2
             page.locator("[data-saved]").first.click()
-            assert page.locator("tr.job").count() == 1
+            assert page.locator(".job").count() == 1
             page.reload()
             assert page.locator("[data-saved]").count() == 1
         finally:
@@ -878,15 +899,15 @@ def test_page_calendar_backup_and_table(tmp_path):
             ics = page.evaluate("icsText(jobs.find(d => d.title === 'Stelle DaF'))")
             assert "BEGIN:VEVENT" in ics and "DTSTART;VALUE=DATE:20270120" in ics and "TRIGGER:-P3D" in ics
             assert "Stelle DaF" in ics
-            page.locator('tr.job:has-text("Stelle DaF") [data-star]').click()
+            page.locator('.job:has-text("Stelle DaF") [data-star]').click()
             backup = page.evaluate("backupText()")
             assert "hss_job_finder-mine" in _json.loads(backup)["data"]
             page.evaluate("localStorage.clear()")
             page.evaluate(f"restoreText({_json.dumps(backup)})")
             page.reload()
-            page.locator('[data-act="mine"]').click()
-            assert page.locator("tr.job").count() == 1
-            page.locator('[data-act="mine"]').click()
+            page.locator('[data-view="mine"]').click()
+            assert page.locator(".job").count() == 1
+            page.locator('[data-view="mine"]').click()
             csv = page.evaluate("csvText()")
             assert csv.splitlines()[0].startswith("Passung;Stelle;") and "Stelle Marketing" in csv
         finally:
@@ -911,10 +932,10 @@ def test_page_good_pay_rating_warning_and_apply_text(tmp_path):
         try:
             page = browser.new_page()
             open_all(page, out.as_uri())
-            assert "kununu 4,1" in page.locator('tr.job:has-text("Technische Redakteurin")').inner_text()
-            assert "Crowdarbeit" in page.locator('tr.job:has-text("Online Data Analyst")').inner_text()
+            assert "kununu 4,1" in page.locator('.job:has-text("Technische Redakteurin")').inner_text()
+            assert "Crowdarbeit" in page.locator('.job:has-text("Online Data Analyst")').inner_text()
             page.get_by_label("gut bezahlt").check()
-            assert page.locator("tr.job").count() == 1
+            assert page.locator(".job").count() == 1
             text = page.evaluate("applyText(jobs.find(d => d.title === 'Technische Redakteurin'))")
             assert "Arbeitgeber: Ernst Klett Sprachen GmbH" in text and "Anforderungen: Studium Linguistik" in text
             assert "Link: https://example.org/a" in text

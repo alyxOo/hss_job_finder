@@ -47,10 +47,10 @@ function money(x) {
   const digits = x < 100 ? 2 : 0
   return new Intl.NumberFormat("de-DE", { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(x)
 }
+const sign = code => new Intl.NumberFormat("de-DE", { style: "currency", currency: code }).formatToParts(1).find(p => p.type === "currency").value
 function payText(d) {
   const r = payRange(d)
-  if (!r) return d.salary ? `<span class="muted" title="${esc(d.salary)}">${esc(d.salary.length > 18 ? d.salary.slice(0, 17) + "…" : d.salary)}</span>` : ""
+  if (!r) return d.salary ? `<span title="${esc(d.salary)}">${esc(d.salary.length > 32 ? d.salary.slice(0, 31) + "…" : d.salary)}</span>` : ""
   const note = wageNote(d)
-  return `<span class="pay" title="${esc(d.salary + (note ? ` · ${note}` : ""))}">${money(r.lo)}${r.hi ? "–" + money(r.hi) : ""} ${ui.currency.value || "EUR"}`
-    + `<span class="small">pro ${PER[r.per]}</span></span>`
+  return `<span class="pay" title="${esc(d.salary + (note ? `, ${note}` : ""))}">${money(r.lo)}${r.hi ? "–" + money(r.hi) : ""} ${esc(sign(ui.currency.value || "EUR"))}</span> <span class="per">pro ${PER[r.per]}</span>`
 }

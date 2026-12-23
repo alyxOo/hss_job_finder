@@ -22,11 +22,12 @@ A switch at the top of the page changes the field.
   names the reasons for and against each job. The rules are fixed and readable (`page/js/05b-fit.js`), no AI involved
 - What you bring (degree, experience, certificates, languages) is set on the page and decides the order. One tick hides
   the jobs that ask for more
-- A button that shows only the jobs added since your last visit
+- Four views: all jobs, jobs added since your last visit, your saved jobs and the ones you dismissed
 - Filters for place and radius, jobs abroad, area, contract type, home office, good pay and
   entry level. A place can also just move nearby jobs up without hiding the rest
 - Notes on what an ad requires (degree, experience, languages, work permit) and warnings about low pay
-- A list of saved jobs with status and notes, saved searches, calendar export of deadlines, CSV export
+- Status and notes for saved jobs, saved searches, calendar export of deadlines, CSV export
+- One layout for wide screens, small windows and phones
 - Everything you set or save stays in your own browser. Nothing is stored on a server.
 
 ## How it works
@@ -52,10 +53,15 @@ Some sites cannot be reached from GitHub. The owner of the repository reads them
 local computer, and the script uploads the results to the `data` branch. The next run on GitHub includes them.
 
 ```
-./fetch_jobs.sh
+./fetch_jobs.sh                  # start by hand, asks which sources to read
+./fetch_jobs.sh --daily 12:30    # from now on every day at this time (Linux with systemd)
+./fetch_jobs.sh --daily off      # stop the daily start
 ```
 
-The script updates itself from GitHub at start, sets up its own Python environment and asks which sources to read.
+The script updates itself from GitHub at start and sets up its own Python environment. It opens the installed Chrome
+with a profile of its own, reads one page after the other with pauses, leaves out images and fonts, and stops at a
+fixed number of pages per site. The next run continues with the rest. It also reads the sites that the last run on
+GitHub could not reach.
 
 ## Development
 
