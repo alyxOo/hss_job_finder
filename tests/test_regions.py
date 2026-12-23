@@ -225,3 +225,24 @@ def test_new_sources_are_in_the_config(part, employer):
 def test_every_page_has_its_own_name():
     names = [e["name"] for e in config()["sources"]["pages"]["list"]]
     assert len(names) == len(set(names))
+
+
+def test_lists_that_open_their_entries_by_script():
+    """MeesterBaan verlinkt seit 23.12.2026 nur noch die gerade geöffnete Stelle, die übrigen Adressen stehen im Quelltext."""
+    from hss_job_finder.sources import pages
+    html = """<ul><li data-url="/vacature/374605/docent-duits">Docent Duits</li>
+      <li onclick="open('https://www.meesterbaan.nl/vacature/374615/docent-duits-2e-gr-03-fte---05-fte')">Docent Duits</li></ul>
+      <a href="/vacature/374605/docent-duits" title="Bekijk deze vacature op een volledige pagina">x</a>
+      <a href="/vacature/print/374605/docent-duits">Vacature Printen</a><a href="whatsapp://send">Whatsapp</a>
+      <script>var list = [{"url": "\\/vacature\\/374700\\/docent-duits-ziektevervanging"}]</script>"""
+    entry = {"name": "MeesterBaan", "url": "https://www.meesterbaan.nl/vacatures/duits/utrecht", "link_contains": "/vacature/", "country": "Niederlande"}
+    found = pages.jobs_from_addresses(html, entry["url"], entry["name"], entry["link_contains"], entry["country"])
+    assert [(j.title, j.url.split("/")[-2]) for j in found] == [("Docent duits", "374605"), ("Docent duits 2e gr", "374615"), ("Docent duits ziektevervanging", "374700")]
+
+
+def test_volunteers_and_student_jobs_are_recognised():
+    from hss_job_finder import filters, highlights
+    assert filters.volunteer_position("Politievrijwilliger Open Source Intelligence")
+    assert not filters.volunteer_position("Coördinator vrijwilligers")  # bezahlte Stelle, die Ehrenamtliche betreut
+    s = Job(source="Indeed", title="Studentische Beschäftigung mit 40 Monatsstunden", url="u", country="Deutschland")
+    assert "Einschreibung nötig" in highlights.hurdles(s, {"languages": ["Englisch"], "exclude_requirements": []})

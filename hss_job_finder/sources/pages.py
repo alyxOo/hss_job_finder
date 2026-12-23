@@ -290,6 +290,19 @@ def _tile(a, link_contains: str, levels: int = 4):
     return None
 
 
+def jobs_from_addresses(html: str, url: str, source: str, link_contains: str, country: str = "", area: str = "") -> list[Job]:
+    """Für Listen, die ihre Einträge nicht verlinken, sondern per Skript öffnen (MeesterBaan, 23.12.2026): alle Adressen der Form
+    link_contains/Nummer/Name, die irgendwo im Quelltext stehen. Der Name ist der Titel ("docent-duits-2e-graads")."""
+    from urllib.parse import urljoin
+    found: dict[str, Job] = {}
+    for path in re.findall(rf"((?:https?://[\w.-]+)?{re.escape(link_contains)}\d+/[a-z0-9-]+)", html.replace("\\/", "/")):
+        name = re.sub(r"\s+\d+\s+fte\b.*$", "", " ".join(path.rsplit("/", 1)[1].replace("-", " ").split()))
+        target = urljoin(url, path)
+        if len(name) >= 6 and target not in found:
+            found[target] = Job(source=source, title=name[0].upper() + name[1:], url=target, country=country, preset_area=area)
+    return list(found.values())
+
+
 def _until_next_job(row, a, link_contains: str, title: str) -> str:
     """Text einer Zeile bis zur nächsten Stelle. Bei Börsenblatt medien.jobs steckt jede folgende Stelle im HTML in der Zeile
     der vorigen, ihr Text gehört nicht dazu."""
@@ -538,6 +551,8 @@ def watch(net: Net, entry_cfg: dict, state: dict, today: date | None = None) -> 
     elif is_feed(html):
         found = jobs_from_feed(html, name, bool(entry_cfg.get("trusted")), entry_cfg.get("country", ""),
                                entry_cfg.get("area", ""))
+    elif entry_cfg.get("titles_from_address"):
+        found = jobs_from_addresses(html, url, name, entry_cfg["link_contains"], entry_cfg.get("country", ""), entry_cfg.get("area", ""))
     elif entry_cfg.get("link_contains"):
         found = jobs_from_links(html, url, name, entry_cfg["link_contains"], bool(entry_cfg.get("trusted")),
                                 entry_cfg.get("country", ""), entry_cfg.get("area", ""), entry_cfg.get("link_selector", ""))

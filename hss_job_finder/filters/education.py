@@ -50,7 +50,7 @@ EDUCATION_NOT = re.compile(r"werkstudent|praktik|azubi|\bsenior\b|\bsr\b\.?|\bhe
                            r"klinisch\w*|clinical|study\s+nurse|kinderwunsch|hausmeister|"
                            # Lehrpläne für ein fremdes Fach verlangen dieses Fach
                            r"cyber\w*|data\s+science|\blaw\b|legal|nursing|accounting|finance|mathemat\w*|physics|chemistry|"
-                           r"student\s+(?:employee|assistant|worker|job)|studentische\w*\s+(?:hilfskr\w*|mitarbeit\w*|aushilf\w*|beschäftigt\w*)", I)
+                           r"student\s+(?:employee|assistant|worker|job)|studentische\w*\s+(?:hilfskr\w*|mitarbeit\w*|aushilf\w*|beschäftig\w*)", I)
 
 
 # Programmplanung an Volkshochschulen, bei Bildungsträgern und in Kulturhäusern, nicht in der Produktion. Ohne

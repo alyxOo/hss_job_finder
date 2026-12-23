@@ -158,7 +158,7 @@ def career_level(title: str) -> str:
 
 # Studentenjobs setzen eine Einschreibung voraus
 STUDENT_JOB = re.compile(r"werkstudent\w*|werkstudium|working\s+student|student\s+(?:assistant|worker|employee|job)\b|"
-                         r"studentische\w*(?:[:*_/]\w*)?\s+(?:hilfskr\w*|mitarbeit\w*|aushilf\w*|beschäftigt\w*)|\bhilfskraft\b|\bhiwi\b|"
+                         r"studentische\w*(?:[:*_/]\w*)?\s+(?:hilfskr\w*|mitarbeit\w*|aushilf\w*|beschäftig\w*)|\bhilfskraft\b|\bhiwi\b|"
                          r"\b(?:neben)?jobs?\s+für\s+(?:studierende|student)\w*|jobstudent|studentenjob|studentermedhjælper|bijbaan\s+student|student\s+bijbaan", re.I)
 ENROLLMENT = "Einschreibung nötig"
 

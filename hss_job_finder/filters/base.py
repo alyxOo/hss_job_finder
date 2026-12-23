@@ -8,10 +8,10 @@ I = re.IGNORECASE
 # Ehrenamt und Freiwilligendienste sind keine Stellen (Entscheidung vom 16.12.2026). Bezahlte Stellen, die Ehrenamtliche
 # oder Freiwilligendienste koordinieren, betreuen oder leiten, bleiben.
 VOLUNTEER = re.compile(r"\behrenamtlich\w*|\bim\s+ehrenamt\b|\(ehrenamt\w*\)|\bvolunteer(s|ing)?\b|\bunpaid\b|b[ée]n[ée]vole|"
-                       r"εθελοντ\w*|voluntari[oa]\b|"
+                       r"εθελοντ\w*|voluntari[oa]\b|\b\w*vrijwillig\w*|"
                        r"\b(bfd|fsj|föj)\b|bundesfreiwilligendienst|freiwillige[sn]?\s+(soziales|kulturelles|ökologisches)\s+jahr", I)
 VOLUNTEER_STAFF = re.compile(r"koordin\w*|referent\w*|leitung|leiter\w*|manag\w*|betreu\w*|beauftragte?\w*|"
-                             r"coordinator|officer", I)
+                             r"co[oö]rdinat\w*|officer", I)
 
 
 def volunteer_position(title: str) -> bool:

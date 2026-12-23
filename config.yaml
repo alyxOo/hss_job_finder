@@ -720,19 +720,23 @@ sources:
         more_pages: 10
       # MeesterBaan: größte Stellenbörse für Schulen in den Niederlanden. Die Seiten je Provinz zeigen alle Stellen im
       # HTML (die Gesamtliste lädt weitere erst per JavaScript), robots.txt erlaubt /vacatures/ (geprüft 20.12.2026).
+      # Seit 23.12.2026 sind die Einträge nicht mehr verlinkt, deshalb titles_from_address: Titel aus der Adresse im Quelltext.
       # Provinzen um Leiden. Schulen verlangen meist eine niederländische Lehrbefähigung (bevoegdheid) oder die
       # Ausbildung dazu.
       - name: MeesterBaan, Duits Zuid-Holland
         url: https://www.meesterbaan.nl/vacatures/duits/zuid-holland
         link_contains: /vacature/
+        titles_from_address: true
         country: Niederlande
       - name: MeesterBaan, Duits Noord-Holland
         url: https://www.meesterbaan.nl/vacatures/duits/noord-holland
         link_contains: /vacature/
+        titles_from_address: true
         country: Niederlande
       - name: MeesterBaan, Duits Utrecht
         url: https://www.meesterbaan.nl/vacatures/duits/utrecht
         link_contains: /vacature/
+        titles_from_address: true
         country: Niederlande
       - name: Politie Nederland
         employer: Politie Nederland

@@ -263,3 +263,14 @@ def test_university_with_its_initials_names_the_town(title, place):
     s = Job(source="Forum Deutsch als Fremdsprache", title=title, url="u")
     places.complete(s)
     assert s.place == place
+
+
+def test_check_pages_shows_what_a_source_offers():
+    from hss_job_finder import check_pages
+    html = """<title>Karriere</title><link rel="alternate" type="application/rss+xml" href="/jobs.rss">
+      <iframe src="https://jobs.example.org/embed"></iframe><a href="/impressum">Impressum</a>
+      <a href="/karriere/lektorin#x">Lektor:in (m/w/d)</a><a href="/karriere/lektorin">Lektor:in (m/w/d)</a>
+      <script type="application/ld+json">{"@type": "JobPosting"}</script>"""
+    lines = check_pages.describe(html, "https://example.org/karriere")
+    assert lines == ["Titel: Karriere", "3 Links, 1 davon zu Stellen", "eingebettet: https://jobs.example.org/embed", "Feed: https://example.org/jobs.rss",
+                     "1 Anzeigen als JobPosting-Daten im Quelltext", "- Lektor:in (m/w/d) | https://example.org/karriere/lektorin"]
