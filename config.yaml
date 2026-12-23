@@ -1,0 +1,1135 @@
+# Konfiguration für den Lauf auf GitHub (Actions)
+# Achtung: Ist das Repository öffentlich, ist auch diese Datei öffentlich (Suchbegriffe, Orte).
+
+# Commits des Browser-Skripts in den Branch data laufen unter diesem GitHub-Konto mit seiner noreply-Adresse,
+# nicht unter der E-Mail-Adresse aus der lokalen Git-Einstellung. Der Lauf auf GitHub nimmt dasselbe Konto.
+commit_identity:
+  name: alyxOo
+  email: 363132158+alyxOo@users.noreply.github.com
+
+# Hier landen Berichte und der Merkzettel, welche Stellen schon gemeldet wurden.
+data_dir: data   # relativ zum Repository, data/state.json speichert der Workflow im Branch data
+# Wartezeit zwischen zwei Abrufen derselben Seite
+pause_seconds: 1.0
+# Wie viele Seiten gleichzeitig abgefragt werden. Dieselbe Seite immer nur nacheinander mit Pause.
+# 1 = alles nacheinander wie früher
+parallel: 8
+# Fällt eine Quelle aus (z. B. Sperre), zeigt der Bericht ihre Stellen vom letzten erfolgreichen Lauf,
+# höchstens so viele Tage alt, mit dem Hinweis "aus Lauf vom ..."
+fallback_days: 7
+# Stellen mit abgelaufener Bewerbungsfrist, gelöschte Anzeigen und ehrenamtliche Stellen werden immer gestrichen.
+# Dazu Stellen, deren Veröffentlichung länger als so viele Tage zurückliegt (0 = aus). Ausnahme Arbeitsagentur:
+# Dort laufen viele Anzeigen lange und werden immer wieder veröffentlicht, sie fallen erst nach einem Jahr heraus.
+# Über ein Jahr alt fällt bei allen Quellen heraus, auch wenn nur Titel oder Adresse das Datum nennen
+# ("ausschreibung-april-2023.pdf"). Was einen Termin in der Zukunft nennt (Beginn, Frist), bleibt.
+max_age_days: 60
+# Welche Bereiche gesucht werden:
+#   daf                DaF und DaZ: Unterricht, Kurse, Prüfungen, Lektorate
+#   linguistics        Linguistik, auch KI- und Datenarbeit für Linguisten
+#   computational_linguistics   Entwicklung und NLP, verlangt meist Programmieren
+#   german_studies     Germanistik
+#   humanities         Verlag, Lektorat, Redaktion, Kultur, Museum, Archiv, Bibliothek und Stellen, die ausdrücklich
+#                      ein geisteswissenschaftliches Studium verlangen (ohne Übersetzen und Dolmetschen)
+#   techwriting        Technische Redaktion, nur ohne verlangtes Technikfach
+#   annotation         KI-Annotation und Bewertung auf Deutsch
+#   forensic           Forensische Linguistik und Phonetik (Polizei, BKA/LKA, NFI, Asyl/LADO) und die Analysestellen,
+#                      die Absolventen antreten (OSINT, Bedrohungsanalyse, Trust & Safety, Kriminalanalyse)
+#   marketing          Marketing und Kommunikation, nur ohne verlangtes Wirtschaftsstudium
+#   editorial          Redaktion und Lektorat
+#   language_services  Terminologie, Lokalisierung, Leichte Sprache, UX-Writing, Lexikografie, Conversation Design
+#   education          Erwachsenenbildung, E-Learning, International Office, Studiengänge
+#   summer_schools     Summer Schools der Linguistik
+#   degree             Stellen, die nur irgendeinen Hochschulabschluss verlangen, und Quereinstieg. Bringt viel
+#                      Fachfremdes (Steuern, Vertrieb, Verwaltung), deshalb standardmäßig aus.
+# Fachgebiet Kulturgeographie (18.12.2026, eigener Knopf auf der Seite), gesucht nur in Berlin und Umgebung:
+#   geo_urban          Stadt- und Regionalentwicklung, Quartiersmanagement, Planung, Wohnungsmarkt, Wirtschaftsförderung
+#   geo_mobility       Mobilität und Verkehrsplanung (ohne Ingenieurstellen)
+#   geo_data           Geodaten, GIS-Analyse, Kartographie, Standortanalyse (ohne Softwareentwicklung)
+#   geo_climate        Klimaschutz, Klimaanpassung, Nachhaltigkeit, Umweltbildung
+#   geo_migration      Migration, Integration, Stadtteilkoordination
+#   geo_development    Entwicklungszusammenarbeit
+#   geo_tourism        Tourismus- und Standortmarketing (ohne Reisebüro und Hotel)
+#   geography          Stellen, die Geographie nennen, Raumforschung, Demografie, Forschung an Geographie-Instituten
+#   geo_degree         verwandte Stellen in Berlin, deren verlangtes Studium Kulturgeographie erfüllt (Sozial-, Geistes-,
+#                      Kulturwissenschaften, beliebige Fachrichtung), auch ohne Geo-Wort im Titel
+# Marketing, Redaktion und Bildung haben sehr viele Stellen: Sie werden nur im Umkreis und bundesweit mit Homeoffice
+# gesucht (local_areas bei Arbeitsagentur und Indeed).
+# Studienplätze für ein Bachelorstudium (auch dual) werden nie aufgenommen, Master und Promotion schon.
+# Auf der Kommandozeile überschreibbar, z. B.:  hss_job_finder --areas linguistics
+areas: [daf, linguistics, forensic, humanities, techwriting, annotation, marketing, editorial, language_services, education,
+        summer_schools,
+        geo_urban, geo_mobility, geo_data, geo_climate, geo_migration, geo_development, geo_tourism, geography, geo_degree]
+
+# Nur Stellen dieser Niveaus in den Bericht übernehmen. Leer = alle.
+# Möglich: Praktikum/Studierende, Bachelor, Master, Promotionsstelle, Postdoc/Promotion verlangt, ohne Angabe
+# Im Bericht lässt sich zusätzlich nach Bereich und Niveau filtern.
+levels: []
+
+# Promotionsstellen und Stellen, die eine Promotion verlangen (auch Professuren, Postdoc), nicht aufnehmen
+exclude_doctoral: true
+# Stellen streichen, die eine andere Sprache als diese zwingend verlangen. Leer = nichts streichen.
+# Als Pflicht zählt auch die Sprache des Anzeigentexts. DaF-Stellen fallen nie heraus: unterrichtet wird auf Deutsch.
+# Erlaubt sind nur diese acht Sprachen (Entscheidung vom 16.12.2026), die eigene Auswahl trifft man auf der Seite unter
+# "Meine Sprachen".
+# Muttersprache: Stellen, die eine andere Muttersprache verlangen ("native Spanish", "langue maternelle"), fallen weg
+native_languages: [Deutsch]
+allowed_required_languages: [Deutsch, Englisch, Französisch, Italienisch, Spanisch, Portugiesisch, Polnisch, Niederländisch]
+# Schuldienst im Ausland nicht aufnehmen (Schulen, Auslandsschulen, entsandte Lehrkräfte)
+exclude_school_service_abroad: true
+# Praktika streichen (aus: sie bleiben, eine verlangte Einschreibung gilt als Hürde)
+exclude_internships: false
+# Stellen streichen, die ein Lehramt verlangen: laut Anzeige, Lehrkräfte an allgemeinbildenden Schulen (Schulart oder
+# Schulfächer im Titel, Schule oder Schulamt als Arbeitgeber) und an Schulen in den Niederlanden und Belgien
+# (bevoegdheid). DaF-Stellen bleiben immer, berufliche Schulen, Assistenz, Nachhilfe, Praktika und Quereinstieg nur
+# ohne Lehramt in der Anzeige (Vorgaben vom 20. und 21.12.2026, Regeln in highlights.needs_teaching_license).
+exclude_teaching_license: true
+# Stellen außerhalb von EU, EWR und Schweiz streichen, für die man eine Arbeitserlaubnis bräuchte (Vorgabe vom 23.12.2026).
+# Es bleiben dort: DaF, Linguistik, KI-Annotation auf Deutsch, Stellen mit Deutsch und solche, die Linguistik als
+# Studium nennen (Regeln in rules.out_of_reach).
+exclude_outside_eu: true
+# Studentenjobs streichen (aus: sie bleiben, mit der Hürde "Einschreibung nötig")
+exclude_student_jobs: false
+
+# Teilbereiche der Linguistik: leer = alle. Sonst bleiben reine Linguistik- und Germanistikstellen
+# nur, wenn einer der Teilbereiche in der Anzeige vorkommt. Im Bericht gibt es dazu auch einen Filter.
+# Möglich: phonetics, phonology, syntax, semantics, pragmatics, typology
+subfields: []
+
+# Hervorgehobene Stellen stehen oben in der Tabelle. Hervorgehoben wird nur, was mit diesen Sprachen
+# und ohne diese Anforderungen erreichbar ist. Die übrigen Kriterien stehen in hss_job_finder/highlights.py.
+highlights:
+  languages: [Englisch, Französisch, Spanisch]       # Pflichtsprachen, die du erfüllst
+  exclude_requirements: [Promotion, Master/Staatsexamen, Lehramt/Lehrbefähigung]
+  max: 12
+
+# Stellen, die das Skript auf dem eigenen Rechner liest (der Lauf holt sie aus dem Branch data), und die von Hand
+# recherchierten Stellen aus manual_jobs.yaml.
+manual_files: [data/browser.yaml, manual_jobs.yaml]
+
+filter:
+  # Eigene Ausschlüsse als reguläre Ausdrücke, z. B. "Prüfer\w*$" oder "Kita"
+  # Angepinnte Hinweise im DaF-Forum, keine Stellen
+  exclude: ["^DAAD: Freie Lektorate, Dozenturen", "^Nutzungs(hinweise|bedingungen) ", "^Website zum Leben und Lehren"]
+
+sources:
+  arbeitsagentur:
+    enabled: true
+    search_terms:
+      - Deutsch als Fremdsprache
+      - Deutsch als Zweitsprache
+      - DaF
+      - DaZ
+      - Integrationskurs
+      - Berufssprachkurs
+      - Erstorientierungskurs
+      - Deutschlehrer
+      - Deutschlehrkraft
+      - Dozent Deutsch
+      - Lehrkraft Deutsch
+      - Lektor Deutsch
+      - Sprachlehrer Deutsch
+      - Online Deutschlehrer
+      - Deutsch online unterrichten
+      - Online Dozent Deutsch
+      - Sprachförderkraft      # Kitas und Schulen, in Baden-Württemberg "SprachFit" (23.12.2026)
+    # Alle Begriffe geprüft am 16.12.2026 mit den Treffern der letzten 30 Tage. Neu dazu, weil sie passende Stellen
+    # bringen, die kein anderer Begriff findet: Deutschlehrkraft, Dozent Deutsch (die Arbeitsagentur findet mit
+    # "Deutschdozent" nichts), Publikationsmanagement, Verlagswesen, Redaktionsassistenz, Sprachtechnologie, Übersetzer
+    # (durch den Filter kommt nur Projektmanagement in Übersetzungsbüros) und Barrierefreie Kommunikation.
+    # Gestrichen am 16.12.2026, weil sie nichts oder nur Fremdes brachten: Sprachförderung Deutsch (DHL-Postboten),
+    # Linguist (Logopädie), Kursleiter Deutsch, Deutschdozent, Deutschtrainer, Alphabetisierungskurs, Data Labeler.
+    # Bei Indeed: AI Trainer German, Deutschtrainer, Deutschlehrer Erwachsene, Terminologe, German AI Rater.
+    # Erstorientierungskurs bringt gerade nichts, bleibt aber: das BAMF baut die Kurse bis 2029 aus.
+    # Begriffe für die anderen Bereiche (werden nur gesucht, wenn der Bereich oben gewählt ist)
+    # Geprüft 16.12.2026 mit Titeln von Glassdoor, StepStone, interamt und service.bund.de: Copywriter (3 Stellen),
+    # Kommunikationsmanager (8), Hochschulkommunikation (12), Instructional Designer (3) und Studiengangskoordination (3)
+    # bringen passende Stellen. Fast nur Fremdes bringen "Bildung und Vermittlung" (511), Conversational AI (Entwicklung),
+    # Fachberatung Sprache (Kita), Post-Editing, Sprachmittler, Information Developer.
+    search_terms_linguistics: [Linguistik, Sprachwissenschaft, Germanistik, Korpuslinguistik,
+                              Phonetik, Terminologie, Lexikographie]
+    # Forensik (Recherche 18.12.2026): so heißen die Stellen bei LKA und BKA ("Sachverständige für Sprach- und Audioanalyse")
+    search_terms_forensic: [forensische Linguistik, Autorenerkennung, Sprechererkennung, Audioanalyse, Kriminalanalyst,
+                            OSINT Analyst]
+    search_terms_computational_linguistics: [Computerlinguistik, Computerlinguist, NLP]
+    search_terms_humanities: [Geisteswissenschaftler, Lektorat, Redaktion Verlag, Korrektorat,
+                                         Wissenschaftskommunikation, Kulturmanagement, Volontariat, Kulturvermittlung,
+                                         Redenschreiber, Digital Humanities, Hochschulkommunikation, Publikationsmanagement,
+                                         Verlagswesen, Redaktionsassistenz]
+    # Marketing und Redaktion: sehr viele Stellen, deshalb nur im Umkreis Stuttgart und bundesweit mit Homeoffice
+    local_areas: [marketing, editorial, education]
+    search_terms_marketing: [Content Marketing, Social Media Manager, Marketing Junior, Referent Kommunikation,
+                             Öffentlichkeitsarbeit, Texter, Trainee Marketing, Public Relations, Pressereferent,
+                             Copywriter, Kommunikationsmanager]
+    search_terms_editorial: [Redakteur, Online-Redakteur, Content Redakteur, Volontariat Redaktion, Lektor Verlag, Korrektor,
+                             Reporter]
+    # Sprachdienste: bundesweit, es gibt wenige Stellen. "Lokalisierung" allein liefert Robotik und Sensorik (geprüft 15.12.2026)
+    search_terms_language_services: [Terminologie, Terminologiemanager, Lokalisierungsmanager, Localization Manager,
+                                     Leichte Sprache, UX Writer, Lexikografie, Wörterbuch, Sprachtechnologie, Übersetzer,
+                                     Barrierefreie Kommunikation]
+    # Bildung und Hochschule: im Umkreis Stuttgart und bundesweit mit Homeoffice
+    search_terms_education: [Bildungsreferent, Erwachsenenbildung, E-Learning Autor, Learning Content, Studiengangmanager,
+                             Erasmus, International Office Hochschule, Studienberatung, Weiterbildung Referent,
+                             Seminarreferent, Studiengangsmanagement, Wissenschaftsmanagement, Studiengangsentwicklung,
+                             Instructional Designer, Studiengangskoordination, Sprachschule, Kursorganisation,
+                             Volkshochschule, Prüfungsorganisation]
+    # KI-Annotation: Die Arbeitsagentur hat dafür kaum Stellen (Stand 12/2026), gesucht wird vor allem über Indeed.
+    search_terms_annotation: []
+    # Technische Redaktion: nur Stellen ohne verlangtes Technikfach kommen auf die Seite
+    # Stellentitel, die Firmen im Raum Stuttgart verwenden (StepStone, 19.12.2026): Content Designer, Technical Content
+    # Editor, Technical Publication Engineer, Junior Technischer Redakteur
+    search_terms_techwriting: [Technischer Redakteur, Technische Redaktion, Technical Writer,
+                               Technische Dokumentation Redakteur, Technischer Autor, Redakteur Dokumentation,
+                               Content Designer, Technical Content Editor, Technical Publication]
+    locations:
+      - where: Stuttgart
+        radius: 50
+      - {}            # leerer Eintrag heißt ganz Deutschland
+    # Kulturgeographie: eigene Suche nur hier (Berlin mit 50 km Umkreis, darin Potsdam und das Umland).
+    # Begriffe geprüft am 18.12.2026 mit den Treffern in Berlin. Gar nicht erst aufgenommen, weil sie fast nur Fremdes
+    # bringen: Partizipation (Kitas), Mobilität (1.300 Treffer, meist Fahrdienst), Integration (IT und Sozialarbeit),
+    # Migration (Datenmigration), Wohnungswirtschaft (Hausverwaltung), Tourismus (Reisebüros), Gemeinwesenarbeit
+    # (Sozialarbeit), Internationale Zusammenarbeit (Steuerberatung und IT, nach dem ersten Lauf gestrichen).
+    geo_locations:
+      - where: Berlin
+        radius: 50
+    search_terms_geo_urban: [Stadtplanung, Stadtentwicklung, Stadterneuerung, Städtebauförderung, Quartiersmanagement,
+                             Quartiersentwicklung, Regionalmanagement, Regionalentwicklung, Regionalplanung, Raumplanung,
+                             Bauleitplanung, Bürgerbeteiligung, Wirtschaftsförderung, Stadtforschung, Wohnungsmarkt]
+    search_terms_geo_mobility: [Verkehrsplanung, Mobilitätsmanagement, Mobilitätsplanung, Radverkehr, Verkehrswende]
+    search_terms_geo_data: [Geoinformation, Geodaten, GIS Analyst, Kartographie, Standortanalyse, Geomarketing]
+    search_terms_geo_climate: [Klimaschutzmanager, Klimaanpassung, Klimaschutzkoordination, Nachhaltigkeitsmanagement,
+                               Wärmeplanung, Umweltbildung]
+    search_terms_geo_migration: [Integrationsbeauftragte, Integrationsmanagement, Stadtteilkoordination, Migration Vielfalt]
+    search_terms_geo_development: [Entwicklungszusammenarbeit, Entwicklungspolitik]
+    search_terms_geo_tourism: [Tourismusmanagement, Destinationsmanagement, Stadtmarketing, Citymanagement]
+    search_terms_geography: [Geographie, Geograph, Humangeographie, Raumforschung, Demografie]
+    search_terms_geo_degree: [Kulturgeographie, Sozialwissenschaften, Geistes- und Sozialwissenschaften, Kulturwissenschaften,
+                              Politikwissenschaft, Gesellschaftswissenschaften]
+    days: 30          # nur Anzeigen der letzten 30 Tage
+    offer_types: [1, 34]   # 1 Arbeit, 34 Praktikum/Trainee/Werkstudent
+    max_pages: 3
+
+  goethe:
+    enabled: true
+    browser_only: true      # goethe.de sperrt GitHub bei jedem Lauf: nur das Skript auf dem eigenen Rechner liest es
+    central: true          # goethe.de/de/kar/ovr.cfm
+    country_pages: true     # Karriereseiten der Institute im Ausland
+    # auto = alle Länder aus dem Menü "Land auswählen" auf goethe.de/de/kar/ovr.cfm
+    # plus Frankreich, das dort fehlt. Oder eine Liste der Kürzel aus den Adressen,
+    # z. B. [mx, kz, fr, pl]. Achtung: Serbien ist cs, Sudan su, Tansania ts.
+    countries: auto
+    subpages: true       # DaF-Unterseiten folgen, z. B. "Neue Wege gehen" in Mexiko
+    thorough: false       # true = zusätzlich alle Länderkürzel durchprobieren (langsam)
+
+  daad:
+    enabled: true             # freie Lektorate und Dozenturen
+    browser_only: true        # daad.de sperrt GitHub seit dem 18.12.2026 bei jedem Lauf (HTTP 403): nur das Skript liest sie
+
+  # AATG Job Board (USA): Deutschlehrstellen an Schulen und Hochschulen, viel Fremdes dabei
+  # Lehrer weltweit: Stellen der Deutschen Auslandsschulen, DaF und Quereinstieg mit Deutsch
+  lehrerweltweit:
+    enabled: true
+
+  # Tes: Lehrerstellen in Großbritannien und an internationalen Schulen, englische Anzeigen
+  tes:
+    enabled: true
+    search_terms: [German teacher, teacher of German, German]
+    max_pages: 2
+
+  aatg:
+    enabled: true
+    search_terms: [german]
+    pages: 2
+
+  # EURES: Stellenportal der EU mit den Stellen der staatlichen Arbeitsvermittlungen (in den Niederlanden UWV).
+  # Öffentliche Schnittstelle der Suchseite, ohne Schlüssel, 10 Sekunden Pause laut robots.txt (geprüft 20.12.2026).
+  # Gesucht wird je ein Wort im Titel (mehrere Wörter verknüpft EURES mit "oder"). Deutschland fehlt, das deckt die
+  # Arbeitsagentur ab. Ort und Gehalt kommen aus der Einzelansicht, höchstens max_details neue pro Lauf.
+  eures:
+    enabled: true
+    period: LAST_MONTH
+    max_pages: 2
+    max_details: 40
+    searches:
+      - countries: [nl]
+        title: [Duits, Deutsch, German]
+      - countries: [be]
+        title: [Duits, allemand, Deutsch, German]
+      - countries: [lu]
+        title: [allemand, Deutsch, German]
+      - countries: [at]
+        title: [DaF, Deutschtrainer, Deutschtrainerin, Deutschlehrer, Deutschlehrerin]
+
+  # KULTweet: Stellenmarkt für Geistes-, Kultur- und Sozialwissenschaftler:innen.
+  # Gelesen werden die Arbeitsfelder, die zu den gewählten Bereichen passen
+  # (DaF: Sprachen und Bildung, Geisteswissenschaften zusätzlich Verlag, Archiv, Kultur, Medien).
+  # Eigene Auswahl: fields: [languages, education, publishing, archive, culture, media]
+  kultweet:
+    enabled: true
+    browser_only: true      # sperrt GitHub bei jedem Lauf (bis 18.12.2026): nur das Skript liest KULTweet
+    max_pages: 6
+
+  # Seitenbeobachter: beliebige Seiten mit Stellenlisten.
+  # trusted: true, wenn auf der Seite nur DaF-Angebote stehen.
+  # area: daf / linguistics / computational_linguistics, dann wird die Seite nur für diesen Bereich gelesen.
+  # mode: change meldet nur, dass sich die Seite geändert hat.
+  pages:
+    enabled: true
+    list:
+      - name: Uni Göttingen, Interkulturelle Germanistik
+        url: https://www.uni-goettingen.de/de/441836.html
+      - name: Uni Göttingen, Lektorat DaF
+        url: https://uni-goettingen.de/de/546554.html
+        area: daf
+      - name: TU Dresden, DaZ/DaF
+        url: https://tu-dresden.de/gsw/slk/germanistik/daz-daf/studium/stellenangebote
+        area: daf
+      - name: Uni Gießen, DaZ in der Praxis
+        url: https://www.uni-giessen.de/de/fbz/fb05/germanistik/absprache/profdaz/daz_inder_praxis
+        area: daf
+      # Hochschulstellen weltweit (Recherche 16.12.2026): Times Higher Education als RSS, die robots.txt erlaubt es.
+      # Academic Positions lehnt Abrufe von GitHub ab (HTTP 403), deshalb nicht dabei.
+      - name: THE unijobs, Linguistik
+        url: https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=linguistics
+      - name: THE unijobs, Deutsch
+        url: https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=german+language
+      # vhs stuttgart: Ausschreibungen für Honorar-Dozent*innen als PDF, darunter Deutsch als Fremdsprache (12/2026)
+      - name: vhs stuttgart, Honorar-Dozent*innen
+        employer: vhs stuttgart
+        url: https://vhs-stuttgart.de/karriere/ausschreibungen-honorar-dozentinnen
+        link_contains: DozentInnen-Bereich
+        area: daf
+      # Uni Tübingen: die acht neuesten Stellen je Seite, darunter DaF (International Office), Linguistik und der
+      # Universitätsverlag. Zwei Seiten, damit bei vielen neuen Stellen an einem Tag nichts durchrutscht (12/2026)
+      - name: Uni Tübingen, Freie Stellen
+        employer: Universität Tübingen
+        url: https://uni-tuebingen.de/universitaet/karriere/freie-stellen/
+        link_contains: newsfullview-stellenangebote
+      - name: Uni Tübingen, Freie Stellen (Seite 2)
+        employer: Universität Tübingen
+        url: https://uni-tuebingen.de/universitaet/karriere/freie-stellen/seite/2/
+        link_contains: newsfullview-stellenangebote
+      - name: hochschul-job.de, Geisteswissenschaften
+        url: https://hochschul-job.de/fachgebiet/geisteswissenschaften/
+      - name: Forum Deutsch als Fremdsprache (IIK Düsseldorf), Stellenangebote
+        url: https://www.deutsch-als-fremdsprache.de/austausch/forum/list.php?6
+        link_contains: "read.php?6,"
+        area: daf
+        trusted: true
+      - name: romanistik.de, Stellen
+        url: https://www.romanistik.de/aktuelles/stellen.atom
+      - name: Connexion Emploi (deutsch-französisch)
+        url: https://www.connexion-emploi.com/de/offers/jobfeed.rss
+      - name: Börsenverein des Deutschen Buchhandels, Jobbörse
+        url: https://www.boersenverein.de/jobboerse/
+        link_contains: "/jobboerse/detailseite/"
+      - name: mobiklasse.de (DFJW, Lektorate in Frankreich)
+        employer: mobiklasse.de (DFJW)
+        url: https://www.mobiklasse.de/
+        mode: change
+        area: daf
+      # jobs.ch (Schweiz): Stellenseiten /detail/<id>/ sind laut robots.txt erlaubt, tiefere Pfade nicht
+      - name: jobs.ch, Deutsch als Zweitsprache
+        url: https://www.jobs.ch/de/stellenangebote/?term=Deutsch%20als%20Zweitsprache
+        link_contains: "/stellenangebote/detail/"
+        country: CH
+      - name: jobs.ch, Deutsch als Fremdsprache
+        url: https://www.jobs.ch/de/stellenangebote/?term=Deutsch%20als%20Fremdsprache
+        link_contains: "/stellenangebote/detail/"
+        country: CH
+      - name: jobs.ch, Linguistik
+        url: https://www.jobs.ch/de/stellenangebote/?term=Linguistik
+        link_contains: "/stellenangebote/detail/"
+        country: CH
+      - name: jobs.ch, Germanistik
+        url: https://www.jobs.ch/de/stellenangebote/?term=Germanistik
+        link_contains: "/stellenangebote/detail/"
+        country: CH
+      # baito (Impact-Jobs, auch das Jobportal der Volkshochschulen): Die Liste lädt erst per JavaScript,
+      # deshalb nur im Browser-Skript. robots.txt erlaubt die Suchseiten (gesperrt nur /api/ und Bewerbungen), geprüft 15.12.2026
+      - name: baito, Deutsch als Fremdsprache
+        url: https://www.getbaito.com/de/jobs?q=Deutsch%20als%20Fremdsprache
+        link_contains: "/de/job/"
+        browser_only: true
+      - name: baito, Deutsch als Zweitsprache
+        url: https://www.getbaito.com/de/jobs?q=Deutsch%20als%20Zweitsprache
+        link_contains: "/de/job/"
+        browser_only: true
+      - name: baito, Integrationskurs
+        url: https://www.getbaito.com/de/jobs?q=Integrationskurs
+        link_contains: "/de/job/"
+        browser_only: true
+      - name: baito, Erwachsenenbildung
+        url: https://www.getbaito.com/de/jobs?q=Erwachsenenbildung
+        link_contains: "/de/job/"
+        browser_only: true
+      - name: baito, Linguistik
+        url: https://www.getbaito.com/de/jobs?q=Linguistik
+        link_contains: "/de/job/"
+        browser_only: true
+      - name: Deutscher Museumsbund, Stellenangebote
+        url: https://www.museumsbund.de/stellenangebote/
+        area: humanities
+      - name: H-Net Job Guide (USA, Geistes- und Sozialwissenschaften)
+        url: http://www.h-net.org/jobs/
+      # Stuttgart: offizielle Jobbörse der Universität Stuttgart und das Institut für Auslandsbeziehungen
+      - name: Stellenwerk Stuttgart
+        url: https://www.stellenwerk.de/stuttgart
+        place: Stuttgart
+      # Stellen direkt bei DaF-Anbietern (geprüft am 14.12.2026: die Listen stehen im HTML der Seite)
+      - name: did deutsch-institut, Karriere
+        employer: did deutsch-institut
+        url: https://www.did.de/karriere
+        trusted: true
+      - name: g.a.s.t. (TestDaF-Institut), Stellen
+        employer: g.a.s.t. (TestDaF-Institut)
+        url: https://gast-ev.jobs.personio.de/
+        link_contains: /job/
+        trusted: true
+      - name: Lingoda, Stellen
+        employer: Lingoda
+        url: https://join.com/companies/lingoda
+        link_contains: /companies/lingoda/
+        trusted: true
+      - name: ifa Stuttgart, Jobportal
+        employer: Institut für Auslandsbeziehungen (ifa)
+        url: https://ifa-portal.rexx-recruitment.com/stellenangebote.html
+        link_contains: "-de-j"
+      # Sprachenverlage und Prüfungsanbieter (Recherche 15.12.2026): Lehrwerksredaktion, Testentwicklung, Prüfungen im Ausland.
+      # Beide Listen stehen im HTML, robots.txt erlaubt sie.
+      - name: Klett Sprachen (Stuttgart), Stellen
+        employer: Ernst Klett Sprachen
+        url: https://recruitingapp-5212.de.umantis.com/Jobs/1?lang=ger
+        link_contains: /Description/
+        browser_only: true   # sperrt GitHub bei jedem Lauf (bis 18.12.2026)
+      - name: telc (Bad Homburg), Stellen
+        employer: telc
+        url: https://www.telc.net/wir-sind-telc/stellenangebote/
+        link_contains: /wir-sind-telc/stellenangebote/
+        trusted: true
+      # Hueber-Jobbörse für Lehrende (DaF/DaZ): Die Liste lädt erst per JavaScript, deshalb nur im Browser-Skript.
+      # Stellengesuche von Lehrkräften stehen dazwischen und fallen über skip_titles weg. robots.txt erlaubt alles.
+      - name: Hueber-Jobbörse für Lehrende (DaF/DaZ)
+        url: https://www.hueber.de/fuer-lehrende-institutionen/jobboerse-fuer-lehrer
+        link_contains: /jobs/
+        browser_only: true
+        trusted: true
+        skip_titles: '^suche\b|\bsucht\s+(?:eine?\s+)?(?:neue\s+)?(?:lehr|stelle|projekt|tätigkeit|festanstellung|anstellung)'
+      # IDS Mannheim (Leibniz-Institut für Deutsche Sprache): wenige Stellen, oft geprüfte Hilfskräfte mit BA
+      # Klett Gruppe (Stuttgart): eine Liste für alle Verlage und Schulen der Gruppe, etwa Ernst Klett Verlag, Raabe,
+      # Klett Sprachen und die Swiss International Schools. Die Links der Kacheln haben keinen Text, der Titel steht
+      # in der Überschrift. Keine robots.txt (geprüft 16.12.2026).
+      - name: Klett Gruppe, Stellenangebote
+        url: https://www.klett-gruppe.de/karriere/stellenangebote
+        link_contains: "stellenangebote?tx_karriere_stellenangebote"
+      # Jobware (bundesweit): robots.txt erlaubt Such- und Stellenseiten (geprüft 16.12.2026). Die Suche ist unscharf,
+      # Fremdes fällt über die Bereichsfilter weg, deshalb ohne area. Der Link einer Karte heißt 'Job "Titel" ansehen'.
+      - name: Jobware, Deutsch als Fremdsprache
+        url: https://www.jobware.de/jobsuche?jw_jobname=Deutsch%20als%20Fremdsprache
+        link_contains: /job/
+      - name: Jobware, Deutsch als Zweitsprache
+        url: https://www.jobware.de/jobsuche?jw_jobname=Deutsch%20als%20Zweitsprache
+        link_contains: /job/
+      - name: Jobware, Technische Redaktion
+        url: https://www.jobware.de/jobsuche?jw_jobname=Technische%20Redaktion
+        link_contains: /job/
+      # Germanistik bringt DaF- und Deutschkurse, die unter DaF nicht auftauchen (Sprachdozent A2, Berufssprachkurs B1,
+      # Honorarlehrkraft), dazu Volontariate. Die Bereichsfilter sortieren Büro- und Schulstellen aus (geprüft 16.12.2026).
+      - name: Jobware, Germanistik
+        url: https://www.jobware.de/jobsuche?jw_jobname=Germanistik
+        link_contains: /job/
+      # Börsenblatt medien.jobs, der Stellenmarkt der Buchbranche: Berufsfelder Lektorat und Redaktion. robots.txt erlaubt
+      # /jobs und /job/ und verlangt 10 s zwischen zwei Abrufen, das hält net.SLOW_HOSTS ein (geprüft 16.12.2026)
+      - name: Börsenblatt medien.jobs, Lektorat
+        url: https://medienjobs.boersenblatt.net/jobs/lektorat
+        link_contains: /job/
+      - name: Börsenblatt medien.jobs, Redaktion
+        url: https://medienjobs.boersenblatt.net/jobs/redaktion
+        link_contains: /job/
+      # Kosmos (Stuttgart, Kinderbuch, Ratgeber, Spiele) schreibt Stellen bei JOIN aus. robots.txt erlaubt die Seite,
+      # die Liste steht im HTML (geprüft 16.12.2026, gerade ohne offene Stellen)
+      - name: Kosmos Verlag (Stuttgart)
+        employer: Kosmos Verlag
+        url: https://join.com/companies/kosmos
+        link_contains: /companies/kosmos/
+      # Mediengruppe Deutscher Apotheker Verlag (Stuttgart, mit S. Hirzel und Franz Steiner): softgarden erlaubt die
+      # Seite, baut die Liste aber erst per JavaScript auf, deshalb nur im Browser-Skript (geprüft 16.12.2026)
+      - name: Mediengruppe Deutscher Apotheker Verlag (Stuttgart)
+        employer: Mediengruppe Deutscher Apotheker Verlag
+        url: https://dav-medien.softgarden.io/de/vacancies
+        link_contains: /job/
+        browser_only: true
+      # Glassdoor und service.bund.de bitten in der robots.txt, Such- und Stellenseiten nicht automatisch abzurufen.
+      # Niederlande (Recherche 18.12.2026, für forensische Linguistik nach dem Master in Amsterdam):
+      # Werken voor Nederland zeigt alle Stellen der Rijksoverheid, darunter NFI (Nederlands Forensisch Instituut),
+      # IND, Justiz und Defensie. Die Liste lädt per JavaScript, die Sitemap aber steht als XML bereit (robots.txt erlaubt
+      # sie, Request-rate 10/1). Die Polizei hat eine eigene Seite, die Liste steht im HTML (robots.txt erlaubt /vacatures).
+      - name: Werken voor Nederland (Rijksoverheid)
+        url: https://www.werkenvoornederland.nl/sitemap-vacatures.xml
+        sitemap: true
+        link_contains: /vacatures/
+        country: Niederlande
+      # EU-Institutionen und -Agenturen (Europol, Eurojust, Übersetzungszentrum …): Liste im HTML, robots.txt erlaubt
+      # sie, etwa 7 Seiten (geprüft 18.12.2026). Darunter Übersetzer, Rechts- und Sprachsachverständige.
+      # Bundeskriminalamt: eigenes Bewerbungsportal, Liste im HTML, robots.txt erlaubt alles, 2 Seiten zu je 10 Stellen
+      # (geprüft 18.12.2026). Ersatz für service.bund.de, dessen robots.txt die Stellenseiten sperrt. Das BKA hat
+      # einen Fachbereich Sprache und Audio (Sprechererkennung, Autorenerkennung).
+      - name: Bundeskriminalamt
+        employer: Bundeskriminalamt
+        url: https://bewerbung.bka.de/job-offer/index
+        link_contains: /job-offer/view/
+        more_pages: 5
+        page_start: 2
+        country: Deutschland
+      # Berlin, Hochschulen (geprüft 18.12.2026, ohne Prüfseite, robots.txt erlaubt beides): Das Jobportal der Berlin
+      # University Alliance (HU, FU, TU, Charité und Partner) hat einen Atom-Feed. Das Stellenticket der HU ist die
+      # Börse des Career Centers für Studierende, Absolventen und Alumni (Firmen, Verbände, Behörden). Die Liste steht
+      # als Tabelle im HTML, jede Zeile verlinkt Nummer, Firma, Titel und Datum, link_selector nimmt die Titelspalte.
+      - name: Berlin University Alliance, Jobportal
+        url: https://jobs.berlin-university-alliance.de/stellenangebote.atom
+        country: Deutschland
+        place: Berlin
+      - name: HU Berlin, Stellenticket
+        url: https://hu-berlin.stellenticket.de/de/offers/
+        link_contains: /offers/
+        link_selector: td.column_heading a
+        country: Deutschland
+      # StepStone (Recherche 18.12.2026, geprüft 19.12.2026): Die Industrie im Raum Stuttgart schreibt dort aus (Dürr
+      # Dental, BITZER, Thales, TransnetBW). Die Liste steht im HTML, robots.txt erlaubt /jobs/<begriff>/in-<ort>,
+      # aber keine Folgeseiten (?page=). Deshalb viele genaue Begriffe statt weniger breiter, je 25 Treffer.
+      - name: StepStone Stuttgart, technischer-redakteur
+        url: https://www.stepstone.de/jobs/technischer-redakteur/in-stuttgart
+        link_contains: /stellenangebote--
+        country: Deutschland
+      - name: StepStone Stuttgart, technical-writer
+        url: https://www.stepstone.de/jobs/technical-writer/in-stuttgart
+        link_contains: /stellenangebote--
+        country: Deutschland
+      - name: StepStone Stuttgart, content-designer
+        url: https://www.stepstone.de/jobs/content-designer/in-stuttgart
+        link_contains: /stellenangebote--
+        country: Deutschland
+      - name: StepStone Stuttgart, ux-writer
+        url: https://www.stepstone.de/jobs/ux-writer/in-stuttgart
+        link_contains: /stellenangebote--
+        country: Deutschland
+      - name: StepStone Stuttgart, terminologe
+        url: https://www.stepstone.de/jobs/terminologe/in-stuttgart
+        link_contains: /stellenangebote--
+        country: Deutschland
+      - name: StepStone Stuttgart, lektor
+        url: https://www.stepstone.de/jobs/lektor/in-stuttgart
+        link_contains: /stellenangebote--
+        country: Deutschland
+      - name: StepStone Stuttgart, deutschlehrer
+        url: https://www.stepstone.de/jobs/deutschlehrer/in-stuttgart
+        link_contains: /stellenangebote--
+        country: Deutschland
+      - name: StepStone Stuttgart, linguist
+        url: https://www.stepstone.de/jobs/linguist/in-stuttgart
+        link_contains: /stellenangebote--
+        country: Deutschland
+      - name: StepStone Stuttgart, computerlinguist
+        url: https://www.stepstone.de/jobs/computerlinguist/in-stuttgart
+        link_contains: /stellenangebote--
+        country: Deutschland
+      - name: StepStone Stuttgart, bildungsreferent
+        url: https://www.stepstone.de/jobs/bildungsreferent/in-stuttgart
+        link_contains: /stellenangebote--
+        country: Deutschland
+      # Einstiegstitel aus echten Anzeigen, die zum Fach passen (Durchsicht 23.12.2026)
+      - name: StepStone Stuttgart, deutsch-als-fremdsprache
+        url: https://www.stepstone.de/jobs/deutsch-als-fremdsprache/in-stuttgart
+        link_contains: /stellenangebote--
+        country: Deutschland
+      - name: StepStone Stuttgart, integrationskurs
+        url: https://www.stepstone.de/jobs/integrationskurs/in-stuttgart
+        link_contains: /stellenangebote--
+        country: Deutschland
+      - name: StepStone Stuttgart, volontariat
+        url: https://www.stepstone.de/jobs/volontariat/in-stuttgart
+        link_contains: /stellenangebote--
+        country: Deutschland
+      - name: StepStone Stuttgart, redaktionsassistenz
+        url: https://www.stepstone.de/jobs/redaktionsassistenz/in-stuttgart
+        link_contains: /stellenangebote--
+        country: Deutschland
+      - name: StepStone Stuttgart, redakteur
+        url: https://www.stepstone.de/jobs/redakteur/in-stuttgart
+        link_contains: /stellenangebote--
+        country: Deutschland
+      - name: StepStone Stuttgart, leichte-sprache
+        url: https://www.stepstone.de/jobs/leichte-sprache/in-stuttgart
+        link_contains: /stellenangebote--
+        country: Deutschland
+      - name: StepStone Stuttgart, uebersetzung
+        url: https://www.stepstone.de/jobs/uebersetzung/in-stuttgart
+        link_contains: /stellenangebote--
+        country: Deutschland
+      - name: StepStone Stuttgart, studienberatung
+        url: https://www.stepstone.de/jobs/studienberatung/in-stuttgart
+        link_contains: /stellenangebote--
+        country: Deutschland
+      # Recherche 23.12.2026. Bewerbungsportal der Stadt Stuttgart: alle Stellen der Stadt im HTML, 30 je Seite, 14 Seiten.
+      # robots.txt erlaubt die Liste mit 10 s Abstand (net.SLOW_HOSTS). Passend sind etwa Bürgerkommunikation, Kultur, Integration.
+      - name: Stadt Stuttgart, Stellen
+        url: https://stuttgart.bewerbung.dvvbw.de/index
+        skip_titles: "^einsatzstellen?\\b"  # Freiwilliges Soziales Jahr
+        link_contains: /de/job.html
+        more_pages: 15
+        page_start: 2
+        country: Deutschland
+        place: Stuttgart
+        employer: Landeshauptstadt Stuttgart
+      # Deutsches Literaturarchiv Marbach (25 km von Stuttgart): Editionen, Archiv, Museum, Volontariate. Liste im HTML,
+      # robots.txt erlaubt sie mit 5 s Abstand.
+      - name: Deutsches Literaturarchiv Marbach, Stellen
+        url: https://www.dla-marbach.de/ueber-uns/stellenangebote/
+        link_contains: /aktuelle-stellenangebote/
+        country: Deutschland
+        place: Marbach am Neckar
+        employer: Deutsches Literaturarchiv Marbach
+      # FaDaF (Fachverband Deutsch als Fremd- und Zweitsprache): DaF-Stellen an Hochschulen im In- und Ausland, Liste im HTML
+      # (geprüft 23.12.2026, robots.txt erlaubt sie)
+      - name: FaDaF, Stellenausschreibungen
+        url: https://www.fadaf.de/mitgliederservice/stellenausschreibungen/
+        link_contains: /stellenanzeige/
+        area: daf
+        trusted: true
+      # DeutschAkademie: Honorarstellen für DaF in Stuttgart, München, Frankfurt, Köln, Hamburg, Berlin, Leipzig und online
+      - name: DeutschAkademie, Deutschtrainer
+        url: https://deutschakademie-lehrerinnende.jobs.personio.de/
+        link_contains: /job/
+        area: daf
+        trusted: true
+        employer: DeutschAkademie
+      - name: Österreich Institut (Wien), Stellen
+        url: https://www.oesterreichinstitut.com/at/blog-aktuelles/karriere-jobs/
+        area: daf
+        trusted: true
+        skip_titles: "^offene stellen$"
+        country: Österreich
+        place: Wien
+        employer: Österreich Institut
+      # Volkshochschulen und ihre Landesverbände (Feed des Dachverbands DVV)
+      - name: Volkshochschulen (DVV), offene Stellen
+        url: https://www.volkshochschule.de/aktuelles/offene-stellen/index.php?sp%3Aout=rss
+      - name: IIK Deutschland, Stellen
+        url: https://jobs.iik-deutschland.de/de
+        link_contains: "?id="
+        country: Deutschland
+        employer: IIK Deutschland
+      # Kolping-Bildungswerk: Ausschreibungen in Baden-Württemberg als PDF, Titel mit Datum
+      - name: Kolping-Bildungswerk, Stellen
+        url: https://www.kolping-bildung.de/stellenangebote.php
+        link_contains: Dokumente/
+        country: Deutschland
+        employer: Kolping-Bildungswerk
+      # Kultur Management Network: die 20 neuesten Stellen aus Kultur, Museum und Kulturverwaltung als RSS, robots.txt erlaubt ihn
+      - name: Kultur Management Network, Stellenmarkt
+        url: https://www.kulturmanagement.net/Stellenmarkt,5.rss
+      # Berlin-Brandenburgische Akademie der Wissenschaften: Wörterbücher, Editionen, Koordination. Liste im HTML, keine robots.txt.
+      - name: Berlin-Brandenburgische Akademie der Wissenschaften, Stellen
+        url: https://www.bbaw.de/stellenangebote
+        link_contains: /stellenangebote/stellenausschreibung
+        country: Deutschland
+        place: Berlin
+        employer: Berlin-Brandenburgische Akademie der Wissenschaften
+      - name: StepStone Berlin, stadtplaner
+        url: https://www.stepstone.de/jobs/stadtplaner/in-berlin
+        link_contains: /stellenangebote--
+        country: Deutschland
+        field: geo
+      - name: StepStone Berlin, stadtentwicklung
+        url: https://www.stepstone.de/jobs/stadtentwicklung/in-berlin
+        link_contains: /stellenangebote--
+        country: Deutschland
+        field: geo
+      - name: StepStone Berlin, quartiersmanagement
+        url: https://www.stepstone.de/jobs/quartiersmanagement/in-berlin
+        link_contains: /stellenangebote--
+        country: Deutschland
+        field: geo
+      - name: StepStone Berlin, regionalmanagement
+        url: https://www.stepstone.de/jobs/regionalmanagement/in-berlin
+        link_contains: /stellenangebote--
+        country: Deutschland
+        field: geo
+      - name: StepStone Berlin, gis-analyst
+        url: https://www.stepstone.de/jobs/gis-analyst/in-berlin
+        link_contains: /stellenangebote--
+        country: Deutschland
+        field: geo
+      - name: EU Careers
+        url: https://eu-careers.europa.eu/jobs_en
+        link_contains: /jobs/
+        more_pages: 10
+      # MeesterBaan: größte Stellenbörse für Schulen in den Niederlanden. Die Seiten je Provinz zeigen alle Stellen im
+      # HTML (die Gesamtliste lädt weitere erst per JavaScript), robots.txt erlaubt /vacatures/ (geprüft 20.12.2026).
+      # Provinzen um Leiden. Schulen verlangen meist eine niederländische Lehrbefähigung (bevoegdheid) oder die
+      # Ausbildung dazu.
+      - name: MeesterBaan, Duits Zuid-Holland
+        url: https://www.meesterbaan.nl/vacatures/duits/zuid-holland
+        link_contains: /vacature/
+        country: Niederlande
+      - name: MeesterBaan, Duits Noord-Holland
+        url: https://www.meesterbaan.nl/vacatures/duits/noord-holland
+        link_contains: /vacature/
+        country: Niederlande
+      - name: MeesterBaan, Duits Utrecht
+        url: https://www.meesterbaan.nl/vacatures/duits/utrecht
+        link_contains: /vacature/
+        country: Niederlande
+      - name: Politie Nederland
+        employer: Politie Nederland
+        url: https://kombijde.politie.nl/vacatures
+        link_contains: /vacatures/
+        country: Niederlande
+      # Das Browser-Skript liest trotzdem diese Suchseiten, einmal pro Lauf mit Pause (Entscheidung vom 16.12.2026),
+      # die einzelnen Anzeigen aber nicht (read_ads: false). Bei einer Sicherheitsabfrage hört es auf.
+      # Die Anzeigenseiten von Glassdoor zeigen eine Sicherheitsabfrage (Cloudflare, geprüft am 16.12.2026). Steht
+      # dieselbe Stelle auch auf einer anderen Seite, wird beim Bündeln diese die Hauptanzeige und ihr Text gelesen.
+      - name: Glassdoor, Linguistik
+        url: https://www.glassdoor.de/Job/linguistik-jobs-SRCH_KO0,10.htm
+        link_contains: htm?jl=
+        browser_only: true
+        ignore_robots: true
+        read_ads: false
+      - name: Glassdoor, Germanistik
+        url: https://www.glassdoor.de/Job/germanistik-jobs-SRCH_KO0,11.htm
+        link_contains: htm?jl=
+        browser_only: true
+        ignore_robots: true
+        read_ads: false
+      - name: Glassdoor, Deutsch als Fremdsprache
+        url: https://www.glassdoor.de/Job/deutsch-als-fremdsprache-jobs-SRCH_KO0,24.htm
+        link_contains: htm?jl=
+        browser_only: true
+        ignore_robots: true
+        read_ads: false
+      - name: Glassdoor, Sprachwissenschaft
+        url: https://www.glassdoor.de/Job/sprachwissenschaft-jobs-SRCH_KO0,18.htm
+        link_contains: htm?jl=
+        browser_only: true
+        ignore_robots: true
+        read_ads: false
+      - name: Glassdoor, Lektorat
+        url: https://www.glassdoor.de/Job/lektorat-jobs-SRCH_KO0,8.htm
+        link_contains: htm?jl=
+        browser_only: true
+        ignore_robots: true
+        read_ads: false
+      - name: service.bund.de, Linguistik
+        url: https://service.bund.de/stellenangebote?tx_solr%5Bq%5D=Linguistik
+        link_contains: stellenangebote-detail/
+        browser_only: true
+        ignore_robots: true
+        read_ads: false
+      - name: service.bund.de, Germanistik
+        url: https://service.bund.de/stellenangebote?tx_solr%5Bq%5D=Germanistik
+        link_contains: stellenangebote-detail/
+        browser_only: true
+        ignore_robots: true
+        read_ads: false
+      - name: service.bund.de, Sprachwissenschaft
+        url: https://service.bund.de/stellenangebote?tx_solr%5Bq%5D=Sprachwissenschaft
+        link_contains: stellenangebote-detail/
+        browser_only: true
+        ignore_robots: true
+        read_ads: false
+      - name: service.bund.de, Deutsch als Fremdsprache
+        url: https://service.bund.de/stellenangebote?tx_solr%5Bq%5D=%22Deutsch%20als%20Fremdsprache%22
+        link_contains: stellenangebote-detail/
+        browser_only: true
+        ignore_robots: true
+        read_ads: false
+      # stellenanzeigen.de: robots.txt erlaubt Such- und Stellenseiten, Abrufe von Servern weist die Seite aber ab
+      # (geprüft 16.12.2026). Deshalb nur im Browser-Skript. Die Suche ist unscharf, die Bereichsfilter sortieren aus.
+      # Probeweise im Browser-Skript (Wunsch vom 18.12.2026): Seiten mit Bot-Check. Das Skript löst keine Prüfung
+      # und wartet sie nicht ab. Zeigt die Seite eine Prüfung, gilt sie als gesperrt und das Skript meldet das.
+      # Bleibt die Prüfung, kommen die Einträge wieder raus (nach Rückfrage). Civil Service Jobs (UK) zeigte auch im
+      # Skript die Prüfseite und ist deshalb am 18.12.2026 wieder entfernt worden.
+      - name: HU Berlin, Stellenausschreibungen
+        employer: Humboldt-Universität zu Berlin
+        url: https://www.hu-berlin.de/universitaet/arbeiten-an-der-hu/stellenangebote
+        link_contains: /stellenangebote/details/
+        browser_only: true
+      # jobsgopublic: Suche über ?search=, Liste im HTML, robots.txt erlaubt sie (Crawl-delay 10), im Browser am
+      # 18.12.2026 ohne Prüfseite. /vacancies?keywords= leitete nur auf alle Stellen um.
+      - name: jobsgopublic, forensic
+        url: https://www.jobsgopublic.com/jobs?search=forensic
+        link_contains: /job/
+        browser_only: true
+      - name: jobsgopublic, intelligence analyst
+        url: https://www.jobsgopublic.com/jobs?search=intelligence%20analyst
+        link_contains: /job/
+        browser_only: true
+      - name: stellenanzeigen.de, Deutsch als Fremdsprache
+        url: https://www.stellenanzeigen.de/suche/?fulltext=Deutsch%20als%20Fremdsprache
+        link_contains: /job/
+        browser_only: true
+      - name: stellenanzeigen.de, Redaktion in Stuttgart
+        url: https://www.stellenanzeigen.de/suche/?fulltext=Redakteur%20Stuttgart
+        link_contains: /job/
+        browser_only: true
+      - name: stellenanzeigen.de, Lektorat
+        url: https://www.stellenanzeigen.de/suche/?fulltext=Lektorat
+        link_contains: /job/
+        browser_only: true
+      - name: IDS Mannheim, Stellenausschreibungen
+        employer: Leibniz-Institut für Deutsche Sprache (IDS)
+        url: https://www.ids-mannheim.de/org/karriere/stellen/
+        mode: change
+        area: linguistics
+      - name: PAD Fremdsprachenassistenz
+        employer: Pädagogischer Austauschdienst (PAD)
+        url: https://www.kmk-pad.org/programme/fremdsprachenassistenz/fsa-programm-fuer-studierende-aus-deutschland
+        mode: change
+        area: daf
+      - name: Deutsch-Französischer Freiwilligendienst an Schulen und Hochschulen (DFJW)
+        employer: Deutsch-Französisches Jugendwerk (DFJW)
+        url: https://www.dfjw.org/freiwilligendienst
+        mode: change
+        area: daf
+      - name: DAAD Sprachassistenz
+        employer: DAAD
+        url: https://www.daad.de/de/im-ausland-studieren-forschen-lehren/lehren-im-ausland/daad-sprachassistentenprogramm/
+        area: daf
+        mode: change
+        browser_only: true   # GitHub erreicht daad.de nicht, das Browser-Skript liest die Seite
+      - name: DAAD Lektorenprogramm
+        employer: DAAD
+        url: https://www.daad.de/de/im-ausland-studieren-forschen-lehren/lehren-im-ausland/daad-lektorenprogramm/
+        area: daf
+        mode: change
+        browser_only: true   # GitHub erreicht daad.de nicht, das Browser-Skript liest die Seite
+
+      # ---------- Kulturgeographie, Berlin und Umgebung (Recherche 18.12.2026) ----------
+      # Alle Listen stehen im HTML oder als Feed, robots.txt erlaubt die Seiten. field: geo heißt, die Stellen bekommen
+      # nur Bereiche der Kulturgeographie. Mit area lesen die Filter auch Forschungsstellen ohne Fachwort im Titel.
+      # Deutsches Institut für Urbanistik (Berlin): Stellen im Karriereportal des Instituts
+      - name: Difu (Deutsches Institut für Urbanistik), Stellen
+        employer: Deutsches Institut für Urbanistik (Difu)
+        url: https://difu.de/institut/arbeiten-am-difu/stellenangebote-am-difu
+        link_contains: karriereportal.cloud/job/
+        area: geo_urban
+        field: geo
+        place: Berlin
+      # Leibniz-Institut für Raumbezogene Sozialforschung (Erkner bei Berlin), gerade ohne offene Stellen
+      - name: IRS Erkner, Stellenangebote
+        employer: Leibniz-Institut für Raumbezogene Sozialforschung (IRS)
+        url: https://leibniz-irs.de/institut/arbeiten-am-irs/stellenangebote
+        area: geography
+        field: geo
+        place: Erkner
+      # ARL Job-Börse: Planung und Raumforschung bundesweit, darunter Berlin (KlimaWerkStadt Charlottenburg-Wilmersdorf)
+      - name: ARL Job-Börse (Raumplanung)
+        url: https://www.arl-net.de/de/content/job-boerse
+        link_contains: /de/content/job-boerse/
+        more_pages: 2
+        page_start: 1
+        field: geo
+      # SRL (Vereinigung für Stadt-, Regional- und Landesplanung): Titel stehen als Überschriften, Ort in Klammern
+      - name: SRL Stellenangebote (Stadt- und Regionalplanung)
+        url: https://www.srl.de/service/jobs.html
+        field: geo
+      # Quartiersmanagement Berlin: Stellen der Quartiersteams, dazu Aufrufe und Wettbewerbe (gerade leer)
+      - name: Quartiersmanagement Berlin, Ausschreibungen
+        url: https://www.quartiersmanagement-berlin.de/service/ausschreibungen.html
+        area: geo_urban
+        field: geo
+        place: Berlin
+      # FU Berlin, Fachbereich Geowissenschaften (Institut für Geographische Wissenschaften) als RSS-Feed
+      - name: FU Berlin, Geowissenschaften
+        employer: Freie Universität Berlin
+        url: https://www.fu-berlin.de/universitaet/beruf-karriere/jobs/wiss/24_fb-geowissenschaften/index.rss
+        field: geo
+        place: Berlin
+      # TU Berlin: alle Stellen als Atom-Feed, der Feedtext nennt das Fachgebiet (Stadt- und Regionalplanung)
+      - name: TU Berlin, Stellenausschreibungen
+        employer: Technische Universität Berlin
+        url: https://www.jobs.tu-berlin.de/stellenausschreibungen.atom
+        field: geo
+        place: Berlin
+      # Uni Potsdam: befristete Stellen für akademisches Personal (Institut für Umweltwissenschaften und Geographie)
+      - name: Uni Potsdam, akademisches Personal
+        employer: Universität Potsdam
+        url: https://www.uni-potsdam.de/de/verwaltung/dezernat3/stellenausschreibungen/befristete-stellen-fuer-akademisches-personal
+        link_contains: /Ausschreibungen/2_akadPersonal/
+        field: geo
+        place: Potsdam
+      # Gesines Jobtipps: Stellen bei NGOs, Stiftungen und Verbänden in Berlin und Umgebung (RSS)
+      - name: Gesines Jobtipps, Berlin und Umgebung
+        url: https://gesinesjobtipps.de/region/berlin-und-umgebung/feed/
+        employer_in_title: true
+        field: geo
+        place: Berlin
+      # GoodJobs: Stellen mit Wirkung (Klima, Soziales, NGOs), neueste in Berlin, Titel in der Überschrift der Karte
+      - name: GoodJobs, Berlin
+        url: https://goodjobs.eu/jobs?places=Berlin&sort_by_newest=1
+        link_contains: goodjobs.eu/jobs/
+        more_pages: 3
+        page_start: 2
+        field: geo
+      # greenjobs.de: Umwelt- und Energiestellen im Umkreis Berlin. Die Anzeigen liegen bei eejobs.de, deren robots.txt
+      # nicht geprüft ist, deshalb nur die Liste (read_ads: false)
+      - name: greenjobs.de, Berlin
+        url: https://www.greenjobs.de/angebote/index.html?s=&loc=Berlin&countrycode=de&dist=30
+        link_contains: "&id="
+        field: geo
+        read_ads: false
+      # Forschung und Politikberatung in Berlin (geprüft 23.12.2026, Listen im HTML, robots.txt erlaubt sie)
+      - name: IÖW (Institut für ökologische Wirtschaftsforschung), Stellen
+        url: https://www.ioew.de/jobs
+        link_contains: "/jobs/job?tx_personiojobs"
+        field: geo
+        place: Berlin
+        employer: Institut für ökologische Wirtschaftsforschung
+      - name: WZB (Wissenschaftszentrum Berlin), Stellen
+        url: https://wzb.helixjobs.com/_/joblist/index?lang=de_DE
+        link_contains: "jobad?prj="
+        field: geo
+        place: Berlin
+        employer: Wissenschaftszentrum Berlin für Sozialforschung
+      - name: SWP (Stiftung Wissenschaft und Politik), Stellen
+        url: https://www.swp-berlin.org/karriere
+        link_contains: /karriere/stellenangebot/
+        field: geo
+        place: Berlin
+        employer: Stiftung Wissenschaft und Politik
+      - name: VBB (Verkehrsverbund Berlin-Brandenburg), Stellen
+        url: https://unternehmen.vbb.de/karriere/
+        link_contains: /job/
+        field: geo
+        place: Berlin
+        employer: Verkehrsverbund Berlin-Brandenburg
+      # Ecologic Institut (Berlin): Umwelt- und Klimapolitik, Liste im HTML, robots.txt erlaubt sie (geprüft 18.12.2026)
+      - name: Ecologic Institut (Berlin), Jobs
+        employer: Ecologic Institut
+        url: https://www.ecologic.eu/de/jobs
+        field: geo
+        place: Berlin
+      # Nur im Browser-Skript (Punkt 5 in fetch_jobs.sh), wie die Einträge derselben Seiten für Linguistik und DaF:
+      # service.bund.de sperrt Such- und Stellenseiten in der robots.txt (Ausnahme vom 16.12.2026 für wenige
+      # Suchseiten, Anzeigen werden nicht geöffnet), stellenanzeigen.de weist Abrufe von Servern ab.
+      # Berliner Karriereportal (Senatsverwaltungen, Bezirksämter): Liste und Suche im HTML, keine Prüfseite
+      # (geprüft 18.12.2026). Die robots.txt sperrt Programme wie python-requests. Die Nutzerin hat am 18.12.2026
+      # bestätigt, dass sie die Seite auf anderem Weg abrufen darf, deshalb nur im Browser-Skript mit ignore_robots.
+      # 20 Stellen je Seite, Folgeseiten über ?start=20.
+      - name: Berliner Karriereportal, Stadtentwicklung
+        url: https://www.karriereportal-stellen.berlin.de/stellenangebote.html?filter%5Bvolltext%5D=Stadtentwicklung
+        link_contains: -de-j
+        more_pages: 4
+        page_param: start
+        page_step: 20
+        field: geo
+        browser_only: true
+        ignore_robots: true
+      - name: Berliner Karriereportal, Stadtplanung
+        url: https://www.karriereportal-stellen.berlin.de/stellenangebote.html?filter%5Bvolltext%5D=Stadtplanung
+        link_contains: -de-j
+        more_pages: 4
+        page_param: start
+        page_step: 20
+        field: geo
+        browser_only: true
+        ignore_robots: true
+      - name: Berliner Karriereportal, Geograph
+        url: https://www.karriereportal-stellen.berlin.de/stellenangebote.html?filter%5Bvolltext%5D=Geograph
+        link_contains: -de-j
+        more_pages: 4
+        page_param: start
+        page_step: 20
+        field: geo
+        browser_only: true
+        ignore_robots: true
+      - name: Berliner Karriereportal, Quartiersmanagement
+        url: https://www.karriereportal-stellen.berlin.de/stellenangebote.html?filter%5Bvolltext%5D=Quartiersmanagement
+        link_contains: -de-j
+        more_pages: 4
+        page_param: start
+        page_step: 20
+        field: geo
+        browser_only: true
+        ignore_robots: true
+      - name: Berliner Karriereportal, Regionalplanung
+        url: https://www.karriereportal-stellen.berlin.de/stellenangebote.html?filter%5Bvolltext%5D=Regionalplanung
+        link_contains: -de-j
+        more_pages: 4
+        page_param: start
+        page_step: 20
+        field: geo
+        browser_only: true
+        ignore_robots: true
+      - name: Berliner Karriereportal, Klimaschutz
+        url: https://www.karriereportal-stellen.berlin.de/stellenangebote.html?filter%5Bvolltext%5D=Klimaschutz
+        link_contains: -de-j
+        more_pages: 4
+        page_param: start
+        page_step: 20
+        field: geo
+        browser_only: true
+        ignore_robots: true
+      - name: Berliner Karriereportal, Mobilität
+        url: https://www.karriereportal-stellen.berlin.de/stellenangebote.html?filter%5Bvolltext%5D=Mobilit%C3%A4t
+        link_contains: -de-j
+        more_pages: 4
+        page_param: start
+        page_step: 20
+        field: geo
+        browser_only: true
+        ignore_robots: true
+      - name: Berliner Karriereportal, Statistik
+        url: https://www.karriereportal-stellen.berlin.de/stellenangebote.html?filter%5Bvolltext%5D=Statistik
+        link_contains: -de-j
+        more_pages: 4
+        page_param: start
+        page_step: 20
+        field: geo
+        browser_only: true
+        ignore_robots: true
+      - name: service.bund.de, Stadtentwicklung
+        url: https://service.bund.de/stellenangebote?tx_solr%5Bq%5D=Stadtentwicklung
+        link_contains: stellenangebote-detail/
+        field: geo
+        browser_only: true
+        ignore_robots: true
+        read_ads: false
+      - name: service.bund.de, Geographie
+        url: https://service.bund.de/stellenangebote?tx_solr%5Bq%5D=Geographie
+        link_contains: stellenangebote-detail/
+        field: geo
+        browser_only: true
+        ignore_robots: true
+        read_ads: false
+      - name: stellenanzeigen.de, Stadtplanung in Berlin
+        url: https://www.stellenanzeigen.de/suche/?fulltext=Stadtplanung%20Berlin
+        link_contains: /job/
+        field: geo
+        browser_only: true
+      - name: stellenanzeigen.de, Stadtentwicklung in Berlin
+        url: https://www.stellenanzeigen.de/suche/?fulltext=Stadtentwicklung%20Berlin
+        link_contains: /job/
+        field: geo
+        browser_only: true
+      - name: stellenanzeigen.de, Geographie in Berlin
+        url: https://www.stellenanzeigen.de/suche/?fulltext=Geographie%20Berlin
+        link_contains: /job/
+        field: geo
+        browser_only: true
+
+  # LINGUIST List: Stellen und Praktika für Linguistik weltweit (RSS)
+  linguistlist:
+    enabled: true
+    feeds: [jobs, summer_schools]
+
+  # jobs.ac.uk: Hochschulstellen und Promotionsstellen, vor allem Großbritannien
+  jobsacuk:
+    enabled: true
+    search_terms_daf: [German]
+    search_terms_linguistics: [linguistics]
+    search_terms_computational_linguistics: [computational linguistics]
+
+  # Indeed in Deutschland und im Ausland, optional LinkedIn. Braucht:  pip install -e ".[abroad]"
+  indeed:
+    enabled: true
+    germany: true
+    # Geprüft am 16.12.2026 (Treffer der letzten 30 Tage): neu dazu Deutschlehrkraft, DaZ Lehrkraft, Dozent Deutsch,
+    # Linguistik und Germanistik (wissenschaftliche Stellen, Lehrkräfte), Bildungsmedien (Schulbuchverlage, etwa
+    # Junior-Redaktion Spanisch/Französisch in Stuttgart), Redaktionsassistenz, German tutor und German instructor
+    # (Nachhilfe und Unterricht online in Großbritannien, den USA und Kanada)
+    search_terms: [Deutsch als Fremdsprache, DaF Lehrkraft, Integrationskurs Lehrkraft,
+                   Sprachlehrer Deutsch, Kursleiter Deutsch, Berufssprachkurs,
+                   Deutschlehrkraft, DaZ Lehrkraft, Dozent Deutsch]
+    location: Stuttgart
+    radius: 50
+    search_terms_english: [German teacher, German lecturer, teacher of German, German tutor, German instructor]
+    search_terms_linguistics: [Linguist, Sprachwissenschaft, Linguistik, Germanistik]
+    search_terms_humanities: [Geisteswissenschaftler, Lektorat, Bildungsmedien, Redaktionsassistenz]
+    search_terms_techwriting: [Technischer Redakteur, Technical Writer]
+    search_terms_annotation: [German Annotator, German Data Annotation]
+    # Wie bei der Arbeitsagentur: diese Bereiche nur im Umkreis und ortsunabhängig, nicht bundesweit
+    local_areas: [marketing, editorial, education]
+    search_terms_marketing: [Content Marketing, Social Media Manager, Texter, Copywriter]
+    search_terms_editorial: [Redakteur, Online Redakteur, Lektorat]
+    search_terms_language_services: [UX Writer, Leichte Sprache, Conversation Designer, Localization Specialist German,
+                                     Translation Project Manager]
+    search_terms_education: [Bildungsreferent, E-Learning Autor, Instructional Designer]
+    # Im Ausland sucht Indeed alle gewählten Bereiche: die englischen Begriffe in jedem Land, dazu die Begriffe der
+    # Landessprache (deutsch in Österreich, der Schweiz und Luxemburg, französisch in Frankreich, Belgien, der Schweiz,
+    # Luxemburg, Kanada und Marokko, spanisch in Spanien und Lateinamerika). Welche Sprachen man spricht, stellt man
+    # auf der Seite unter "Meine Sprachen" ein. Weitere Sprachen: search_terms_<sprache>_<bereich> und die Zuordnung
+    # der Länder in hss_job_finder/sources/indeed.py (COUNTRY_LANGUAGES).
+    search_terms_english_linguistics: [linguist, linguistics]
+    search_terms_english_computational_linguistics: [computational linguist]
+    search_terms_english_humanities: [publishing assistant, editorial assistant, museum educator]
+    search_terms_english_marketing: [content marketing, copywriter, communications officer, social media manager]
+    search_terms_english_editorial: [editor, copy editor, proofreader]
+    search_terms_english_education: [instructional designer, learning designer, international student advisor]
+    search_terms_english_language_services: [localization specialist, terminologist, UX writer, conversation designer,
+                                             lexicographer]
+    search_terms_english_techwriting: [technical writer]
+    search_terms_english_annotation: [German annotator, German rater]
+    # Forensische Linguistik weltweit, dazu Niederländisch für die Niederlande und Belgien (NFI, IND, Politie)
+    search_terms_english_forensic: [forensic linguist, OSINT analyst, threat assessment analyst,
+                                    trust and safety analyst German]
+    search_terms_dutch_forensic: [forensisch taalkundige, sprekervergelijking, OSINT analist, criminaliteitsanalist]
+    search_terms_french_linguistics: [linguiste]
+    search_terms_french_humanities: [assistant d'édition]
+    search_terms_french_marketing: [chargé de communication, rédacteur web]
+    search_terms_french_editorial: [rédacteur, correcteur]
+    search_terms_french_education: [ingénieur pédagogique]
+    search_terms_french_language_services: [terminologue, chef de projet localisation]
+    search_terms_french_techwriting: [rédacteur technique]
+    search_terms_spanish_linguistics: [lingüista]
+    search_terms_spanish_marketing: [técnico de comunicación, redactor de contenidos]
+    search_terms_spanish_editorial: [redactor, corrector de textos]
+    search_terms_spanish_education: [diseñador instruccional]
+    search_terms_spanish_language_services: [terminólogo, gestor de proyectos de traducción]
+    search_terms_spanish_techwriting: [redactor técnico]
+    # Kulturgeographie: nur in Berlin mit 50 km Umkreis, englische Begriffe ebenfalls dort (Indeed Deutschland)
+    geo_locations:
+      - where: Berlin
+        radius: 50
+    search_terms_geo_urban: [Stadtplanung, Stadtentwicklung, Quartiersmanagement, Regionalmanagement, Bürgerbeteiligung,
+                             Wirtschaftsförderung]
+    search_terms_geo_mobility: [Verkehrsplanung, Mobilitätsmanagement]
+    search_terms_geo_data: [GIS, Geoinformation]
+    search_terms_geo_climate: [Klimaschutzmanager, Klimaanpassung, Nachhaltigkeitsmanagement]
+    search_terms_geo_migration: [Integrationsbeauftragte]
+    search_terms_geo_development: [Entwicklungszusammenarbeit]
+    search_terms_geography: [Geographie]
+    search_terms_geo_degree: [Sozialwissenschaften, Kulturwissenschaften]
+    search_terms_english_geo_urban: [urban planner, urban development]
+    search_terms_english_geo_mobility: [mobility analyst]
+    search_terms_english_geo_data: [GIS analyst, geospatial analyst]
+    search_terms_english_geo_climate: [sustainability manager, climate adaptation]
+    search_terms_english_geography: [urban research]
+    # Alle Länder, die Indeed über JobSpy anbietet (außer Deutschland, das oben eigens gesucht wird)
+    countries_abroad: [UK, Ireland, USA, Canada, Australia, New Zealand, Netherlands, Belgium, Spain, Portugal, France, Italy,
+                 Switzerland, Austria, Luxembourg, Sweden, Norway, Denmark, Finland, Poland, Czech Republic, Hungary, Romania,
+                 Greece, Turkey, Ukraine, Israel, Egypt, Morocco, Nigeria, South Africa, United Arab Emirates, Saudi Arabia,
+                 Qatar, Kuwait, Bahrain, Oman, India, Pakistan, Singapore, Hong Kong, China, Taiwan, Japan, South Korea,
+                 Vietnam, Thailand, Malaysia, Indonesia, Philippines, Mexico, Panama, Costa Rica, Colombia, Venezuela,
+                 Ecuador, Peru, Brazil, Argentina, Chile, Uruguay]
+    # Außerhalb von EU, EWR und Schweiz sucht Indeed nur Begriffe dieser Bereiche (siehe exclude_outside_eu oben)
+    areas_outside_eu: [daf, linguistics, annotation]
+    # In nicht englischsprachigen Ländern sucht das Tool zusätzlich in der Landessprache
+    # (z. B. Spanien: "profesor de alemán"). Eigene Begriffe pro Land hier ergänzen:
+    country_terms: {}
+    # Vollständig ortsunabhängige Stellen über Indeeds Filter "Remote"
+    remote: true
+    search_terms_remote: [Deutsch als Fremdsprache, Deutschlehrer, Online Deutschlehrer, Linguist, German Annotator]
+    remote_countries: [Germany, Austria, Switzerland, UK, Ireland, USA, Canada]
+    linkedin: false          # LinkedIn sperrt schnell, deshalb aus
+    days: 30
+    results: 30              # Treffer pro Suchbegriff und Land
+
+# Anzeigentexte nachladen, um Anforderungen und Sprachen herauszulesen.
+# Jede Anzeige wird nur einmal gelesen, das Ergebnis kommt in den Merkzettel.
+ad_texts:
+  enabled: true
+  # Möglichst alle Anzeigen lesen (Wunsch vom 19.12.2026): höhere Grenzen, dazu zwei Läufe am Tag
+  max_new: 1500              # höchstens so viele neue Anzeigen pro Lauf öffnen
+  max_per_host: 200          # je Seite höchstens so viele neue Anzeigen pro Lauf, damit keine Seite sperrt
+  max_minutes: 60            # danach aufhören und den Rest im nächsten Lauf lesen

@@ -1,0 +1,122 @@
+"""Welches Studium eine Anzeige verlangt, gemessen am Abschluss des Fachgebiets.
+
+Das ist das stärkste Zeichen dafür, dass eine Stelle passt: Nennt die Anzeige das eigene Fach, zählt der Abschluss dort.
+degree_match(text, field) liefert die Art und die Textstelle, auf die sie sich stützt:
+
+  "own"    nennt das eigene Fach (Linguistik, Sprachwissenschaft, DaF, DaZ; Kulturgeographie: Geographie)
+  "near"   nennt ein nahes Fach (Germanistik, Philologien, Geisteswissenschaften, Übersetzen; Planung, Sozialwissenschaften)
+  "soft"   nennt ein angrenzendes Fach (Kommunikation, Medien, Journalismus, Pädagogik)
+  "other"  nennt nur fremde Fächer
+  "any"    verlangt einen Abschluss, aber kein bestimmtes Fach
+  ""       nennt keinen Abschluss
+
+Geprüft an den Anzeigen des Laufs vom 22.12.2026.
+"""
+from __future__ import annotations
+
+import re
+
+from .base import I
+
+# Wörter, die einen verlangten Abschluss anzeigen, in den Sprachen der Anzeigen
+DEGREE_WORD = re.compile(
+    r"\b\w{0,24}studium\b(?!\s+generale)|\b\w{0,12}studienabschl[uü]ss\w{0,3}\b|\b(?:fach)?hochschulabschl[uü]ss\w{0,3}\b|"
+    r"\buniversitätsabschl[uü]ss\w{0,3}\b|\bhochschul(?:aus)?bildung\b|\b(?:uni|fh)[-/ ](?:fh-)?abschluss\b|\bakademische\w{0,2}\s+(?:abschluss|ausbildung|grad|hintergrund)\b|"
+    r"\babschluss\b|\bbachelor\w{0,12}(?:['’´]s)?|\bmaster(?:abschluss|studium|grad|['’´]s)\b|\bmagister\b|\bdiplom\b|\bstudiengangs?\b|\bstudienrichtung\b|"
+    r"\bdegrees?\b(?!\s+(?:of\s+(?!arts\b|science\b|bachelor|master)|celsius))|\bundergraduate\b|\bgraduated?\s+(?:in|of)\b|\b(?:BA|BSc|MA|MSc)\b(?=\s+(?:in|degree|or)\b)|"
+    r"\bdiploma\s+(?:in|di)\b|\bqualification\s+in\b|"
+    r"\bdipl[ôo]m(?:e|é|ée|és|ées)\b|(?<!driving )\blicence\b(?=\s+(?:en|de|professionnelle|\d|ou|,))|\bbac\s?\+\s?\d|\bformation\s+(?:sup[ée]rieure|universitaire|en|de\s+niveau)\b|\b[ée]tudes\s+(?:sup[ée]rieures|en|de)\b|"
+    r"\blicenciad[oa]s?\b|\blicenciatura\b|\bgrado\s+en\b|\btitulaci[óo]n\b|\btitulad[oa]\b|\bgraduad[oa]\s+en\b|\bestudios\s+(?:en|de|superiores)\b|\bformaci[óo]n\s+(?:en|acad[ée]mica|universitaria)\b|"
+    r"\blaurea\w{0,2}\b|\btitolo\s+di\s+studio\b|\bopleiding\b|\bhbo\b|\bwo[- ](?:niveau|opleiding|werk)|\bafgeronde\b|"
+    r"\bgradua[çc][ãa]o\b|\bforma[çc][ãa]o\s+(?:em|superior|acad[êe]mica)\b|\bensino\s+superior\b|\bcurso\s+superior\b|\bwykształceni\w{0,3}\b", I)
+# Davor heißt es nicht "verlangt", sondern "bereitet darauf vor" oder "während": kein verlangter Abschluss
+NOT_ASKED = re.compile(r"(?:\bauf\s+(?:ein|das|ihr|dein|ihre|deine)\w{0,2}|\bwährend\s+(?:des|deines|ihres|eines)|\bneben\s+(?:dem|deinem|ihrem)|\bzum|\bfürs?|"
+                       r"\bbegleitend\s+(?:zu|zum)\s*\w{0,6}|\bim\s+(?:laufenden\s+)?|\bsich\s+(?:gut\s+)?mit|\bmit\s+(?:deinem|ihrem)|\bhigh|\bfair|\bcertain|\blarge|\bstrong|360)\s*$", I)
+# Die Einrichtung beschreibt sich selbst: "5.500 Studierende in 30 Bachelor- und Masterstudiengängen"
+SELF_DESCRIPTION = re.compile(r"\bstudierende\w{0,2}\b[^.]{0,40}\b(?:bachelor|master|studieng[aä]ng)|\b(?:\d+|zahlreiche\w?|mehrere\w?|unser\w{0,2}|verschiedene\w?)\s+(?:\w{3,20}-?(?:\s+und|,)\s+)?\w{0,20}(?:studieng[aä]nge\w?|bachelor-?\s+und\s+master)|"
+                              r"\bstudents\b[^.]{0,40}\b(?:bachelor|master|degree)\b[\w\s'’-]{0,30}\bprogram", I)
+ASKED = re.compile(r"abgeschlossen|erfolgreich|voraus|verfüg|mitbring|\babschluss\b|\bcompleted\b|\brequired\b|\bholds?\b", I)
+SENTENCE_END = re.compile(r"[!?;•·▪✓✔\n]|(?<!\bB)(?<!\bM)(?<!\bA)(?<!\bz)(?<!\bz\.\sB)(?<!\bu)(?<!\bo)(?<!\bd)(?<!\bDr)(?<!\bdr)(?<!\bbzw)(?<!\bggf)(?<!\binkl)(?<!\bca)(?<!\bAbs)(?<!\bSc)(?<!\be)(?<!\bi)\.(?=\s|$)|\s[*–-]\s")
+BEFORE, AFTER = 70, 190
+
+LING_OWN = re.compile(
+    r"\blinguist\w{0,6}|\bling[uü][ií]st\w{0,8}|sprachwissenschaft\w{0,6}|"
+    # "Sprach- oder Kommunikationswissenschaften", "Sprach-, Literatur- und Kulturwissenschaften"
+    r"\bsprach-\s?(?:,|und|oder|/|bzw\.?|&)[\w\s,/&.-]{0,50}wissenschaft\w{0,3}|"
+    r"\bdaf\b|\bdaz\b|\bdafz\b|deutsch\s+als\s+(?:fremd|zweit)\w{0,8}|german\s+as\s+a\s+(?:foreign|second)\s+language|"
+    r"\btaalkund\w{0,3}|\btaalwetenschap\w{0,4}|sciences\s+du\s+langage|\bfle\b|\bjęzykoznaw\w{0,5}|\bglottolog\w{0,4}", I)
+LING_NEAR = re.compile(
+    r"germanist\w{0,6}|\bgerman(?:ic)?\s+(?:studies|languages?|philology|literature)\b|"
+    r"(?<!fluent\s)(?<!proficient\s)(?<!proficiency\s)(?<!fluency\s)(?<!skills\s)(?<!level\s)\bin\s+(?:\w+(?:\s+or|\s+and|,|/)\s+){0,3}german\b|"
+    r"studium\s+(?:in|im\s+fach|des|der)\s+deutsch\w{0,2}\b|studium\s+(?:einer|der|von)\s+(?:\w+\s+){0,2}(?:fremd)?sprachen?\b|"
+    r"\b\w{0,10}philolog\w{0,5}|\bfilolog\w{0,5}|\bromanist\w{0,4}|\banglist\w{0,4}|\bslawist\w{0,4}|geisteswissenschaft\w{0,6}|\bgeistes-|\bhumanit\w{0,6}|\bliberal\s+arts\b|"
+    r"\b(?:modern|foreign|applied)\s+languages?\b|\blanguages?\s+(?:degree|studies)\b|\bdegree\s+in\s+(?:\w+(?:,|/|\s+or|\s+and)\s+){0,3}languages?\b|fremdsprach\w{0,14}|\bneuphilolog\w{0,4}|"
+    r"[üu]bersetz\w{0,14}|dolmetsch\w{0,12}|\btranslation\b|\btranslation\s+studies|\binterpreting\b|literaturwissenschaft\w{0,4}|\bliterature\b|\bliterary\b|kulturwissenschaft\w{0,4}|"
+    r"\btraducci[óo]n\b|\btraduction\b|\btraduzione\b|\bvertal\w{0,5}|\bletras\b|\blettres\b|\blettere\b|\blingue\b|\bidiomas\b|\blangues?\b|\bhumanidades\b|"
+    r"\bgeesteswetenschap\w{0,4}|\bletteren\b|\btalen\b|\bduits\b|\bsprachen\b(?!\s*:)", I)
+LING_SOFT = re.compile(
+    r"kommunikation\w{0,16}|\bmedien\w{0,16}|journalis\w{0,5}|publizist\w{0,3}|\bcommunicati\w{0,4}|\bmedia\b|\benglish\b|\beducation\b|(?:\b|\w)pädagog\w{0,5}|"
+    r"erziehungswissenschaft\w{0,4}|bildungswissenschaft\w{0,4}|erwachsenenbildung|\bdidakti\w{0,3}|instructional\s+design|sozialwissenschaft\w{0,4}|social\s+sciences?|"
+    r"technische\w{0,2}\s+(?:redaktion|kommunikation|dokumentation)|technical\s+(?:writing|communication)|creative\s+writing|\bpublishing\b|\bverlagsw\w{0,8}|buchwissenschaft\w{0,4}|"
+    r"bibliothek\w{0,14}|\bperiodismo\b|comunicaci[óo]n|journalisme|giornalismo|comunicazione|communicatie|journalistiek|comunica[çc][ãa]o|jornalismo", I)
+GEO_OWN = re.compile(r"geogra(?:ph|f)\w{0,6}|\b\w{0,8}raumwissenschaft\w{0,4}|raumforschung|\burban\s+studies\b|stadtforschung", I)
+GEO_NEAR = re.compile(
+    r"stadt-?\s?(?:,|und|/|&)[\w\s,/&-]{0,30}planung|\bstadtplan\w{0,5}|\bregionalplan\w{0,4}|\braumplan\w{0,4}|raumordnung|urbanist\w{0,3}|stadtentwickl\w{0,4}|"
+    r"sozialwissenschaft\w{0,4}|\bsozial-|soziolog\w{0,3}|politikwissenschaft\w{0,4}|politolog\w{0,3}|\bpolitik-|kulturwissenschaft\w{0,4}|\bkultur-|gesellschaftswissenschaft\w{0,4}|geisteswissenschaft\w{0,6}|\bgeistes-|"
+    r"ethnolog\w{0,3}|anthropolog\w{0,3}|social\s+sciences?|\bsociology\b|political\s+science|(?:urban|spatial|regional|city)\s+(?:planning|development)|development\s+studies|"
+    r"umweltwissenschaft\w{0,4}|environmental\s+(?:science|studies)|nachhaltigkeit\w{0,14}|sustainability|tourismus\w{0,12}|verkehrsplan\w{0,4}|mobilitäts\w{0,14}|\bhumanities\b", I)
+GEO_SOFT = re.compile(
+    r"volkswirtschaft\w{0,6}|verwaltungswissenschaft\w{0,4}|public\s+(?:policy|administration)|kommunikation\w{0,16}|landschafts\w{0,14}|\bumwelt\w{0,14}|architektur|geoinformat\w{0,4}|"
+    r"kartogra\w{0,5}|wirtschaftswissenschaft\w{0,4}|\bwirtschafts-|pädagog\w{0,5}|\bjournalis\w{0,4}|\beconomics\b", I)
+# Fremde Fächer, auch vor dem Abschlusswort ("betriebswirtschaftliches Studium", "engineering degree")
+OTHER = re.compile(
+    r"betriebswirt\w{0,10}|\bbwl\b|\bvwl\b|wirtschaft\w{0,18}|kaufmänn\w{0,4}|\bmarketing\b|\bvertrieb\b|\binformati(?:k|cs|on)\w{0,10}|\bcomputer\b|software|\btechni\w{0,8}|\bmint\b|"
+    r"ingenieur\w{0,14}|engineer\w{0,4}|\bscience\b|naturwissenschaft\w{0,6}|\bbiolog\w{0,3}|chemi\w{0,5}|physi\w{0,3}|mathemat\w{0,4}|medi[zc]in\w{0,4}|medical|pharma\w{0,5}|\blife\s+science|"
+    r"\bjura\b|\bjurist\w{0,5}|rechtswissenschaft\w{0,4}|\blaw\b|\bbusiness\b|\bfinance\b|\baccounting\b|\bdesign\b|gestaltung|\bgrafik\w{0,6}|maschinenbau|elektrotechnik|bauwesen|"
+    r"psycholog\w{0,3}|sozialarbeit|soziale\w?\s+arbeit|\bsport\w{0,12}|\bmusik\w{0,12}|\bkunst\w{0,12}|\bhistory\b|\bgeschichte\b|architekt\w{0,3}", I)
+# Der Abschluss ist an ein Fach gebunden ("Studium der ...", "degree in ..."), das in keiner Liste steht
+BOUND = re.compile(r"^\W{0,3}(?:\([^)]{0,60}\)\s*)?(?:in|im|der|des|of|en|em|fachrichtung|im\s+bereich|mit\s+(?:schwerpunkt|fachbezug))\s+(?!any\b|a\s+relevant|a\s+related|one\s+of|"
+                   r"einer?\s+(?:relevanten|geeigneten|vergleichbaren|einschlägigen|beliebigen)|allen?\b|verschieden)\w", I)
+FIELDS = {"ling": (LING_OWN, LING_NEAR, LING_SOFT), "geo": (GEO_OWN, GEO_NEAR, GEO_SOFT)}
+RANK = {"own": 5, "near": 4, "soft": 3, "other": 2, "any": 1, "": 0}
+
+
+def _window(text: str, m: re.Match) -> tuple[str, str]:
+    """Der Satzteil um das Abschlusswort: was davor steht und was folgt, höchstens BEFORE und AFTER Zeichen."""
+    before = text[max(0, m.start() - BEFORE):m.start()]
+    parts = [e.end() for e in SENTENCE_END.finditer(before)]
+    if parts:
+        before = before[parts[-1]:]
+    elif m.start() > BEFORE and re.match(r"\w", before) and re.match(r"\w", text[m.start() - BEFORE - 1]):
+        before = re.sub(r"^\w+", "", before)  # Das Fenster beginnt mitten im Wort
+    after = text[m.end():m.end() + AFTER]
+    stop = SENTENCE_END.search(after)
+    return before, after[:stop.start()] if stop else after
+
+
+def degree_match(text: str, field: str = "ling") -> tuple[str, str]:
+    """Art des verlangten Abschlusses ("own", "near", "soft", "other", "any", "") und die Textstelle dazu."""
+    own, near, soft = FIELDS[field]
+    best = ("", "")
+    for m in DEGREE_WORD.finditer(text or ""):
+        before, after = _window(text, m)
+        if NOT_ASKED.search(before):
+            continue
+        span = f"{before}{m.group(0)}{after}"
+        if SELF_DESCRIPTION.search(span) and not ASKED.search(span):
+            continue
+        if own.search(span):
+            kind = "own"
+        elif near.search(span):
+            kind = "near"
+        elif soft.search(span):
+            kind = "soft"
+        elif OTHER.search(span) or BOUND.search(after):
+            kind = "other"
+        else:
+            kind = "any"
+        if RANK[kind] > RANK[best[0]]:
+            best = (kind, re.sub(r"\s+", " ", span).strip(" -*:,")[:200])
+            if kind == "own":
+                break
+    return best

@@ -1,0 +1,20 @@
+{
+  "_hinweis": "Nachgebaut nach den Feldnamen, die career-ops und PBP für die v6-Antwort verwenden. Kein echter Abruf.",
+  "maxErgebnisse": 4,
+  "ergebnisliste": [
+    {"referenznummer": "10001-1002237798-S", "stellenangebotsTitel": "Dozent / Lehrkraft (m/w/d) Deutsch als Fremdsprache (DaF) mit BAMF-Zulassung",
+     "firma": "F+U Sachsen gGmbH", "hauptberuf": "Lehrer/in - Deutsch als Fremdsprache",
+     "stellenlokationen": [{"adresse": {"ort": "Plauen", "plz": "08523", "land": "Deutschland"}}],
+     "datumErsteVeroeffentlichung": "2026-12-01"},
+    {"referenznummer": "12265-458710/1-S", "stellenangebotsTitel": "Lehrer/in (Deutsche Sprache und Landeskunde) (mwd)",
+     "firma": "Army and Air Force Exchange Service Europe", "hauptberuf": "Lehrer/in",
+     "stellenlokationen": [{"adresse": {"ort": "Stuttgart", "land": "Deutschland"}}],
+     "aktuelleVeroeffentlichungsdatum": "2026-12-07"},
+    {"referenznummer": "10000-1196382796-S", "stellenangebotsTitel": "Servicetechniker (m/w/d) DAF Trucks",
+     "firma": "EBB Truck-Center GmbH", "hauptberuf": "Kfz-Mechatroniker/in",
+     "stellenlokationen": [{"adresse": {"ort": "Ulm", "land": "Deutschland"}}]},
+    {"referenznummer": "10000-1196382797-S", "stellenangebotsTitel": "Logopäde (m/w/d), klinische Linguistik",
+     "firma": "Praxis Schwarz", "hauptberuf": "Logopäde/Logopädin",
+     "stellenlokationen": [{"adresse": {"ort": "Herborn", "land": "Deutschland"}}]}
+  ]
+}

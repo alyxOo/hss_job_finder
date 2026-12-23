@@ -1,0 +1,72 @@
+"""Bildung und Hochschule: Erwachsenenbildung, E-Learning, Programmplanung."""
+from __future__ import annotations
+
+import re
+
+from .base import I
+
+# Bildung und Hochschule: Erwachsenenbildung und Bildungsreferate, E-Learning, Testentwicklung, Austausch und
+# Studienorganisation an Hochschulen. Lehrerstellen an Schulen, Vertrieb und Pflege gehören nicht dazu.
+# Fachbereichs- und Programmbereichsleitung für Sprachen an der Volkshochschule: Studium im Sprachbereich, oft TVöD 11
+LANGUAGE_DEPARTMENT = (r"(?:fachbereichs|programmbereichs|fachgebiets)leit\w*[^.]{0,60}\b(?:(?:fremd)?sprachen?|deutsch|daf|daz|englisch|"
+                       r"integration(?:skurse\w*)?|romanische\w*)\b")
+EDUCATION_TITLE = re.compile(
+    r"(?:jugend)?bildungsreferent\w*|referent\w*\s+(?:\(\S+\)\s+)?(?:für\s+(?:die\s+)?)?(?:berufs|erwachsenen|weiter|fort|"
+    r"politische[rn]?\s+|jugend|kulturelle[rn]?\s+)?bildung\w*|erwachsenenbildung|weiterbildungs(?:referent|manag|koordinat)\w*|"
+    r"bildungs(?:koordinat|manag|projekt)\w*|dozent\w*\s+(?:\(\S+\)\s+)?(?:in\s+der\s+)?erwachsenenbildung|"
+    r"\be-?learning\b|instructional\s+design\w*|(?:ingénieure?|concept(?:eur|rice))\s+pédagogique|"
+    r"dise[ñn]ador\w*\s+instruccional|progettista\s+didattic\w*|"
+    r"learning\s+(?:content|experience|design|architect)\w*|digital\s+learning\s+(?:creator|designer|specialist)|"
+    r"lerninhalte|kursentwickl\w*|curriculum\w*|testentwickl\w*(?=[^.]*\b(?:sprach|deutsch|prüfung|test\s*daf|telc))|"
+    r"redakt\w*[^.]{0,40}testentwickl\w*|"
+    r"lehren\s+und\s+lernen|hochschuldidakti\w*|lehrentwickl\w*|lehrkooperation\w*|school\s+of\s+education|bildungspraxis|"
+    r"p[äa]dagogische\w*\s+koordinat\w*|koordinat\w*\s+(?:\(\S+\)\s+)?(?:für\s+(?:die\s+)?)?(?:berufliche\s+)?bildung\b|"
+    r"studiengangs?entwickl\w*|studienorganisation\w*|studiengangs?assistenz|akkreditierung\w*\s+(?:und|von)\s+studien\w*|"
+    r"wissenschafts(?:koordinat|manag)\w*|wissenschaftliche\w*\s+koordinat\w*|forschungs(?:manag|koordinat|förder|referent)\w*|"
+    r"postdoc[-\s]?koordinat\w*|"
+    r"graduiertenschul\w*|graduiertenkolleg\w*|academic\s+(?:operations|affairs)|"
+    r"prüfungsentwickl\w*|aufgabenentwickl\w*|item\s+writ\w*|"
+    r"international(?:es|e)?\s+(?:office|büro|relations)|auslandsamt|studierendenmobilität|erasmus\w*|incoming[-\s]?koordinat\w*|"
+    r"outgoing[-\s]?koordinat\w*|mobilitätskoordinat\w*|internationale[rn]?\s+studierende\w*|studienberat\w*|"
+    r"studiengang(?:s)?(?:manag|koordinat)\w*|studienkoordinat\w*|studienganggestalt\w*|graduiertenförder\w*|"
+    r"integrationskoordinat\w*|bildungsberat\w*|(?:politische|kulturelle|historische)[rn]?\s+bildung|demokratiebildung|"
+    r"studienbüro|studierendensekretariat\w*|studierendenservice|studierendenberat\w*|seminarreferent\w*|"
+    r"studienrichtungsmanag\w*|internationale[rn]?\s+(?:hochschul)?(?:programme|kooperation\w*|partnerschaft\w*)|"
+    r"programmverantwortlich\w*|(?:mitarbeiter|referent|koordinat)\w*[^.]{0,60}\b(?:vhs|volkshochschul\w*)\b|"
+    r"(?:projekt|bildungs|seminar|landes)\w*[^.]{0,50}(?:freiwilligendienst|begegnungsarbeit|jugendaustausch|schüleraustausch)\w*|"
+    r"international\s+(?:partnership|programme?s?\b)|(?:outgoing|incoming)\s+(?:students?|studierende)|"
+    # Organisation an Sprachschulen, Volkshochschulen und bei Kursträgern (Durchsicht 23.12.2026): gute Einstiegsstellen
+    r"(?:sprach)?kurs(?:organisation|koordinat|manag|verwalt|planung|beratung)\w*(?=[^.]*\b(?:sprach|deutsch|integration|daf|vhs|volkshoch|bildung))|"
+    r"(?:mitarbeit|assisten|sachbearbeit|verwaltung|koordinat|organisation|beratung|advis|büro)\w*[^.]{0,60}\b(?:sprachschule|sprachinstitut|sprachenzentrum|"
+    r"sprachenschule|integrationskurs\w*|berufssprachkurs\w*|sprachkurs\w*)|"
+    r"(?:pädagogische\w*\s+mitarbeit|fachbereichsassist|programmbereichsassist|\bhpm\b)\w*[^.]{0,60}\b(?:sprachen?|deutsch|fremdsprachen)\b|"
+    r"prüfungs(?:organisation|koordinat|manag|verwalt|zentrum)\w*[^.]{0,40}\b(?:sprach\w*|deutsch|telc|testdaf|daf|goethe)\b|"
+    r"prüfungsverarbeitung|\bkursbüro\w*|" + LANGUAGE_DEPARTMENT, I)
+EDUCATION_NOT = re.compile(r"werkstudent|praktik|azubi|\bsenior\b|\bsr\b\.?|\bhead\b|leitung|leiter\b|direktor|director|vertrieb\w*|"
+                           r"ausbilder\w*|elektro\w*|metall\w*|mechatron\w*|handwerk\w*|sozialpädagog\w*|sozialarbeit\w*|ärztlich\w*|"
+                           r"\barzt\b|full\s*stack|account\s+manag\w*|"
+                           r"\bsales\b|akquise|akquisit\w*|pflege\w*|kita|erzieh\w*|lehrer\w*|lehrkraft|lehrkräfte|"
+                           r"schulleit\w*|telefonisch|sicherheit\w*|schutz\w*|reinigung\w*|machine\s+learning|deep\s+learning|software|ingenieur|engineer|"
+                           r"klinisch\w*|clinical|study\s+nurse|kinderwunsch|hausmeister|"
+                           # Lehrpläne für ein fremdes Fach verlangen dieses Fach
+                           r"cyber\w*|data\s+science|\blaw\b|legal|nursing|accounting|finance|mathemat\w*|physics|chemistry|"
+                           r"student\s+(?:employee|assistant|worker|job)|studentische\w*\s+(?:hilfskr\w*|mitarbeit\w*|aushilf\w*|beschäftigt\w*)", I)
+
+
+# Programmplanung an Volkshochschulen, bei Bildungsträgern und in Kulturhäusern, nicht in der Produktion. Ohne
+# solche Wörter im Titel zählt sie nur bei Stellenbörsen für Kultur und Bildung.
+PROGRAMME_PLANNING = re.compile(r"programmplan(?:er|ung)\w*", I)
+PROGRAMME_CONTEXT = re.compile(r"\b(?:vhs|volkshochschul|bildung|weiterbildung|kurs|seminar|sprach|fachbereich|kultur|pädagog)", I)
+CULTURE_BOARDS = ("KULTweet",)
+
+
+# Diese Leitung ist gemeint, sonst schließt "Leitung" im Titel eine Stelle aus
+LEADS_LANGUAGES = re.compile(LANGUAGE_DEPARTMENT + r"|\bkursbüroleit\w*", I)
+
+
+def _education(title: str, source: str = "") -> bool:
+    if EDUCATION_NOT.search(LEADS_LANGUAGES.sub(" ", title)):
+        return False
+    if EDUCATION_TITLE.search(title):
+        return True
+    return bool(PROGRAMME_PLANNING.search(title)) and (bool(PROGRAMME_CONTEXT.search(title)) or source.startswith(CULTURE_BOARDS))

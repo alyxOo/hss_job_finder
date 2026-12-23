@@ -1,0 +1,123 @@
+name: HSS Job Finder
+
+on:
+  schedule:
+    - cron: "17 5 * * *"   # täglich 6:17 Uhr (Winterzeit) bzw. 7:17 Uhr (Sommerzeit)
+    - cron: "47 15 * * *"  # und 16:47 Uhr (Winterzeit): zweiter Lauf, damit mehr Anzeigen gelesen werden
+  workflow_dispatch:        # Knopf "Run workflow" zum Starten von Hand
+    inputs:
+      review:
+        description: "Stellen mit Anzeigentext zum Durchsehen in den Branch data legen (review.jsonl.gz)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write           # Merkzettel im Branch "data" speichern
+  pages: write
+  id-token: write
+
+concurrency:
+  group: hss_job_finder
+  cancel-in-progress: false
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      TZ: Europe/Berlin   # Stand und Datum im Bericht in deutscher Zeit
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Installieren
+        run: pip install ".[abroad]"
+
+      # Der Merkzettel liegt im eigenen Branch "data", damit main keine Commits vom Bot bekommt
+      # und vor eigenen Änderungen kein Pull nötig ist.
+      - name: Merkzettel holen
+        run: |
+          mkdir -p data
+          if git fetch --depth=1 origin data 2>/dev/null; then
+            git show FETCH_HEAD:state.json > data/state.json
+            echo "Merkzettel aus Branch data geholt"
+            # Stellen, die hss_job_finder_browser auf dem eigenen Rechner gelesen und hier abgelegt hat
+            if git show FETCH_HEAD:browser.yaml > data/browser.yaml 2>/dev/null; then
+              echo "Im Browser gelesene Stellen geholt"
+            else
+              rm -f data/browser.yaml
+            fi
+          else
+            echo "Kein Merkzettel vorhanden, alle Stellen gelten als neu"
+          fi
+
+      # Ortsdaten von GeoNames für den Umkreisfilter: einmal laden, danach aus dem Cache (alle 90 Tage neu)
+      - uses: actions/cache@v4
+        with:
+          path: data/geonames
+          key: geonames-${{ github.run_id }}
+          restore-keys: geonames-
+
+      - name: Stellen suchen
+        run: hss_job_finder --config config.yaml --no-browser -v ${{ inputs.review && '--review' || '' }}
+
+      # Der Branch data besteht immer aus genau einem Commit: Der neue Stand ersetzt den alten, statt sich
+      # anzuhängen. Die übrigen Dateien dort (browser.yaml vom Browser-Skript) bleiben erhalten. Hat inzwischen
+      # jemand anderes in den Branch geschrieben, lehnt GitHub ab und der Schritt versucht es noch einmal.
+      - name: Merkzettel speichern
+        run: |
+          # Commits unter dem Konto des Repository-Besitzers mit seiner noreply-Adresse
+          git config user.name "${{ github.repository_owner }}"
+          git config user.email "${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com"
+          saved=""
+          for attempt in 1 2 3; do
+            if git fetch --depth=1 origin data 2>/dev/null; then base=$(git rev-parse FETCH_HEAD); else base=""; fi
+            export GIT_INDEX_FILE=/tmp/data.index
+            rm -f "$GIT_INDEX_FILE"
+            if [ -n "$base" ]; then git read-tree "$base"; fi
+            git update-index --add --cacheinfo "100644,$(git hash-object -w data/state.json),state.json"
+            if [ -f data/review.jsonl.gz ]; then
+              git update-index --add --cacheinfo "100644,$(git hash-object -w data/review.jsonl.gz),review.jsonl.gz"
+            else
+              git update-index --force-remove review.jsonl.gz
+            fi
+            tree=$(git write-tree)
+            unset GIT_INDEX_FILE
+            if [ -n "$base" ] && [ "$tree" = "$(git rev-parse "$base^{tree}")" ]; then
+              echo "Merkzettel unverändert"; saved=yes; break
+            fi
+            commit=$(git commit-tree "$tree" -m "Daten $(date +%F)")
+            if git push origin "$commit:refs/heads/data" ${base:+--force-with-lease=refs/heads/data:$base}; then
+              saved=yes; break
+            fi
+            echo "Branch data wurde inzwischen geändert, neuer Versuch"
+          done
+          [ -n "$saved" ]
+
+      - name: Seite zusammenstellen
+        run: |
+          mkdir -p _site
+          cp data/latest.html _site/index.html
+          cp data/reports/hss_job_finder_*.csv _site/jobs.csv
+          if [ -f data/places.json ]; then cp data/places.json _site/places.json; fi
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  # Veröffentlichen als eigener Job nach dem Hochladen: Im selben Job fand GitHub die gerade hochgeladene Seite
+  # manchmal noch nicht ("No artifacts named github-pages", 12/2026).
+  deploy:
+    needs: search
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

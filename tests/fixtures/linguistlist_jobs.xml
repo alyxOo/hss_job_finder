@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--  Ausschnitt aus https://linguistlist.org/issues/rss/jobs, abgerufen am 13.12.2026. Item 3 und 4 aus Titeln der LINGUIST List nachgebaut. -->
+<rss version="2.0">
+        <channel>
+                <title>The LINGUIST List: Jobs</title>
+                <link>https://linguistlist.org</link>
+                <item>
+                        <title>Jobs: Associate Professor/ Assistant Professor, The Hang Seng University of Hong Kong</title>
+                        <link>https://linguistlist.org/issues/37/4157/</link>
+                        <guid idPermalink="true">https://linguistlist.org/issues/37/4157/</guid>
+                        <pubDate>2026-12-11T06:05:02.332569-05:00</pubDate>
+                        <description>Description: The Hang Seng University of Hong Kong (HSUHK) is a non-profit private liberal-arts-oriented university with six Schools.</description>
+                </item>
+                <item>
+                        <title>Jobs: Part-Time AI Linguist &amp; Data Annotator, Fish Audio</title>
+                        <link>https://linguistlist.org/issues/37/4156/</link>
+                        <guid idPermalink="true">https://linguistlist.org/issues/37/4156/</guid>
+                        <pubDate>2026-12-11T06:05:02.179492-05:00</pubDate>
+                        <description>Description: At Fish Audio, we are building an in-house team of dedicated linguists to help train, evaluate, and improve speech models.</description>
+                </item>
+                <item>
+                        <title>Jobs: German; Pragmatics, Semantics, Syntax: Wissenschaftliche*n Mitarbeiter*in (m/w/d) für Linguistik, Ruhr-Universität Bochum (RUB)</title>
+                        <link>https://linguistlist.org/issues/37/300/</link>
+                        <pubDate>2026-01-26T07:05:00-05:00</pubDate>
+                        <description>Description: Wir suchen zum 01.08.2026 eine*n Wissenschaftliche*n Mitarbeiter*in. Die Möglichkeit zur Promotion ist gegeben.</description>
+                </item>
+                <item>
+                        <title>Jobs: General Linguistics, Linguistic Theories, Syntax: Ph.D. Assistant, University of Geneva</title>
+                        <link>https://linguistlist.org/issues/37/301/</link>
+                        <pubDate>2026-01-26T07:05:00-05:00</pubDate>
+                        <description>Description: Ph.D. position in syntax.</description>
+                </item>
+        </channel>
+</rss>

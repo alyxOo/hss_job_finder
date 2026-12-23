@@ -1,0 +1,250 @@
+"""Doppelte Anzeigen, Orte und Arbeitgeber, die in der echten Liste vom 22.12.2026 falsch oder leer waren."""
+import copy
+
+import pytest
+
+from hss_job_finder import geo, places
+from hss_job_finder.cli import manual_jobs
+from hss_job_finder.duplicates import bundle
+from hss_job_finder.model import Job
+from hss_job_finder.sources import pages
+
+
+def job(source, title, employer="", place="", country="Deutschland", url=""):
+    return Job(source=source, title=title, employer=employer, place=place, country=country,
+               url=url or f"https://example.org/{abs(hash((source, title, employer, place)))}")
+
+
+SAME = [
+    # Titel nennt den Ort, eine Börse kennt den Arbeitgeber nicht
+    (job("Jobware", "Lehrkraft für Deutschkurse (m/w/d) in Hatzfeld (Eder)", "Johanniter-Unfall-Hilfe e.V.", "Kassel"),
+     job("baito", "Lehrkraft für Deutschkurse (m/w/d) in Hatzfeld (Eder)", "", "Hatzfeld (Eder)")),
+    # langer eigener Titel, eine Seite ohne Ort und Arbeitgeber
+    (job("Hueber", "CAU Kiel: DaF-Lehrkräfte (m/w/d) zur Unterstützung unseres Teams von Lehrbeauftragten gesucht", "", "Kiel"),
+     job("Forum", "CAU Kiel: DaF-Lehrkräfte (m/w/d) zur Unterstützung unseres Teams von Lehrbeauftragten gesucht", "", "", "")),
+    # derselbe Arbeitgeber, anders geschrieben
+    (job("Indeed", "Bildungsreferent*in (m/w/d) Naturwissenschaften/Pädagogik", "Ijf", "Heilbronn"),
+     job("StepStone", "Bildungsreferent*in (m/w/d) Naturwissenschaften/Pädagogik", "Initiative Junge Forscherinnen und Forscher e.V.", "Heilbronn")),
+    (job("Indeed", "Lehrkraft (m/w/d) Deutsch", "Berufsbildungszentrum Augsburg der Lehmbaugruppe gGmbH", "Neu-Ulm"),
+     job("Arbeitsagentur", "Lehrkraft (m/w/d) Deutsch", "Augsburger Lehmbaugruppe GmbH", "Neu-Ulm")),
+    (job("KULTweet", "Kulturmanager:in (m/w/d) für den Kulturverband Sathmarense in Satu Mare", "ifa - Institut für Auslandsbeziehungen", "Satu Mare/ Sathmar", "Rumänien"),
+     job("ifa", "Kulturmanager:in (m/w/d) für den Kulturverband Sathmarense in Satu Mare", "Institut für Auslandsbeziehungen", "Sathmar", "Rumänien")),
+    (job("Arbeitsagentur", "Lehrkraft (m/w/d) für Deutsch als Zweitsprache (DaZ)", "SIS gemeinnützige gGmbH", "Berlin"),
+     job("Klett Gruppe", "Lehrkraft (m/w/d) für Deutsch als Zweitsprache (DaZ)", "SIS Swiss International School gGmbH", "Berlin")),
+    # "Lektorin/Lektor" und "Lektor*in" ist derselbe Titel
+    (job("Börsenblatt", "Lektorin/Lektor (m/w/d)", "Verlag Klaus Wagenbach", "Berlin"), job("KULTweet", "Lektor*in", "Verlag Klaus Wagenbach GmbH", "Berlin")),
+    (job("Arbeitsagentur", "Kulturmanagerin / Kulturmanager (m/w/d) Museum", "Stadt Haselünne", "Haselünne"), job("KULTweet", "Kulturmanager:in Museum", "Stadt Haselünne", "Haselünne")),
+    # gebräuchliche Abkürzungen, Jobbörse statt Arbeitgeber, Kürzel in beiden Namen
+    (job("Indeed", "Netzwerkkoordinator (m/w/d) Business Improvement Districts", "IHK Berlin", "Berlin"),
+     job("StepStone", "Netzwerkkoordinator (m/w/d) Business Improvement Districts", "Industrie- und Handelskammer zu Berlin", "10623 Berlin")),
+    (job("Indeed", "Minijob Sozial- und Quartiersmanagement (m/w/d)", "GESOBAU AG", "Berlin"),
+     job("Indeed", "Minijob Sozial- und Quartiersmanagement (m/w/d)", "meinestadt.de", "Berlin")),
+    (job("KULTweet", "Wissenschaftliche Mitarbeit Wissensmanagement", "DIPF | Leibniz-Institut für Bildungsforschung", "Berlin"),
+     job("Indeed", "Wissenschaftliche Mitarbeit Wissensmanagement", "German Institute for International Educational Research (DIPF)", "Berlin")),
+]
+DIFFERENT = [
+    # gleicher Allerweltstitel, verschiedene Arbeitgeber am selben Ort
+    (job("Indeed", "Dozent Deutsch als Fremdsprache Hamburg", "Kolping Akademie", "Hamburg"),
+     job("Indeed", "Dozent Deutsch als Fremdsprache Hamburg", "Berlitz Deutschland GmbH", "Hamburg")),
+    (job("Indeed", "Technischer Redakteur (m/w/d)", "Institut für Berufspädagogik", "Stuttgart"),
+     job("Indeed", "Technischer Redakteur (m/w/d)", "Institut für Bildung Stuttgart", "Stuttgart")),
+    # Gattungswörter wie Verlag, Leibniz-Institut oder "Berliner" verbinden nichts
+    (job("Börsenverein", "Lektor:in (m/w/d) in Vollzeit", "BeBra Verlag", "Berlin"), job("KULTweet", "Lektor*in", "Verlag Klaus Wagenbach GmbH", "Berlin")),
+    (job("Indeed", "Wissenschaftliche Mitarbeit", "Leibniz-Institut für Raumbezogene Sozialforschung", "Berlin"),
+     job("KULTweet", "Wissenschaftliche Mitarbeit", "Leibniz-Zentrum Moderner Orient", "Berlin")),
+    (job("Indeed", "Volontariat Kommunikation", "Berliner Festspiele", "Berlin"), job("KULTweet", "Volontariat Kommunikation", "Berliner Stadtmission", "Berlin")),
+    # der Stadtname allein macht aus zwei Einrichtungen nicht eine
+    (job("Indeed", "Lehrkraft (m/w/d) Deutsch", "Volkshochschule Stuttgart", "Stuttgart"),
+     job("Indeed", "Lehrkraft (m/w/d) Deutsch", "Sprachschule Stuttgart West", "Stuttgart")),
+    # Goethe-Institute in verschiedenen Ländern
+    (job("Goethe-Institut Bulgarien", "Honorarlehrkräfte", "", "", "Bulgarien"),
+     job("Goethe-Institut Ruanda", "Honorarlehrkräfte", "", "", "Ruanda")),
+    (job("Forum", "Honorarkräfte für Deutsch als Zweitsprache gesucht", "", "", ""),
+     job("Hueber", "Honorarkräfte für Deutsch als Zweitsprache gesucht", "Sprachinstitut Nord", "Lübeck", "Schweden")),
+]
+
+
+@pytest.mark.parametrize("a,b", SAME, ids=[a.title[:30] for a, _ in SAME])
+def test_same_job_is_shown_once(a, b):
+    assert len(bundle([a, b])) == 1 and len(bundle([b, a])) == 1
+
+
+@pytest.mark.parametrize("a,b", DIFFERENT, ids=[a.title[:30] for a, _ in DIFFERENT])
+def test_different_jobs_stay_apart(a, b):
+    assert len(bundle([a, b])) == 2 and len(bundle([b, a])) == 2
+
+
+def test_a_third_posting_joins_two_groups():
+    # Indeed und Glassdoor nennen verschiedene Arbeitgeber, die Jobbörse des Börsenvereins keinen: eine Stelle
+    title = "Lektor:in (m/w/d) in Vollzeit, BeBra Verlag, Berlin"
+    three = [job("Indeed", title, "Landesverband Nord e. V.", "Berlin"),
+             job("Glassdoor", title, "Börsenverein des Deutschen Buchhandels", "Berlin"),
+             job("Börsenverein", title, "", "", "")]
+    for order in ((0, 1, 2), (2, 1, 0), (1, 2, 0)):
+        only, = bundle([copy.deepcopy(three[i]) for i in order])
+        assert only.place == "Berlin" and len(only.others) == 2
+
+
+def test_shortened_titles_of_the_same_job():
+    # KULTweet kürzt oder verlängert Titel: "... der Deutschen in Vollzeit, befristet" und "... in Kronstadt/Brașov, Rumänien"
+    a = job("KULTweet", "Kulturmanager:in (m/w/d) für das Demokratische Forum der Deutschen in Vollzeit, befristet",
+            "ifa - Institut für Auslandsbeziehungen", "Kronstadt/ Brașov, Rumänien", "Rumänien")
+    b = job("ifa", "Kulturmanager:in (m/w/d) für das Demokratische Forum der Deutschen in Kronstadt/Brașov, Rumänien",
+            "Institut für Auslandsbeziehungen (ifa)", "Kronstadt", "Rumänien")
+    c = job("KULTweet", "Kulturmanager:in (m/w/d) für den Kulturverband Sathmarense in Vollzeit, befristet",
+            "ifa - Institut für Auslandsbeziehungen", "Satu Mare/ Sathmar, Rumänien", "Rumänien")
+    d = job("ifa", "Kulturmanager:in (m/w/d) für den Kulturverband Sathmarense in Satu Mare/Sathmar, Rumänien",
+            "Institut für Auslandsbeziehungen (ifa)", "Sathmar", "Rumänien")
+    assert len(bundle([a, b, c, d])) == 2 and len(bundle([d, b, c, a])) == 2
+    # anderer Ort oder anderer Arbeitgeber: zwei Stellen
+    e = job("Indeed", "Lehrkraft Deutsch als Zweitsprache Integrationskurs", "Kolping Akademie", "Ulm")
+    f = job("Indeed", "Lehrkraft Deutsch als Zweitsprache Integrationskurs Jugendliche", "Kolping Akademie", "Aalen")
+    g = job("Indeed", "Lehrkraft Deutsch als Zweitsprache Integrationskurs Jugendliche", "Berlitz", "Ulm")
+    assert len(bundle([e, f, g])) == 3
+    # dieselbe Quelle führt zwei Anzeigen eines Arbeitgebers: zwei Stellen (PwC, Arbeitsagentur, 22.12.2026)
+    h = job("Arbeitsagentur", "(Senior) Manager - Financial Crime, Compliance & Governance Technology (w/m/d)", "PwC", "Berlin")
+    i = job("Arbeitsagentur", "(Senior)Manager - Financial Crime Compliance (w/m/d)", "PwC", "Berlin")
+    # ein Minijob ist nicht die volle Stelle
+    k = job("Arbeitsagentur", "Social Media Manager / Content Creator (m/w/d) – Minijob", "Rossel", "Kaiserslautern")
+    m = job("Indeed", "Social Media Manager / Content Creator (m/w/d) – Teilzeit/Vollzeit", "Rossel", "Kaiserslautern")
+    assert len(bundle([h, i])) == 2 and len(bundle([k, m])) == 2
+
+
+def test_joined_groups_keep_their_addresses():
+    # Nach dem Zusammenlegen führt auch eine bekannte Adresse mit anderem Titel zur gemeinsamen Gruppe
+    title = "Lektor:in (m/w/d) in Vollzeit, BeBra Verlag, Berlin"
+    glassdoor = job("Glassdoor", title, "Börsenverein des Deutschen Buchhandels", "Berlin", url="https://example.org/gd")
+    again = job("Google", "Lektor:in BeBra", "BeBra", "Berlin", url="https://example.org/gd")
+    only, = bundle([job("Indeed", title, "Landesverband Nord e. V.", "Berlin"), glassdoor, job("Börsenverein", title, "", "", ""), again])
+    assert len(only.others) == 3
+
+
+def test_bundle_prefers_a_city_over_a_country():
+    title = "CAU Kiel: DaF-Lehrkräfte (m/w/d) zur Unterstützung unseres Teams von Lehrbeauftragten gesucht"
+    only, = bundle([job("Uni Kiel", title, "", "Deutschland"), job("Hueber", title, "", "Kiel")])
+    assert only.place == "Kiel"
+
+
+# ---------- Ort aus dem Titel ----------
+@pytest.fixture()
+def index():
+    i = geo.Index()
+    for n, (name, lat, lon) in enumerate([("Potsdam", 52.4, 13.06), ("Berlin", 52.52, 13.41), ("Hamburg", 53.55, 9.99), ("Reutlingen", 48.49, 9.2)]):
+        i.cities[("DE", geo.norm(name))] = (lat, lon, 100000, n)
+    return i
+
+
+@pytest.mark.parametrize("title,place,want", [
+    ("Stadt- und Regionalplaner/in (m/w/d) (Potsdam)", "", "Potsdam"),                       # SRL
+    ("Lektorin/Lektor (m/w/d), Verlag Klaus Wagenbach, Berlin", "", "Berlin"),              # Börsenverein
+    ("Lehrkraft für Integrationskurse - Reutlingen", "", "Reutlingen"),
+    ("Dozent*in für BSK B2 (400) am Vormittag in Hamburg gesucht", "Conventstr", "Hamburg"),  # Straße statt Ort
+    ("Lehrkraft (m/w/d) (Teilzeit)", "", ""),                                                # keine Stadt
+    ("Lektorin in Berlin", "Hamburg", "Hamburg"),                                            # die Quelle kennt den Ort
+])
+def test_place_comes_from_the_title_when_the_source_has_none(index, title, place, want):
+    s = job("Test", title, "", place)
+    index.annotate([s])
+    assert s.place == want and bool(s.geo) == bool(want)
+
+
+def test_articles_are_no_cities(tmp_path):
+    assert places.from_institution("Unterrichten am Goethe-Institut Die Ausbildung dauert ein Jahr") == ("", "")
+    assert places.from_institution("Westsächsische Hochschule Zwickau sucht eine Lehrkraft") == ("Zwickau", "")
+    assert places.from_institution("Pädagogische Hochschule Ludwigsburg") == ("Ludwigsburg", "")
+    for name in ("Hochschule Fresenius", "Hochschule Mittelhessen", "Hochschule Rhein-Main"):
+        assert places.from_institution(name + " sucht")[0] == "", name
+    # Einträge aus einem älteren Lauf des Skripts tragen das Wort noch als Ort
+    f = tmp_path / "browser.yaml"
+    f.write_text("checked: '2026-12-19'\nkeep_days: 90\njobs:\n- {title: Grünes Diplom, url: 'https://example.org/1', place: Die, country: Großbritannien}\n", encoding="utf-8")
+    import datetime
+    assert manual_jobs([str(f)], today=datetime.date(2026, 12, 20))[0].place == ""
+
+
+# ---------- Arbeitgeber ----------
+def test_labels_on_a_card_are_no_employer():
+    html = '''<ul><li><h3><a href="/jobs/1">CAU Kiel: DaF-Lehrkräfte (m/w/d)</a></h3><p>Beginn: variabel</p><p>Kiel</p></li>
+      <li><h3><a href="/jobs/2">Dozent DaF (m/w/d)</a></h3><p>Sprachschule Nord</p></li></ul>'''
+    found = pages.jobs_from_links(html, "https://www.hueber.de/x", "Hueber", "/jobs/")
+    assert [s.employer for s in found] == ["", "Sprachschule Nord"]
+
+
+def test_configured_employer_wins_over_the_guess():
+    html = '<ul><li><h3><a href="/stelle/1">Redakteur Testentwicklung (m/w/d)</a></h3><p>vor Ort in Bad Homburg</p></li></ul>'
+
+    class Net:
+        def text(self, url, **kw):
+            return html
+    entry = {"name": "telc (Bad Homburg), Stellen", "url": "https://www.telc.net/x", "link_contains": "/stelle/", "employer": "telc gGmbH"}
+    assert [s.employer for s in pages.watch(Net(), entry, {})] == ["telc gGmbH"]
+
+
+def test_goethe_jobs_name_their_employer_on_the_page():
+    from hss_job_finder.report import _row
+    assert _row(job("Goethe-Institut Ruanda", "Honorarlehrkräfte", "", "Kigali", "Ruanda"))["employer"] == "Goethe-Institut"
+    assert _row(job("Forum", "Honorarlehrkräfte"))["employer"] == ""
+
+
+def test_contact_person_of_a_feed_is_no_employer():
+    # romanistik.de nennt als Autor die Ansprechperson, die Berlin University Alliance den Arbeitgeber
+    feed = """<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom">
+      <entry><title>Programm mobiklasse.de in Frankreich</title><link href="https://example.org/1"/><author><name>%s</name></author><summary>Text</summary></entry></feed>"""
+    names = {"Erika Mustermann": "", "Prof. Dr. Erika Muster-Beispiel": "", "Berlin University Alliance": "Berlin University Alliance",
+             "Freie Universität Berlin": "Freie Universität Berlin", "DFKI": "DFKI", "Technische Hochschule Wildau": "Technische Hochschule Wildau"}
+    for name, want in names.items():
+        assert pages.jobs_from_feed(feed % name, "Test")[0].employer == want, name
+
+
+def test_job_blog_names_employer_title_and_deadline():
+    """Gesines Jobtipps schreibt "Arbeitgeber: Titel, Frist" in den Titel (23.12.2026)."""
+    import datetime
+    feed = """<?xml version="1.0"?><rss><channel>%s</channel></rss>""" % "".join(
+        f"<item><title>{t}</title><link>https://example.org/{i}</link></item>" for i, t in enumerate([
+            "Deutsche Chorjugend: Projektmanager:in für bundesweite Singaktionen (m/w/d), 10.1.",
+            "Falling Walls Foundation: Project Manager (gn) Programme Berlin Science Week, ohne Bewerbungsfrist",
+            "Minor – Projektkontor für Bildung und Forschung: Projektmitarbeit (w/m/d) – Erprobung von KI, 30.12.",
+            "The ITSCI Organisation: Reporting Officer, no deadline", "Referent*in Stadtentwicklung (m/w/d)"]))
+
+    class Net:
+        def text(self, url, **kw):
+            return feed
+    found = pages.watch(Net(), {"name": "Gesines Jobtipps", "url": "https://example.org/feed/", "employer_in_title": True}, {}, today=datetime.date(2026, 12, 23))
+    assert [(s.employer, s.title, s.deadline) for s in found] == [
+        ("Deutsche Chorjugend", "Projektmanager:in für bundesweite Singaktionen (m/w/d)", "2027-01-10"),
+        ("Falling Walls Foundation", "Project Manager (gn) Programme Berlin Science Week", ""),
+        ("Minor – Projektkontor für Bildung und Forschung", "Projektmitarbeit (w/m/d) – Erprobung von KI", "2026-12-30"),
+        ("The ITSCI Organisation", "Reporting Officer", ""), ("", "Referent*in Stadtentwicklung (m/w/d)", "")]
+
+
+def test_invisible_hyphens_do_not_split_words():
+    from hss_job_finder.model import normalize_text
+    assert normalize_text("Strate\u00adgische Kommu\u00adni\u00adkation\u200b") == "Strategische Kommunikation"
+
+
+def test_book_trade_ads_name_publisher_and_town_in_the_title():
+    """Die Jobbörse des Börsenvereins schreibt "Titel, Verlag, Ort". Indeed, Glassdoor und stellenanzeigen.de übernehmen
+    das und nennen den Verband als Arbeitgeber (23.12.2026)."""
+    found = bundle([
+        job("Börsenverein des Deutschen Buchhandels, Jobbörse", "Volontariat (m/w/d)/Presse- und Öffentlichkeitsarbeit, Gerstenberg Verlag, Hildesheim", "", "", ""),
+        job("Glassdoor, Germanistik", "Volontariat Herstellung Druck und digital, Verlag Frank & Timme, Berlin", "Börsenverein des Deutschen Buchhandels", "Berlin"),
+        job("stellenanzeigen.de, Lektorat", "Volontär:in (m/w/d) im Projektmanagement und Lektorat gesucht, Leipzig", "Landesverband Nord e. V.", "Leipzig"),
+        job("Indeed", "Referent (m/w/d) für Musik, Kunst und Theater", "Landesverband Nord e. V.", "Kiel"),
+        job("Indeed", "Lektorat, Korrektorat, Satz", "Druckerei Meier", "Bonn")])
+    assert [(s.title, s.employer, s.place) for s in found] == [
+        ("Volontariat (m/w/d)/Presse- und Öffentlichkeitsarbeit", "Gerstenberg Verlag", "Hildesheim"),
+        ("Volontariat Herstellung Druck und digital", "Verlag Frank & Timme", "Berlin"),
+        ("Volontär:in (m/w/d) im Projektmanagement und Lektorat gesucht", "", "Leipzig"),
+        ("Referent (m/w/d) für Musik, Kunst und Theater", "Landesverband Nord e. V.", "Kiel"),
+        ("Lektorat, Korrektorat, Satz", "Druckerei Meier", "Bonn")]
+
+
+def test_the_same_publisher_job_from_two_boards():
+    found = bundle([
+        job("Indeed", "Lektorin/Lektor (m/w/d), Verlag Klaus Wagenbach, Berlin", "Landesverband Nord e. V.", "Berlin, BE, Germany"),
+        job("Börsenblatt medien.jobs, Lektorat", "Lektorin/Lektor", "Verlag Klaus Wagenbach GmbH", "Berlin")])
+    assert len(found) == 1 and "Wagenbach" in found[0].employer
+
+
+def test_unusual_asterisks_are_read_like_the_usual_one():
+    from hss_job_finder.model import normalize_text
+    assert normalize_text("Mitarbeiter\u2217in") == "Mitarbeiter*in"

@@ -1,0 +1,99 @@
+"""Gemeinsames Datenmodell für alle Quellen."""
+from __future__ import annotations
+
+import hashlib
+import re
+from dataclasses import dataclass, field
+
+
+def normalize_text(text: str) -> str:
+    """Leerraum zusammenfassen und Ränder abschneiden."""
+    text = re.sub(r"[\u00ad\u200b\u200c\u200d\u2060\ufeff]", "", text or "")  # auch weiche Trennstriche
+    text = text.replace("\u2217", "*")  # "Mitarbeiter∗in" mit dem Rechenzeichen
+    return re.sub(r"\s+", " ", text).strip()
+
+
+@dataclass
+class Job:
+    source: str                 # z. B. "Arbeitsagentur", "Goethe-Institut Paris"
+    title: str
+    url: str
+    employer: str = ""
+    place: str = ""
+    country: str = ""              # leer oder "Deutschland" heißt Inland
+    date_text: str = ""             # Veröffentlichung, Beginn oder Frist, wie die Quelle es liefert
+    context: str = ""           # Umgebungstext für Filter und Hinweise
+    trusted: bool = False  # Quelle ist selbst schon DaF-nah (Goethe, DAAD)
+    require_job_word: bool = False  # Seitenbeobachter: Titel muss nach Stelle klingen
+    manual: bool = False  # aus einer Handliste (von Hand geprüft oder vom Browser-Skript schon gefiltert): kein Themenfilter
+    always_show: bool = False  # z. B. "Seite geändert", ohne Filter
+    description: str = ""      # voller Anzeigentext, falls vorhanden (für Anforderungen und Sprachen)
+    ad_language: str = ""  # "de" oder "en", wenn bekannt
+    preset_area: str = ""   # Quelle gehört fest zu einem Bereich: "daf" (Goethe, DAAD), "linguistik" (LINGUIST List)
+    # Vom Filter gesetzt
+    score_points: int = 0
+    hints: list[str] = field(default_factory=list)
+    new: bool = False
+    first_seen: str = ""
+    requirements: list[str] = field(default_factory=list)
+    languages: list[str] = field(default_factory=list)
+    ad_read: bool = False
+    areas: list[str] = field(default_factory=list)
+    level: str = ""
+    salary: str = ""            # wie angegeben, z. B. "TV-L E13" oder "24–26 €/Std"
+    age_min: int | None = None  # Altersgrenze für Bewerbende laut Anzeige
+    age_max: int | None = None
+    whv_max: int | None = None    # Höchstalter für ein Working-Holiday-Visum im Land der Stelle
+    subfields: list[str] = field(default_factory=list)  # Linguistik: phonetik, syntax, ...
+    any_degree: bool = False  # Anzeige verlangt nur einen Abschluss, kein bestimmtes Fach
+    others: list[dict] = field(default_factory=list)  # dieselbe Stelle bei anderen Quellen oder an anderen Orten
+    dead: bool = False             # Anzeige antwortet mit 404 oder 410, also nicht mehr online
+    weekly_hours: float | None = None  # Wochenstunden laut Anzeige, stehen auf der Seite neben dem Gehalt
+    hurdles: list[str] = field(default_factory=list)  # was laut Anzeige fehlt (Promotion, Lehramt, Sprache ...)
+    highlight: bool = False        # wird im Bericht oben angeheftet
+    address: str = ""             # Postanschrift aus dem Anzeigentext
+    deadline: str = ""            # Bewerbungsfrist als ISO-Datum, aus dem Datumsfeld oder dem Anzeigentext
+    hum_q: str | None = None       # "fits", "general" oder "" laut Anzeigentext, None = noch nicht gelesen
+    evidence: dict = field(default_factory=dict)  # Anforderung -> Textstelle der Anzeige, die sie belegt
+    work: list[str] = field(default_factory=list)  # laut Anzeige: Homeoffice, Gleitzeit, befristet, unbefristet, Anstellung, Honorar, Zeitarbeit
+    geo_mis: str = ""              # Textstelle, an der nur ein für Kulturgeographie fremdes Fach verlangt wird
+    fit_deg: str = ""              # Textstelle mit einem Studium, das ein Abschluss in Kulturgeographie erfüllt
+    # Verlangtes Studium je Fachgebiet: {"ling": ["own", Textstelle]}, Arten siehe filters/degrees.py
+    degree_fit: dict[str, list[str]] = field(default_factory=dict)
+    biz_req: str = ""              # Textstelle, an der nur ein Wirtschafts- oder Designfach verlangt wird (Marketing)
+    tech_req: str = ""             # Textstelle, an der ein Technikfach verlangt wird (Technische Redaktion)
+    remote: bool = False           # laut Quelle oder Anzeigentext vollständig ortsunabhängig
+    from_run: str = ""            # Datum, wenn die Stelle aus einem früheren Lauf übernommen wurde (Quelle ausgefallen)
+    from_page: dict = field(default_factory=dict)  # Arbeitgeber, Ort, Land, Frist aus den schema.org-Daten der Anzeigenseite
+    start: str = ""                # Beginn laut Anzeige: ISO-Datum oder "sofort"
+    term_end: str = ""             # befristet bis (ISO-Datum)
+    term_months: int = 0           # befristet für so viele Monate, wenn die Anzeige eine Dauer statt eines Datums nennt
+    geo: tuple[float, float] | None = None  # Breite und Länge des Orts (geo.py), für den Umkreisfilter der Seite
+    city_de: str = ""  # deutscher Name des Orts, wenn die Stelle über den Ortsnamen verortet ist (geo.py)
+    district: str = ""  # Berlin: "Berlin-<Ortsteil> (<Bezirk>)" oder "Berlin-<Bezirk>" (berlin.py)
+    # Fachgebiet der Suche, die die Stelle gefunden hat: "geo" (Kulturgeographie) oder leer (alle Fachgebiete).
+    # Eine Stelle aus einer Suche für die Kulturgeographie bekommt nur Bereiche dieses Fachgebiets.
+    field: str = ""
+
+    def __post_init__(self) -> None:
+        self.title = normalize_text(self.title)
+        self.employer = normalize_text(self.employer)
+        self.place = normalize_text(self.place)
+        self.context = normalize_text(self.context)[:600]
+
+    @property
+    def key(self) -> str:
+        """Stabiler Schlüssel für 'schon gesehen'.
+
+        Eine eigene URL je Stelle ist der beste Schlüssel. Zeigt die URL nur
+        auf die Sammelseite (Anker oder gleiche Seite für mehrere Einträge),
+        zählt der Titel mit.
+        """
+        base = self.url
+        if "#" in self.url or not self.url:
+            base = f"{self.url.split('#')[0]}|{self.title.lower()}"
+        return hashlib.sha1(f"{self.source}|{base}".encode()).hexdigest()[:16]
+
+    @property
+    def abroad(self) -> bool:
+        return bool(self.country) and self.country.lower() not in {"deutschland", "germany", "de"}

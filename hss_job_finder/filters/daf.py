@@ -1,0 +1,157 @@
+"""Deutsch als Fremd- und Zweitsprache: Wortlisten, Deutsch als Fach, Ausschlüsse und die DaF-Prüfung."""
+from __future__ import annotations
+
+import re
+
+from ..model import Job
+from .base import I, _hits
+
+# Treffer, die allein schon eine DaF-Stelle anzeigen
+STRONG = [
+    # "Beauftragte*r für Sprachkurse und Prüfungen" (Goethe-Institut): meist eine Lehrstelle mit Kursorganisation
+    re.compile(r"beauftragte\w*[^.]{0,30}\bsprachkurs\w*|sprachkurse?\s+(?:und|u\.|&)\s+prüfung\w*", I),
+    # Auch gekürzt: die Arbeitsagentur schneidet lange Titel ab ("... für Deutsch als Frem...")
+    re.compile(r"deutsch\s+als\s+(fre|zw)", I),
+    re.compile(r"(?<![\w/])DaF(?![\w])"),          # nur genau "DaF", nie "DAF"
+    re.compile(r"(?<![\w/])DaZ(?![\w])"),
+    re.compile(r"german\s+as\s+a\s+(foreign|second)\s+language", I),
+    re.compile(r"integrationskurs", I),
+    re.compile(r"berufssprachkurs", I),
+    re.compile(r"erstorientierungskurs\w*", I),  # BAMF-Kurse für Neuzugewanderte, Unterricht in einfachem Deutsch
+    re.compile(r"(?<![\w/])(?:Job-?)?BSK(?![\w])"),     # Berufssprachkurs, nur in Großbuchstaben
+    re.compile(r"\bdaf[-\s]?(?:dozent|lehr|lektor|trainer|kursleit)", I),  # auch "DAFDozent"
+    re.compile(r"alphabetisierungskurs", I),
+    re.compile(r"\bda[fz]\s*/\s*da[fz]\b", I),           # "DAF/DAZ" in Großbuchstaben, nie Lkw
+    re.compile(r"fachsprach(?:prüfung|kurs)\w*", I),        # Fachsprachprüfung Medizin/Pflege: Deutsch für Fachkräfte
+    re.compile(r"\bdeutsch-?(lehr|dozent|trainer|tutor|kurs|assistent|lektor|förder|unterricht)", I),
+    re.compile(r"\bdeutsch\w*[- ]kursleit\w*", I),  # "Deutsch4U-Kursleitung"
+    # Schweiz: "Lehrperson", "Kursleitung im Stundenlohn für Deutsch"
+    re.compile(r"\b(lehrperson\w*|kursleit\w*)\b[^.,;]{0,40}\bdeutsch\b", I),
+    re.compile(r"\b(sprach|deutsch)vermittlung\b|\bsprachvermittlung\s+deutsch", I),
+    re.compile(r"\b(lehrkr\w*|lehrer\w*|dozent\w*|trainer\w*|tutor\w*|kursleit\w*)\s+(\(\S+\)\s+)?(für\s+|im\s+bereich\s+)?deutsch\b", I),
+    re.compile(r"\bsprach(lehrkr|lehrer|dozent|trainer|coach)\w*\s+(\(\S+\)\s+)?(für\s+)?deutsch", I),
+    re.compile(r"\b(lehr|sprach|fremdsprachen)assistenz", I),
+    re.compile(r"\bteaching\s+assistant\b.*\b(deutsch|german)", I),
+    re.compile(r"\b(deutsch|daf|daad)[- ]?lektor", I),
+    re.compile(r"\bdeutschlern\w*|\bdeutsch-?angebot\w*", I),  # "digitales Deutschlernen" (Österreich Institut)
+    # Sprachförderung in Kitas und Schulen (in Baden-Württemberg "SprachFit"): auch mit DaF-/DaZ-Qualifikation (23.12.2026)
+    re.compile(r"\bsprachförder(?:kr|lehrkr|dozent)\w*", I),
+    re.compile(r"\bsprachassistent\w*\s+(?:für\s+)?(?:deutsch|german|daf)\b", I),
+    re.compile(r"\b(?:bewert|prüf)(?:er|ende)\w*\b[^.]{0,20}\bdeutsch\b", I),
+    re.compile(r"\blektor\w*\b[^.]{0,60}\b(deutsch|germanistik)", I),
+    re.compile(r"\bgerman\s+(language\s+)?(teacher|instructor|lecturer|tutor|trainer|assistant|lektor|teaching|faculty|educator)", I),
+    re.compile(r"\b(teacher|lecturer|instructor|professor|tutor|assistant|head|coordinator|examiner|moderator)\s+(in|of|for|with)\s+(\w+\s*(&|and|/|,)?\s*){0,2}german\b", I),
+    re.compile(r"\bgerman\s+\w+\s+(teacher|tutor|lecturer|instructor|educator)\b", I),
+    re.compile(r"\b(teacher|tutor|lecturer|instructor)\s*[-–:(]\s*german\b", I),
+    re.compile(r"\b(examiner|moderator|assessor)\b[^.]{0,40}\bgerman\b", I),
+    # Landessprachen, wie Indeed sie in den jeweiligen Ländern liefert
+    re.compile(r"\b(profesor|docente|maestr[oa]|educador|tutor)\w*(\W{1,3}a)?\b[^.]{0,30}\balem[aá]n\b|\balem[aá]n\b[^.]{0,20}\b(profesor|docente|maestr|educador)", I),
+    re.compile(r"\bprofessor\w*\s+de\s+alem[aã]o\b", I),
+    re.compile(r"\b(professeur|enseignant|formateur|formatrice)\w*\s+(d'|d’|de\s+l'|en\s+)allemand\b", I),
+    re.compile(r"\b(insegnante|docente|professore|professoressa)\s+(di\s+)?tedesco\b", I),
+    re.compile(r"\b(docent|leraar|lerares)\s+duits\b", I),
+    re.compile(r"\b(nauczyciel|lektor)\w*\s+(języka\s+)?niemieckiego\b", I),
+    re.compile(r"\b(lektor|učitel)\w*\s+(německého\s+jazyka|němčiny)\b", I),
+    re.compile(r"\balmanca\s+öğretmen", I),
+    re.compile(r"ドイツ語\s?(講師|教師|の先生|教員)|독일어\s?(강사|교사|선생)|德[语語]\s?(老师|老師|教师|教師|讲师|講師)"),
+    re.compile(r"\bgerman\s+(and|&|/)\s+\w+\s+(teacher|lecturer|instructor|tutor)", I),
+    re.compile(r"\b\w+\s+(and|&|/)\s+german\s+(teacher|lecturer|instructor|tutor)", I),
+    re.compile(r"\b(mfl|modern (foreign )?languages?)\b[^.]{0,40}\bgerman\b|\bgerman\b[^.]{0,40}\b(mfl|modern (foreign )?languages?)\b", I),
+    re.compile(r"\bgerman\s+studies\b", I),
+    re.compile(r"\bdeutsche[nr]?\s+sprach(e|kurse?)\b", I),
+    re.compile(r"\b(lehrkr(aft|äfte)|lehrer\w*|dozent\w*|sprachdozent\w*|trainer\w*)\b[^.|]{0,30}\b(für\s+(das\s+fach\s+)?)?deutsch\b(?!e|sprachig)|"
+               r"berufsbezogene\w*\s+(?:deutsch|sprachförder\w*)|deutsch\s+für\s+den\s+beruf", I),
+    re.compile(r"\bgoethe-institut\w*\b.*\b(lehrkr|unterricht|sprachkurs)", I),
+]
+
+# Schwache Treffer: zählen nur bei Quellen, die selbst DaF-nah sind (Goethe, DAAD)
+WEAK = [
+    re.compile(r"\b(honorar|vertrags|nachwuchs|orts)lehrkr", I),  # Goethe-Begriffe, anderswo auch für Mathe oder Pflege
+    re.compile(r"\blehrkr(aft|äfte)", I),
+    # Prüfende bei Sprachprüfungen (Goethe Algerien, Jordanien): zählt nur bei vertrauten Quellen oder mit DaF im Text
+    re.compile(r"\bprüfend\w*|\bprüfer(?:in|innen)?\b|\bbewertend\w*", I),
+    # "Sprachdozent", "Sprach- und Bewerbungsdozent*in": zählt nur zusammen mit DaF im Anzeigentext
+    re.compile(r"\bsprach(-\s+und\s+\w+?)?(dozent|lehrer|lehrkr|trainer)", I),
+    re.compile(r"\bunterricht", I),
+    re.compile(r"\bsprach(kurs|arbeit|abteilung|programm)", I),
+    re.compile(r"lektor(at|in|en)?\b", I),
+    re.compile(r"dozentur", I),
+    re.compile(r"prüf(ung|er)", I),
+    re.compile(r"\bteacher\b|\bteaching\b", I),
+]
+
+# Was nie eine DaF-Stelle ist, egal was sonst passt
+EXCLUDE = [
+    re.compile(r"\bdaf\s+(trucks?|dealer|service|lkw)", I),
+    re.compile(r"logopäd|sprachtherapeut|sprachheil|stimmtherap", I),
+    re.compile(r"zahnmedizin|zahnarzt", I),
+    re.compile(r"german[- ]speaking\s+(customer|sales|account|support|agent|recruiter)|customer\s+(service|support)", I),
+    re.compile(r"german\s+shepherd", I),
+    re.compile(r"\bai\s+(trainer|tutor)\b|\bai\s+training\b", I),
+]
+# Der Titel schließt Deutschlehrkräfte aus: "Onlinelehrer Norwegisch, Schwedisch, ... - KEINE DEUTSCHLEHRER"
+# (Glassdoor, 12/2026). Nur im Titel, im Anzeigentext kann "keine Deutschlehrer-Ausbildung nötig" stehen.
+NOT_GERMAN_TEACHING = re.compile(r"\bkeine\s+deutsch\s*-?\s*lehr\w*|\bno\s+german\s+teachers?\b", I)
+
+
+# Deutsch als Fach im Titel. "Deutsche Schule", "Deutschen Auslandsschule" und "deutschsprachig" zählen nicht.
+GERMAN_SUBJECT = re.compile(r"\bdeutsch(?!e[nrs]?\b|sprachig)|deutsche\w*\s+sprache|\bdaf\b|\bdaz\b|\bdam\b|"
+                            r"\bgerman\b(?!y)|alem[aá]n|allemand|tedesco|\bduits\b|niemieck", I)
+# "(German & English)" nennt die Unterrichtssprache, nicht das Fach
+TEACHING_LANGUAGES = re.compile(r"\(\s*(german|deutsch|english|englisch)\w*\s*(&|and|und|/|,)\s*(german|deutsch|english|englisch)\w*\s*\)", I)
+# Stellen für andere Fächer und Aufgaben an Schulen, die über Deutsche Auslandsschulen oder DaF-Begriffe im Kontext hereinkommen
+OTHER_ROLE = re.compile(r"erzieher\w*|kindergarten\w*|vorschul\w*|\bkita\b|krippe|grundschul\w*|primarschul\w*|primarstufe|"
+                        r"schulleitung|klassenleitung|gymnasiallehrer\w*|biolog\w*|chemi\w*|physik\w*|physics|mathemati\w*|"
+                        r"\bmaths?\b|\bkunst\b|\bart\b|musik\w*|\bmusic\b|\bsport\w*|geschicht\w*|history|geograph\w*|"
+                        r"informatik|computer\s+science|sachkunde|ethik|naturwissenschaft\w*|\bscience\b", I)
+# Verwaltung, Sozialarbeit und Vertrieb rund um Sprachkurse sind keine DaF-Stellen
+DAF_ADMIN = re.compile(r"sachbearbeit\w*|verwaltungsfachkraft|sozialpädagog\w*|sozialarbeiter\w*|"
+                       r"gewinnung\s+von\s+teilnehmenden|teilnehmendengewinnung|vertrieb\w*|"
+                       r"sekretariat\w*|gremien\w*|verwaltungs\w*|vorstandsassist\w*|geschäftsführungsassist\w*|teamassist\w*", I)
+# Stellen und Ausbildungen in der Pflege, bei denen ein Deutschkurs dazugehört. Wer dort unterrichtet, wird Dozent oder
+# Lehrkraft genannt.
+CARE_JOB = re.compile(r"^(?!.*\b(?:dozent|lehrkr|lehrer|trainer|kursleit|sprachlehr|tutor)).*(?:pflegehelf|pflegefach|pflegekr|altenpfleg|krankenpfleg)\w*", I)
+# Studienplätze für ein Bachelorstudium (auch dual) und Praktika im Bachelorstudium. Master und Promotion bleiben.
+STUDY_PROGRAM = re.compile(r"duale[sn]?\s+studium|dualstudier\w*|dual\w*\s+studier\w*|\bstudent\s+bachelor|"
+                           r"bachelor\s*(of\s+(arts|science))?\s*[-–(]?\s*(studium|studiengang|student)|bachelorstudi\w*|"
+                           r"(für\s+den|im)\s+studiengang\s+\W?bachelor|studienplatz|\bausbildung\s+zu[mr]\b|ausbildungsplatz|^\s*azubi\b|"
+                           r"undergraduate\s+(internship|research|summer|scholar|students?\b|program(me)?\b(?!\s+advis))", I)
+
+
+# Vermerk der Arbeitsagentur-Suche im Kontext ("· Suchbegriff: Germanistik", sources/arbeitsagentur.note_term)
+SEARCH_NOTE = re.compile(r"\s*·?\s*Suchbegriff:\s*[^·]+")
+
+
+PUBLISHING_TITLE = re.compile(r"lektorat|volontär\w*|volontariat|verlag\w*", I)
+
+
+def _daf(posting: Job, title: str) -> int | None:
+    """Punkte, wenn die Stelle eine DaF-Stelle ist, sonst None."""
+    subject_title = TEACHING_LANGUAGES.sub(" ", title)
+    has_german = bool(GERMAN_SUBJECT.search(subject_title))
+    if DAF_ADMIN.search(title) or CARE_JOB.match(title) or (OTHER_ROLE.search(subject_title) and not has_german):
+        return None
+    if posting.source.startswith("Lehrer weltweit") and not has_german \
+            and not re.search(r"Fächer:[^.]*\b(deutsch|daf|daz)", posting.context, I):
+        return None
+    strong_title = _hits(STRONG, title)
+    strong_context = _hits(STRONG, SEARCH_NOTE.sub(" ", posting.context))
+    weak = _hits(WEAK, title)
+    # Verlagsvolontariate und Lektorate im Verlag sind Redaktion, auch wenn eine DaF-Suche sie findet
+    if not strong_title and PUBLISHING_TITLE.search(title):
+        return None
+    familiar = posting.trusted and posting.preset_area in ("", "daf")
+    relevant = strong_title > 0 or (familiar and (weak > 0 or strong_context > 0))
+    # Aggregatoren liefern oft nur den Titel. Steht DaF nur im Kontext, reicht das
+    # bei freien Portalen, wenn der Titel nach Lehre klingt.
+    if not relevant and strong_context > 0 and weak > 0:
+        relevant = True
+    return 3 * strong_title + strong_context + weak if relevant else None
+
+
+CL_WORD = re.compile(r"computerlinguist\w*|computational linguist\w*", I)
+# Unterricht in einer anderen Sprache als Deutsch ("Full Time English Instructor", "Dutch Tutor", "ESL Instructor")
+OTHER_LANGUAGE_TEACHING = re.compile(
+    r"\b(english|englisch|dutch|niederländisch|japanese|japanisch|spanish|spanisch|french|französisch|italian|italienisch|"
+    r"chinese|chinesisch|mandarin|korean|koreanisch|arabic|arabisch|russian|russisch|portuguese|portugiesisch|esl|efl|"
+    r"second\s+language)\b[^.]{0,30}\b(instructor|tutor|teacher|trainer|lehrer\w*|lehrkraft|dozent\w*)", I)

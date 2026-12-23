@@ -1,0 +1,99 @@
+"""Welches Studium eine Anzeige verlangt, gemessen am eigenen Abschluss (filters/degrees.py)."""
+import pytest
+from hss_job_finder.filters.degrees import degree_match
+
+
+@pytest.mark.parametrize("text, kind", [
+    # eigenes Fach: Linguistik, Sprachwissenschaft, DaF, DaZ
+    ("Abgeschlossenes Studium oder eine Ausbildung im Bereich Sprachwissenschaft, Germanistik, Deutsch als Fremd- bzw. Zweitsprache", "own"),
+    ("Studium der Sprach- oder Kommunikationswissenschaften oder eine vergleichbare Qualifikation", "own"),
+    ("* Bachelor's degree in Translation, Localization, Linguistics, or a related field.", "own"),
+    ("erfolgreich abgeschlossenes Studium in „Deutsch als Fremdsprache“, „Deutsch als Zweitsprache“", "own"),
+    ("Abgeschlossenes Hochschulstudium (B. A. / M.A. / Diplom) mit Fachbezug DaF", "own"),
+    ("Hochschulstudium (Germanistik, DaF, DaZ Lehramt – 1. und 2. Staatsexamen oder Literaturwissenschaften)", "own"),
+    ("Licenciatura en Lingüística, Filología o carreras afines", "own"),
+    # nahe Fächer
+    ("* Ein abgeschlossenes geisteswissenschaftliches Studium", "near"),
+    ("Hochschulabschluss in Germanistik", "near"),
+    ("* Bachelor’s degree in German, Education, or a related field", "near"),
+    ("Abschluss als Übersetzer:in oder Dolmetscher:in, Studium der Übersetzungswissenschaft", "near"),
+    ("Diplôme en langues étrangères ou traduction", "near"),
+    ("Sie haben ein abgeschlossenes Studium im Bereich Lektorat, idealerweise Literaturwissenschaft", "near"),
+    # angrenzend
+    ("Studium im Bereich Marketing, Kommunikation, Journalismus oder Medien", "soft"),
+    ("Bachelor's degree in English, Journalism, Communications, or a related field", "soft"),
+    ("(Fach-)Hochschulstudium der Religionspädagogik, Pädagogik oder Sozialpädagogik", "soft"),
+    # Abschluss ohne Fach
+    ("* Du hast ein abgeschlossenes Studium oder eine vergleichbare Qualifikation.", "any"),
+    ("Any Bachelor's Degree is welcome", "any"),
+    ("abgeschlossenes Hochschulstudium beliebiger Fachrichtung", "any"),
+    ("* Bachelor's degree or equivalent", "any"),
+    # nur fremde Fächer
+    ("Erfolgreich abgeschlossenes Hochschulstudium in Biologie, idealerweise auf Lehramt", "other"),
+    ("Bachelor's degree in Medicine, Pharmacy, Life Sciences or a related scientific field.", "other"),
+    ("Abgeschlossenes Studium der Betriebswirtschaftslehre mit Schwerpunkt Marketing", "other"),
+    ("An engineering or science degree, or experience in the power or utilities sector", "other"),
+    # nichts verlangt
+    ("Wir suchen eine Lehrkraft für Deutsch als Fremdsprache in Teilzeit.", ""),
+    ("Our linguists work with a high degree of autonomy.", ""),
+    ("", ""),
+])
+def test_degree_match_for_linguistics(text, kind):
+    assert degree_match(text, "ling")[0] == kind
+
+
+@pytest.mark.parametrize("text, kind", [
+    ("Studium der Geographie, Stadt- und Regionalplanung oder vergleichbar", "own"),
+    ("Abschluss in Humangeographie, Soziologie oder Kulturwissenschaften", "own"),
+    ("Hochschulabschluss der Fachrichtung Stadtplanung oder Raumplanung", "near"),
+    ("abgeschlossenes Studium der Sozialwissenschaften", "near"),
+    ("abgeschlossenes Hochschulstudium beliebiger Fachrichtung", "any"),
+    ("abgeschlossenes Studium des Bauingenieurwesens", "other"),
+])
+def test_degree_match_for_geography(text, kind):
+    assert degree_match(text, "geo")[0] == kind
+
+
+def test_best_subject_wins_and_the_sentence_is_kept_as_evidence():
+    text = ("Wir sind ein Verlag. Ihr Profil: Abgeschlossenes Studium der Betriebswirtschaft oder Kommunikation. "
+            "Alternativ ein Studium der Linguistik oder Germanistik mit Erfahrung im Lektorat. Wir bieten Gleitzeit.")
+    kind, evidence = degree_match(text, "ling")
+    assert kind == "own"
+    assert "Studium der Linguistik oder Germanistik" in evidence and "Gleitzeit" not in evidence
+
+
+def test_running_text_without_line_breaks_is_read_too():
+    text = "Ihr Profil Abgeschlossenes Studium der Germanistik oder der Sprachwissenschaft Erste Erfahrung im Unterrichten Freude am Umgang mit Menschen"
+    assert degree_match(text, "ling")[0] == "own"
+
+
+def test_languages_as_a_skill_are_not_a_degree_subject():
+    assert degree_match("Bachelor's degree. Languages: English and French.", "ling")[0] == "any"
+
+
+def test_studienkolleg_and_students_are_not_a_required_degree():
+    assert degree_match("Das Studienkolleg bereitet Studierende auf ein Studium der Medizin vor.", "ling")[0] == ""
+
+
+@pytest.mark.parametrize("text, want", [
+    # Hochschule der Medien (22.12.2026): Der erste Treffer beschrieb die Hochschule, nicht die Voraussetzung
+    ("Die HdM öffnet den derzeit 5.500 Studierenden in 30 Bachelor- und Masterstudiengängen die Türen in die Medienbranche. "
+     "Das sollten Sie mitbringen: Einschlägiger Hochschulabschluss in einem kommunikationswissenschaftlichen Bereich.", "Einschlägiger"),
+    ("Unsere Hochschule bietet 12 Bachelorstudiengänge in Kommunikation und Medien an. Dein Profil: Abgeschlossenes Studium.", "Abgeschlossenes"),
+])
+def test_a_university_describing_itself_asks_for_nothing(text, want):
+    kind, proof = degree_match(text, "ling")
+    assert want in proof and kind in ("soft", "any")
+
+
+def test_students_of_a_university_are_no_requirement():
+    assert degree_match("Rund 25.000 Studierende in 120 Bachelor- und Masterstudiengängen der Geisteswissenschaften.", "ling")[0] == ""
+    assert degree_match("You will support students in our bachelor and master programmes in linguistics.", "ling")[0] == ""
+    # hier ist es eine Voraussetzung
+    assert degree_match("Abgeschlossenes Bachelorstudium in einem unserer Studiengänge der Linguistik.", "ling")[0] == "own"
+
+
+def test_the_quoted_passage_starts_with_a_whole_word():
+    text = "Wir suchen für unser großartiges und außergewöhnlich freundliches Redaktionsteam in Leinfelden Menschen mit Studium der Germanistik"
+    kind, proof = degree_match(text, "ling")
+    assert kind == "near" and proof.split()[0] in text.split()

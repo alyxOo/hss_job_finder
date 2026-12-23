@@ -1,0 +1,6 @@
+2825297	Stuttgart	Stuttgart	Stoccarda,Stuttgart,Shtutgart	48.78232	9.17702	P	PPLA	DE		01				589793		252	Europe/Berlin	2024-01-01
+2886242	Köln	Koeln	Cologne,Koeln,Köln	50.93333	6.95	P	PPLA2	DE		07				963395		59	Europe/Berlin	2024-01-01
+2864435	Neustadt	Neustadt		49.35	8.13	P	PPL	DE		08				53000		136	Europe/Berlin	2024-01-01
+2864436	Neustadt	Neustadt		54.1	10.8	P	PPL	DE		10				15000		10	Europe/Berlin	2024-01-01
+3117735	Madrid	Madrid	Madrid	40.4165	-3.70256	P	PPLC	ES		29				3255944		667	Europe/Madrid	2024-01-01
+6167865	Toronto	Toronto	Toronto	43.70011	-79.4163	P	PPLA	CA		08				2600000		175	America/Toronto	2024-01-01

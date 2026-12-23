@@ -1,0 +1,87 @@
+// Daten, gespeicherte Einstellungen und Kontinente
+// Fachgebiet: Linguistik & DaF oder Kulturgeographie, umschaltbar im Kopf. Die Wahl merkt sich der Browser.
+// Gezeigt werden nur die Stellen des Fachgebiets, jede mit den Bereichen dieses Fachgebiets.
+// Ein Link mit Filtern (#field=geo&f=…) bestimmt das Fachgebiet selbst, sonst gilt die gespeicherte Wahl.
+// Beim Neuladen gilt der gespeicherte Stand (er steht ohnehin auch im Link), nur ein geöffneter Link bringt seine Filter mit.
+// Umbenennung in hss_job_finder (19.12.2026): gespeicherte Einstellungen und Merkliste unter dem alten Namen
+// "lingdafjobs-..." einmal auf den neuen Namen umziehen.
+try {
+  for (const k of Object.keys(localStorage)) {
+    if (!k.startsWith("lingdafjobs-")) continue
+    const neu = "hss_job_finder-" + k.slice("lingdafjobs-".length)
+    if (localStorage.getItem(neu) === null) localStorage.setItem(neu, localStorage.getItem(k))
+    localStorage.removeItem(k)
+  }
+} catch (e) { /* ohne Speicher im Browser gibt es nichts umzuziehen */ }
+const RELOADED = (() => { try { return performance.getEntriesByType("navigation")[0].type === "reload" } catch (e) { return false } })()
+const LINK = new URLSearchParams(RELOADED ? "" : location.hash.slice(1))
+const FIELD = (() => {
+  if (LINK.has("field")) return LINK.get("field") === "geo" ? "geo" : "ling"
+  try { return localStorage.getItem("hss_job_finder-field") === "geo" ? "geo" : "ling" } catch (e) { return "ling" }
+})()
+const fieldsOf = d => d.fields && Object.keys(d.fields).length ? d.fields : { ling: d.areas }
+const jobs = window.JOBS.filter(d => fieldsOf(d)[FIELD]).map(d => ({ ...d, areas: fieldsOf(d)[FIELD] }))
+const PAGE_SIZE = 100
+const SOON_DAYS = 14
+const TODAY = new Date().toISOString().slice(0, 10)
+const AREA_CLASS = { "DaF": "a-daf", "Linguistik": "a-ling", "Forensische Linguistik": "a-for", "Geisteswissenschaften": "a-hum", "Technische Redaktion": "a-tech", "KI-Annotation": "a-ann", "Marketing & Kommunikation": "a-mkt",
+                    "Redaktion & Lektorat": "a-edit", "Sprachdienste & UX-Writing": "a-lang",
+                    "Bildung & Hochschule": "a-edu", "Summer Schools": "a-school",
+                    "Stadt- & Regionalentwicklung": "a-geo", "Mobilität & Verkehr": "a-geo", "Geodaten & GIS": "a-geo",
+                    "Klima & Nachhaltigkeit": "a-geo", "Migration & Integration": "a-geo", "Entwicklungszusammenarbeit": "a-geo",
+                    "Tourismus & Standortmarketing": "a-geo", "Geographie & Raumforschung": "a-geo", "Gesellschaft, Kultur & Politik": "a-geo" }
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c])
+const $ = id => document.getElementById(id)
+const de = (a, b) => String(a).localeCompare(String(b), "de", { sensitivity: "base" })
+const store = {
+  get(key) { try { return localStorage.getItem(key) } catch (e) { return null } },
+  set(key, value) { try { localStorage.setItem(key, value) } catch (e) {} },
+}
+const ui = { search: $("search"), currency: $("currency"), days: $("days"), startby: $("startby"), termto: $("termto"),
+             where: $("where"), whereList: $("where-list"), km: $("where-km"), clear: $("where-clear"), langSummary: $("lang-summary"),
+             filterBox: $("filter-box") }
+// Handy: der Filter ist eine eigene Ebene über der Seite (siehe page.css)
+const phone = window.matchMedia("(max-width: 760px)")
+// Filter und aussortierte Anzeigen merkt sich der Browser (localStorage), nichts davon verlässt das Gerät
+function load(key, fallback) { try { return JSON.parse(store.get(key)) ?? fallback } catch (e) { return fallback } }
+// Anfangs ist kein Filter gesetzt, alle Stellen sind zu sehen. Bis 12/2026 war "Bachelor" vorgewählt und Stellen mit
+// weiteren Hürden waren ausgeblendet: gespeicherte Einstellungen ohne Versionsnummer verlieren diese beiden Werte.
+const FILTER_VERSION = 2
+const DEFAULT = { v: FILTER_VERSION, where: [], areas: [], deg: [], work: [], langs: [], nohurdle: false, entry: false, notemp: false, goodpay: false,
+                  startby: "", termto: "", days: "" }
+// Jedes Fachgebiet hat eigene Filter, die Linguistik behält den bisherigen Speicherplatz
+const FILTER_KEY = FIELD === "geo" ? "hss_job_finder-filter-geo" : "hss_job_finder-filter"
+const saved = load(FILTER_KEY, {})
+if (saved.v !== FILTER_VERSION) { delete saved.deg; delete saved.other }
+let F = { ...DEFAULT, ...saved, v: FILTER_VERSION }
+// Filter aus dem Link gehen vor den gespeicherten. Ein eigener Standort steht nie im Link (siehe linkText).
+if (LINK.has("f")) { try { F = { ...DEFAULT, ...JSON.parse(LINK.get("f")), v: FILTER_VERSION } } catch (e) {} }
+const hidden = new Set(load("hss_job_finder-hidden", []))
+let showHidden = false
+let showMine = false  // Ansicht "Meine Stellen"
+let onlyFresh = false  // nur Stellen, die seit dem letzten Besuch dazugekommen sind
+let appliedNow = []  // gesetzte Filter, wie sie über der Liste stehen (appliedFilters)
+function saveState() { store.set(FILTER_KEY, JSON.stringify(F)); store.set("hss_job_finder-hidden", JSON.stringify([...hidden])) }
+const sort = { key: "", dir: 1 }
+if (LINK.has("sort")) { const [k, dir] = LINK.get("sort").split(","); sort.key = k || ""; sort.dir = dir === "-1" ? -1 : 1 }
+let shown = PAGE_SIZE
+
+// Kontinente und Ländergruppen für das Feld "Wo?" (ISO-Kürzel der Länder)
+const EUROPE_DACH = ["DE", "AT", "CH", "LI"]
+const EUROPE = [...EUROPE_DACH, "BE", "NL", "LU", "FR", "IE", "GB", "SE", "NO", "DK", "FI", "IS", "ES", "PT", "IT", "GR", "MT", "CY",
+  "PL", "CZ", "SK", "HU", "SI", "HR", "BA", "RS", "ME", "MK", "AL", "XK", "BG", "RO", "MD", "UA", "BY", "RU", "EE", "LV", "LT", "TR",
+  "GE", "AM", "AZ", "AD", "MC", "SM", "VA"]
+const CONTINENTS = [
+  ["dach", "Deutschsprachige Länder", ["deutschsprachig", "dach"], EUROPE_DACH],
+  ["europa", "Europa", ["europa", "europe"], EUROPE],
+  ["nordamerika", "Nordamerika", ["nordamerika", "north america"], ["US", "CA"]],
+  ["lateinamerika", "Lateinamerika", ["lateinamerika", "südamerika", "mittelamerika", "latin america", "south america"],
+    ["MX", "GT", "SV", "HN", "NI", "CR", "PA", "CU", "DO", "CO", "VE", "EC", "PE", "BO", "BR", "PY", "UY", "AR", "CL"]],
+  ["asien", "Asien", ["asien", "asia"], ["CN", "HK", "TW", "JP", "KR", "MN", "IN", "PK", "BD", "LK", "NP", "MM", "TH", "VN", "KH",
+    "LA", "MY", "SG", "ID", "PH", "KZ", "UZ", "KG", "TJ"]],
+  ["ozeanien", "Ozeanien", ["ozeanien", "australien und ozeanien", "oceania"], ["AU", "NZ", "FJ", "PG"]],
+  ["afrika", "Afrika", ["afrika", "africa"], ["EG", "DZ", "MA", "TN", "LY", "SD", "ET", "KE", "TZ", "UG", "RW", "NG", "GH", "CI",
+    "SN", "CM", "TG", "BF", "CD", "AO", "NA", "ZA"]],
+  ["nahost", "Naher Osten", ["naher osten", "nahost", "middle east"], ["IL", "PS", "JO", "LB", "SY", "IQ", "IR", "SA", "AE", "QA",
+    "KW", "BH", "OM"]],
+]

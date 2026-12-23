@@ -1,0 +1,53 @@
+{
+ "_hinweis": "Echte v4-Detailantwort vom 15.12.2026, Anzeigentext auf den Anfang gekürzt.",
+ "stellenangebotsart": "ARBEIT",
+ "stellenangebotsTitel": "Technischer Redakteur (m/w/d) - Defence",
+ "quereinstiegGeeignet": false,
+ "stellenangebotsBeschreibung": "Für unseren renommierten Kunden aus der Rüstungsindustrie suchen wir einen erfahrenen Technischer Redakteur (m/w/d) - Defence für den Standort Flensburg.\nDie Stelle ist ab sofort in Vollzeit 38 h/Wo im Rahmen der Arbeitnehmerüberlassung mit der Option auf Übernahme zu besetzen.\nDas Gehalt liegt, je nach Erfahrung, bei ca. 55.000 €/Jahr.\n\nIhre Vorteile in einer Festanstellung bei der Tempton Next L",
+ "arbeitszeitSchichtNachtWochenende": false,
+ "arbeitszeitTeilzeitAbend": false,
+ "arbeitszeitTeilzeitNachmittag": false,
+ "arbeitszeitTeilzeitVormittag": false,
+ "arbeitszeitTeilzeitFlexibel": false,
+ "arbeitszeitVollzeit": true,
+ "eintrittszeitraum": {
+  "von": "2027-01-02"
+ },
+ "verguetungsangabe": "JAHRESGEHALT",
+ "artDerVerguetung": "GEHALTSSPANNE",
+ "gehaltsspanneVon": 48000,
+ "gehaltsspanneBis": 55000,
+ "vertragsdauer": "UNBEFRISTET",
+ "istGeringfuegigeBeschaeftigung": false,
+ "istBehinderungGefordert": false,
+ "stellenlokationen": [
+  {
+   "adresse": {
+    "plz": "24939",
+    "ort": "Flensburg",
+    "region": "SCHLESWIG_HOLSTEIN",
+    "land": "DEUTSCHLAND"
+   },
+   "breite": 54.7996811,
+   "laenge": 9.4162714
+  }
+ ],
+ "homeofficemoeglich": false,
+ "istPrivateArbeitsvermittlung": false,
+ "istArbeitnehmerUeberlassung": true,
+ "veroeffentlichungszeitraum": {
+  "von": "2026-12-03"
+ },
+ "datumErsteVeroeffentlichung": "2026-12-03",
+ "aenderungsdatum": "2026-12-04T08:24:31.131",
+ "istBetreut": true,
+ "hauptberuf": "Technische/r Redakteur/in",
+ "hauptberufId": 58779,
+ "alternativBeruf1": "Kommunikationswissenschaftler/in",
+ "alternativBeruf1Id": 58750,
+ "firma": "TEMPTON Next Level Experts GmbH",
+ "arbeitgeberKundennummerHash": "mACriamrR9_l6A4mLI3gzyPaMJVG1qZDmyKrQ7uO5pI=",
+ "allianzpartnerUrl": "www.TEMPTON-Engineering.de",
+ "allianzpartnerName": "TEMPTON Holding GmbH",
+ "referenznummer": "12098-373A5622-S"
+}

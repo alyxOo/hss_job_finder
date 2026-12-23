@@ -1,0 +1,178 @@
+"""EURES: das Stellenportal der EU mit den Stellen der staatlichen Arbeitsvermittlungen aus rund 30 Ländern.
+
+Die Suchseite https://europa.eu/eures/portal/jv-se/search lädt ihre Treffer über eine öffentliche Schnittstelle
+(POST /eures/api/jv-searchengine/public/jv-search/search, ohne Schlüssel, geprüft am 20.12.2026). Jeder Treffer
+bringt Titel, Arbeitgeber, Land und den vollen Anzeigentext. Den Ort und das Gehalt liefert erst die Einzelansicht
+(GET .../jv/id/<id>), sie wird einmal je Stelle abgerufen und im Merkzettel behalten.
+
+Die robots.txt von europa.eu sperrt /eures/ nicht, verlangt aber 10 Sekunden zwischen zwei Abrufen (net.SLOW_HOSTS).
+Gesucht wird ein Wort im Titel: Mehrere Wörter verknüpft die Schnittstelle mit "oder".
+"""
+from __future__ import annotations
+
+import html as html_lib
+import logging
+from datetime import datetime, timezone
+
+import requests
+from bs4 import BeautifulSoup
+
+from ..countries import CODE_TO_NAME
+from ..model import Job, normalize_text
+from ..net import Blocked
+
+log = logging.getLogger(__name__)
+
+API = "https://europa.eu/eures/api/jv-searchengine/public"
+SEARCH_URL = f"{API}/jv-search/search"
+DETAIL_URL = API + "/jv/id/{id}?requestLang=de&preferredLang=null"
+PAGE_URL = "https://europa.eu/eures/portal/jv-se/jv-details/{id}?lang=de"
+PAGE_SIZE = 50
+MAX_CHARS = 12000
+INTERVALS = {"month": "Monat", "year": "Jahr", "hour": "Stunde", "week": "Woche", "day": "Tag"}
+
+
+def search_body(word: str, country: str, page: int = 1, period: str | None = "LAST_MONTH") -> dict:
+    return {
+        "resultsPerPage": PAGE_SIZE, "page": page, "sortSearch": "MOST_RECENT",
+        "keywords": [{"keyword": word, "specificSearchCode": "TITLE"}],
+        "publicationPeriod": period, "occupationUris": [], "skillUris": [], "requiredExperienceCodes": [],
+        "positionScheduleCodes": [], "sectorCodes": [], "educationAndQualificationLevelCodes": [],
+        "positionOfferingCodes": [], "locationCodes": [country], "euresFlagCodes": [], "otherBenefitsCodes": [],
+        "requiredLanguages": [], "minNumberPost": None, "sessionId": "hss_job_finder",
+    }
+
+
+def _text(raw: str) -> str:
+    if not raw:
+        return ""
+    return normalize_text(BeautifulSoup(html_lib.unescape(raw), "lxml").get_text("\n"))[:MAX_CHARS]
+
+
+def _date(ms) -> str:
+    try:
+        return datetime.fromtimestamp(int(ms) / 1000, tz=timezone.utc).strftime("%d.%m.%Y")
+    except (TypeError, ValueError, OSError):
+        return ""
+
+
+def job_from_hit(hit: dict) -> Job:
+    countries = list((hit.get("locationMap") or {}).keys())
+    code = countries[0].upper() if countries else ""
+    languages = hit.get("availableLanguages") or []
+    return Job(
+        source="EURES",
+        title=hit.get("title", ""),
+        url=PAGE_URL.format(id=hit["id"]),
+        employer=((hit.get("employer") or {}).get("name") or ""),
+        country=CODE_TO_NAME.get(code, code),
+        date_text=_date(hit.get("lastModificationDate") or hit.get("creationDate")),
+        description=_text(hit.get("description", "")),
+        ad_language=languages[0] if languages else "",
+    )
+
+
+# Kürzel niederländischer Provinzen hinter Ortsnamen (UWV), bleiben groß
+PROVINCES = {"ZH", "NH", "GLD", "NB", "LB", "OV", "UT", "FR", "DR", "GR", "ZL", "FL"}
+SMALL_WORDS = {"en", "aan", "den", "de", "op", "bij", "in", "het", "ter", "van"}
+
+
+def city_name(city: str) -> str:
+    """Orte in Großbuchstaben normal schreiben, Provinzkürzel und kleine Bindewörter ausgenommen."""
+    city = normalize_text(city)
+    if not city.isupper():
+        return city
+    words = []
+    for i, w in enumerate(city.split(" ")):
+        if w in PROVINCES:
+            words.append(w)
+        elif i and w.lower() in SMALL_WORDS:
+            words.append(w.lower())
+        else:
+            words.append("-".join(part.capitalize() for part in w.split("-")))
+    return " ".join(words)
+
+
+def detail_facts(data: dict) -> dict:
+    """Ort, Beginn und Gehalt aus der Einzelansicht. Ansprechpersonen werden nicht übernommen."""
+    profiles = data.get("jvProfiles") or {}
+    profile = next(iter(profiles.values()), {}) if profiles else {}
+    city = next((loc.get("cityName") for loc in profile.get("locations") or [] if loc.get("cityName")), "") or ""
+    facts = {"city": city_name(city)}
+    start = (profile.get("employmentPeriod") or {}).get("startDate")
+    if start:
+        facts["start"] = _date(start)
+    salaries = ((profile.get("offeredRemunerationPackage") or {}).get("salaries")) or []
+    if salaries:
+        pay = salaries[0]
+        low, high = pay.get("minimumSalary"), pay.get("maximumSalary")
+        amount = f"{low}–{high}" if low and high and low != high else str(low or high or "")
+        if amount:
+            per = INTERVALS.get(pay.get("payingIntervalCode") or "", "")
+            facts["salary"] = f"{amount} {pay.get('currencyCode') or ''}{' pro ' + per if per else ''}".strip()
+    return facts
+
+
+def ad_text(net, url: str) -> str:
+    """Anzeigentext zu einer Adresse des Portals. Die Seite selbst lädt ihn erst per JavaScript, die Schnittstelle
+    liefert ihn direkt. Gebraucht für Stellen, die aus einem früheren Lauf übernommen wurden."""
+    job_id = url.split("/jv-details/", 1)[1].split("?", 1)[0]
+    data = net.json(DETAIL_URL.format(id=job_id))
+    profile = next(iter((data.get("jvProfiles") or {}).values()), {})
+    return _text(f"{profile.get('title') or ''}\n{profile.get('description') or ''}")
+
+
+def apply_detail(s: Job, facts: dict) -> None:
+    if facts.get("city") and not s.place:
+        s.place = city_name(facts["city"])
+    if facts.get("salary") and not s.salary:
+        s.salary = facts["salary"]
+    if facts.get("start"):
+        s.context = f"{s.context} | Beginn {facts['start']}".strip(" |")
+
+
+def search(net, cfg: dict, state: dict) -> list[Job]:
+    found: dict[str, tuple[str, Job]] = {}
+    failed: Exception | None = None
+    max_pages = int(cfg.get("max_pages", 2))
+    period = cfg.get("period", "LAST_MONTH")
+    for entry in cfg.get("searches") or []:
+        for country in entry.get("countries") or []:
+            for word in entry.get("title") or []:
+                for page in range(1, max_pages + 1):
+                    try:
+                        data = net.post_json(SEARCH_URL, search_body(word, country, page, period))
+                    except Blocked:
+                        raise  # gesperrt heißt gesperrt: keine weiteren Abrufe in diesem Lauf
+                    except requests.RequestException as error:
+                        # Am 22.12.2026 kam auf eine von vielen Suchen HTTP 400 zurück, die übrigen gingen
+                        log.info("EURES-Suche %s in %s nicht beantwortet: %s", word, country, error)
+                        failed = error
+                        break
+                    hits = data.get("jvs") or []
+                    for hit in hits:
+                        if hit.get("id"):
+                            found.setdefault(hit["id"], (hit["id"], job_from_hit(hit)))
+                    if len(hits) < PAGE_SIZE:
+                        break
+    if failed and not found:
+        raise failed
+    # Ort und Gehalt aus der Einzelansicht, einmal je Stelle, höchstens max_details neue Abrufe pro Lauf und nur
+    # für Stellen, die in einen Bereich fallen ("German" im Titel trifft auch Kundenservice mit Deutsch)
+    from .. import filters
+    stored = state.setdefault("eures", {})
+    budget = int(cfg.get("max_details", 40))
+    for job_id, s in found.values():
+        if job_id not in stored and budget > 0 and filters.areas_of(s):
+            budget -= 1
+            try:
+                stored[job_id] = detail_facts(net.json(DETAIL_URL.format(id=job_id)))
+            except Exception as error:  # eine fehlende Einzelansicht hält die Suche nicht auf
+                log.info("EURES-Einzelansicht %s nicht lesbar: %s", job_id, error)
+                continue
+        apply_detail(s, stored.get(job_id, {}))
+    if found:  # nach einem fehlgeschlagenen Abruf bleibt der Merkzettel, wie er ist
+        for job_id in list(stored):
+            if job_id not in found:
+                del stored[job_id]
+    return [s for _, s in found.values()]

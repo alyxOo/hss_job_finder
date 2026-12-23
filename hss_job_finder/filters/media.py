@@ -1,0 +1,116 @@
+"""Marketing und Kommunikation, Redaktion und Lektorat."""
+from __future__ import annotations
+
+import re
+
+from .base import I
+from .techwriting import QUALIFICATION, TECHWRITING_TITLE
+from .linguistics import OTHER_MARKET
+from .annotation import ANNOTATION_GERMAN
+
+# Marketing und Kommunikation: Einstiegs- und Fachstellen, keine Leitung, kein Vertrieb, keine Entwicklung
+MARKETING_TITLE = re.compile(
+    r"marketing|content[-\s]?(?:manager|creator|creation|specialist|spezialist|strateg|marketing|writer|producer|referent)\w*|"
+    r"campaign\s+manag\w*|kampagnen\w*|"
+    r"social[-\s]?media|community[-\s]?manag\w*|kommunikation|communications?\b|\bpr\b|public[\s-]+relations?|"
+    r"media\s+relations|presse\w*|"
+    r"öffentlichkeitsarbeit|texter\w*|copywrit\w*|kommunikator\w*|\bseo\b|brand\s+(?:manager|specialist)|markenkommunikation|"
+    # Französisch, Spanisch, Italienisch
+    r"comunicaci[oó]n|comunicazione|chargée?\s+de\s+(?:communication|relations\s+presse)|relations\s+presse", I)
+# Redaktion und Lektorat: Redaktion, Lektorat, Korrektorat, Volontariat, Journalismus
+EDITORIAL_TITLE = re.compile(
+    r"redakt(?:eur|euer|ion|ions)\w*|\bredakteur\w*|volontär\w*|volontariat\w*|\blektor(?:at|in|innen|:in|\*in|\b)\w*|"
+    r"korrektor\w*|korrektorat|schlussredakt\w*|journalist\w*|reporter\w*|\beditor\b|copy\s?editor|proofread\w*|content\s+editor|"
+    r"lehrwerk(?:e|en|es|s)?\b|lehrwerks?(?:redakt|entwickl|autor)\w*|lehrmaterial\w*|lernmaterial\w*|schulbuchautor\w*|"
+    # Reden schreiben (Recherche 16.12.2026: Landesministerien und Geschäftsführungen suchen dafür Textleute)
+    r"redenschreib\w*|speech\s?writ\w*|"
+    # Französisch, Spanisch, Italienisch
+    r"r[ée]dact(?:eur|rice)\w*|redactor\w*|redattor\w*|correct(?:eur|rice)\w*|corrector\w*|correttor\w*|"
+    r"journaliste\w*|periodista\w*|giornalista\w*|secrétaire\s+de\s+rédaction", I)
+MEDIA_NOT = re.compile(r"\bsenior\b|\bhead\s+of|\bglobal\s+head\b|\bvp\b|vice\s+president|\bchief\b|"
+                       r"security\s+officer|dispatch\w*|leitung|leiter\b|leiter(?:in|:in|\*in)|director|direktor|chefredakt\w*|teamlead|team\s+lead|"
+                       r"vertrieb\w*|\bsales\b|key\s+account|au(?:ß|ss)endienst|verkäufer|kundenservice|kundendienst|"
+                       r"developer|entwickler|engineer|unified\s+communications|"
+                       r"lehrkr\w*|lehrer\w*|dozent\w*|"
+                       r"ingenieur|programmier\w*|werkstudent|praktik|azubi|auszubildende|ausbildung\s+zu|duales?\s+studium|"
+                       r"abschlussarbeit|thesis|pflege\w*|medizinische|monteur\w*|elektroni|kommunikationstechn\w*|"
+                       r"marktkommunikation|telekommunikation|kommunikationsnetz\w*|kommunikationssystem\w*|energiewirtschaft|"
+                       r"abrechnung|technische\w*\s+kommunikation|clinical|fellow\w*|\bverkauf\b|anzeigenverkauf|"
+                       r"produkttrainer\w*|promoter\w*|customer\s+success|"
+                       # Durchsicht 16.12.2026: Leitung und Senior-Stellen, Notruf und Leitstellen, Funk- und Netztechnik,
+                       # Vertrieb, Gestaltung, Stellen nur für Staatsangehörige, Behördengänge ("PRO" am Golf), Medizin
+                       r"\bsr\b\.?|\bprincipal\b|\blead\b(?!\s*gen)|\bleader\b|\bhead\b|directeur|directrice|hoofd|kierowni\w*|"
+                       r"managing\s+editor|executive\s+editor|deputy\s+editor|editor[-\s]+in[-\s]+chief|r[ée]dact\w*(?:\.\w+)?\s+en\s+chef|"
+                       r"emergency|\b(?:e-)?911\b|ambulance|police|despacho|telecomunicac\w*|telecommunications?\b|technician|"
+                       r"redes\s+y\s+comunicaciones|en\s+comunicaciones|comisionamiento|communications?\s+cent(?:er|re)|"
+                       r"\bit\s*(?:&|and|/)\s*communications?|elektro\w*|"
+                       r"vendedor\w*|telemarketing|business\s+development|co-?founder|"
+                       r"\b\w+i\s+nationals?\b|nationals?\s+only|\(PRO\)|"
+                       r"designer\w*|diseñador\w*|mediengestalt\w*|grafikdesign\w*|\bgrafiker\w*|"
+                       r"med\.\s+advisor|medical\s+advisor|\barzt\b|ärztin|interventionist|"
+                       r"chargée?\s+de\s+cours|(?:school|faculty)\s+of\b|expert\s+métier|\btesis\b|dubbing|bibliothekar\w*|"
+                       r"cizích\s+jazyk\w*", I)
+
+
+BUSINESS_FIELD = re.compile(
+    r"betriebswirtschaft\w*|\bbwl\b|wirtschaftswissenschaft\w*|wirtschaftsinformatik|\bvwl\b|volkswirtschaft\w*|"
+    r"(?:studium|studiengang|abschluss|ausbildung|hochschulstudium)\w*\s+(?:im\s+bereich\s+|der\s+|in\s+|mit\s+schwerpunkt\s+)?"
+    r"(?:marketing|wirtschaft|ökonomie|e-?commerce|business)\w*|marketingstudium|kaufm(?:ann|frau|ännische\w*)|"
+    r"business\s+administration|\bmba\b|economics|(?:degree|bachelor|master)\w*\s+in\s+(?:marketing|business)|"
+    # Gestaltung (Durchsicht 19.12.2026): ein Linguistikabschluss erfüllt ein verlangtes Designstudium ebenso wenig
+    r"\b\w{0,25}design(?:s|studium)?\b|mediengestalt\w*|\bmode\b|fashion|graphic\s+design", I)
+# Fächer, die eine Tür für Geisteswissenschaften offenlassen
+OPEN_FIELD = re.compile(r"geisteswissenschaft\w*|germanistik|sprachwissenschaft\w*|linguistik|philolog\w*|kulturwissenschaft\w*|"
+                        r"kommunikation(?!sdesign)\w*|medien(?!design|gestalt)\w*|journalis\w*|publizistik|humanities|communications?|languages?|"
+                        r"quereinst\w*|fachrichtung\s+(?:egal|beliebig)|beliebige[rn]?\s+fachrichtung|jede[rn]?\s+fachrichtung", I)
+
+
+def business_degree_required(text: str) -> str:
+    """Textstelle, an der eine Marketinganzeige nur ein Wirtschaftsfach (BWL, Marketing, Wirtschaftswissenschaften) als
+    Studium oder Ausbildung verlangt, sonst "". Nennt derselbe Satz auch Kommunikation, Medien, Geisteswissenschaften
+    oder Quereinstieg, zählt es nicht. Ein bloßer Wunsch ("von Vorteil", "idealerweise") zählt ebenfalls nicht."""
+    for sentence in re.split(r"(?<=[.!?;•])\s+|\n+|\s[-*•]\s", text or ""):
+        if not QUALIFICATION.search(sentence) or not BUSINESS_FIELD.search(sentence) or OPEN_FIELD.search(sentence):
+            continue
+        if re.search(r"von\s+vorteil|wünschenswert|idealerweise|gerne\s+gesehen|ein\s+plus|vorteilhaft|nice\s+to\s+have|"
+                     r"\bplus\b|desirable|preferred", sentence, I):
+            continue
+        return re.sub(r"\s+", " ", sentence.strip())[:220]
+    return ""
+
+
+# Video- und Bildbearbeitung ("Video Editor", "Animatic Editor") ist keine Textredaktion
+VIDEO_EDITING = re.compile(r"v[ií]d[eé]o|vedio|film|audiovisu\w*|multimedia|animat\w*|photo|foto|cutter|motion|youtube|tiktok|reels|"
+                           r"autocad|draft\w*|\bgis\b|\bads?\b|\bugc\b|data\s+editor|\bavid\b|picture|visual|\barte\b|camera|kamera|clips?\b|"
+                           r"střih\w*|montador\w*|monteur\w*\s+vid", I)
+
+
+def _media(title: str) -> dict[str, int]:
+    """Bereiche Marketing und Redaktion nach dem Titel. Technische Redaktion und DaF-Lektorate gehören woandershin."""
+    if MEDIA_NOT.search(title):
+        return {}
+    # "Account Manager" ist Vertrieb, in einer PR-Agentur aber die Einstiegsstelle der Kundenberatung
+    if re.search(r"account\s+manag", title, I) and not re.search(r"\bpr\b|public[\s-]+relations?|presse", title, I):
+        return {}
+    # Texte für einen anderen Sprachmarkt ("Italian Market Copywriter") verlangen diese Sprache als Muttersprache
+    if OTHER_MARKET.search(title) and not ANNOTATION_GERMAN.search(title):
+        return {}
+    found = {}
+    if MARKETING_TITLE.search(title) and not re.search(r"marketing\s*(?:automation|technolog|cloud|analyst)", title, I):
+        found["marketing"] = 3
+    # Technik und Daten ("Redakteur Materialdaten", "IPL", "CE-Koordinator") ist keine Redaktion in diesem Sinn.
+    # Ein Volontariat zählt nur, wenn es um Redaktion, Presse, Verlag oder Medien geht (Museumsvolontariate nicht).
+    technical = re.search(r"materialdaten|stammdaten|\bipl\b|ersatzteil\w*|\bce[-\s]|technische\w*\s+dokumentation|"
+                          r"dokumentation\s+(?:&|und)\s+compliance", title, I)
+    museum_trainee = re.search(r"volontär\w*|volontariat", title, I) and not re.search(
+        r"redakt\w*|presse|verlag|journal\w*|medien|online|zeitung|rundfunk|tv\b|radio|content|kommunikation|lektor|"
+        r"programmbereich\w*|kinderbuch\w*|\bbuch\b|bücher", title, I)
+    if EDITORIAL_TITLE.search(title) and not technical and not museum_trainee and not TECHWRITING_TITLE.search(title) \
+            and not VIDEO_EDITING.search(title) and not re.search(
+            r"lektor\w*\b[^.]{0,40}\b(deutsch|daf|daad|sprach\w*|englisch|französisch|spanisch|italienisch|russisch|"
+            r"portugiesisch|polnisch|tschechisch|chinesisch|japanisch|koreanisch|arabisch|türkisch|niederländisch|schwedisch)|\b(daad|deutsch|sprach)[- ]?lektor|"
+            r"(?:spanisch|italienisch|französisch|englisch|russisch|portugiesisch|polnisch|tschechisch|chinesisch|japanisch|"
+            r"koreanisch|arabisch|türkisch|niederländisch|schwedisch|anglistik|romanistik|slavistik|fachdidaktik)\w*[^.]{0,25}\blektor|"
+            r"lektor\w*[^.]{0,60}\b(?:universität|hochschule|fachbereich|fb\s?\d+|sprachenzentrum|tv-?l)", title, I):
+        found["editorial"] = 3
+    return found

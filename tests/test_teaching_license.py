@@ -1,0 +1,109 @@
+"""Vorgabe vom 20.12.2026: keine Stellen, die ein Lehramt (Lehrbefähigung) verlangen."""
+import pytest
+from helpers import *  # noqa: F401,F403
+
+from hss_job_finder import highlights, rules
+
+
+def _drop():
+    return next(f for m, f in rules.exclusions({"exclude_teaching_license": True}) if "Lehramt" in m)
+
+
+def job(title, description="", requirements=(), country="", source="x", areas=("daf",)):
+    s = Job(source=source, title=title, url="u", country=country, description=description)
+    s.requirements = list(requirements)
+    s.areas = list(areas)
+    return s
+
+
+@pytest.mark.parametrize("s", [
+    job("Docent Duits", requirements=["Lehramt/Lehrbefähigung"]),
+    job("Lehrer/in für Deutsch (m/w/d) (Lehrer/in - Gymnasien)"),
+    job("Docent Duits 2e graads", country="Niederlande"),
+    job("Docent Duits", "Voor onze school voor vmbo, havo en vwo zoeken wij een docent Duits.", country="Niederlande"),
+    job("Leraar Duits schooljaar 2026-2027", "Secundair onderwijs, tweede graad.", country="Belgien"),
+    # EURES, 20.12.2026
+    job("Docent Duits", "Ben jij klaar om jouw enthousiasme over te brengen op scholieren? Je neemt leerlingen mee.",
+        country="Niederlande"),
+    job("Leraar Duits (4u - vervanging tot 30/6)", "Onze school vindt het belangrijk.", country="Belgien"),
+    # Durchsicht 21.12.2026: allgemeinbildende Schulen, die das Muster noch nicht kannte
+    job("Lehrkraft (m/w/d) Deutsch oder Englisch mit geisteswissenschaftlichem Beifach"),
+    job("Lehrkraft für Deutsch und/oder Gesellschaftslehre (m/w/d) -5500-"),
+    job("Lehrer/-in Deutsch und Englisch, 30-83%"),
+    job("Lehrkraft für Deutsch - Stadtteilschule"),
+])
+def test_dropped(s):
+    assert _drop()(s)
+
+
+def test_school_employer_or_authority():
+    a = job("Lehrkraft (m/w/d) Deutsch oder Englisch")
+    a.employer = "Annette von Rantzau Gemeinschaftsschule"
+    b = job("Lehrkraft (m, w, d) Deutsch, Sport, Arbeitslehre")
+    b.employer = "Staatliches Schulamt Cottbus"
+    c = job("Lehrkraft (m/w/d) für das Fach Deutsch")
+    c.employer = "Schloss-Schule Kirchberg gGmbH"
+    assert _drop()(a) and _drop()(b) and _drop()(c)
+    for employer in ("Volkshochschule Mannheim", "Sprachschule Aktiv Düsseldorf", "Stiftung Universität Hildesheim"):
+        d = job("Lehrkraft für Deutsch (m/w/d)")
+        d.employer = employer
+        assert not _drop()(d), employer
+
+
+@pytest.mark.parametrize("s", [
+    # DaF bleibt, auch wenn die Anzeige ein Lehramt nennt (Vorgabe 21.12.2026)
+    job("Lehrkraft (m/w/d) in Integrationskursen mit BAMF-Zulassung", requirements=["Lehramt/Lehrbefähigung"]),
+    job("Lehrer-in für Deutsch als Fremdsprache (DaF - DaZ) (7. - 12. Klasse)", requirements=["Lehramt/Lehrbefähigung"]),
+    job("DaZ/DaF-Lehrkraft zum 1.Aug 2027", requirements=["Lehramt/Lehrbefähigung"]),
+    # Berufliche Schulen und Assistenzstellen setzen kein Lehramt voraus, außer die Anzeige sagt es
+    job("Deutschlehrkraft (m/w/d) für die Berufsfachschule Pflege"),
+    job("Lehrkraft / Dozent (m/w/d) für Deutsch - Fachschule Sozialwesen (6 Std./Woche)"),
+    job("Teaching Assistant / Educator for Secondary School in Germany"),
+    job("Deutschassistent*in an thailändischen Sekundarschulen"),
+    job("Lehrkraft (m/w/d) Deutsch, auch Quereinsteiger"),
+    job("Redakteur (m/w/d) für die Fächer Politik, Wirtschaft, Gesellschaftslehre", areas=("media",)),
+])
+def test_kept_daf_vocational_assistants(s):
+    assert not _drop()(s)
+
+
+@pytest.mark.parametrize("s", [
+    job("Deutschtrainer / Docent Duits (Den Haag, Rotterdam, Amsterdam)", country="Niederlande", source="Berlitz Niederlande"),
+    job("DaF-Lehrkraft Integrationskurs"),
+    job("Deutschlehrer*in (DaF/DaZ) für die Schulstufen 7-9", country="Österreich"),
+    job("Docent Duits", "Taalinstituut voor volwassenen, zakelijke cursussen.", country="Niederlande"),
+])
+def test_kept(s):
+    assert not _drop()(s)
+
+
+def test_school_as_employer():
+    s = job("Leraar Duits (4u)", country="Belgien")
+    s.employer = "Scholen Da Vinci"
+    assert _drop()(s)
+    b = job("Docent Duits (ZZP) - Den Haag", country="Niederlande")
+    b.employer = "Berlitz Schools of Languages B.V."
+    assert not _drop()(b)
+
+
+def test_switch_is_on_in_config():
+    import yaml
+    from pathlib import Path
+    cfg = yaml.safe_load((Path(__file__).resolve().parent.parent / "config.yaml").read_text(encoding="utf-8"))
+    assert cfg.get("exclude_teaching_license") is True
+
+
+def test_school_in_ad_text_is_remembered_as_requirement():
+    """Aus dem Anzeigentext erkannt, damit es auch in Läufen ohne Text (Merkzettel) gilt."""
+    from hss_job_finder import facts
+    s = job("Docent Duits", country="Niederlande")
+    facts.from_text(s, "Onze scholengemeenschap voor havo en vwo zoekt een docent Duits.", True)
+    assert "Lehramt/Lehrbefähigung" in s.requirements
+
+
+def test_teacher_entries_from_before_are_read_again():
+    from hss_job_finder import details
+    old = {"v": details.CACHE_VERSION, "read": True, "wr": details.WORK_RULES, "nl": 1, "hq": 1, "sm": {}}
+    s = job("Docent Duits", country="Niederlande")
+    assert not details._usable(s, old)
+    assert details._usable(s, {**old, "tl": 1})

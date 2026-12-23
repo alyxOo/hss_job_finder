@@ -1,0 +1,229 @@
+"""Lücken, die der erste Lauf mit den neuen Quellen gezeigt hat (23.12.2026)."""
+import pytest
+import requests
+
+from hss_job_finder import filters as F, geo, net as net_module, rules
+from hss_job_finder.model import Job
+from hss_job_finder.sources import pages
+
+
+# ---------- Links ohne eigenen Titel ----------
+def test_title_beside_a_generic_link():
+    # Literaturarchiv Marbach: Titel als Text neben "Link zur Stellenausschreibung"
+    html = """<main><ul><li><p>Wiss. Volontär (m/w/d) (Kennziffer: 26-39)</p><a href="/stellen/aktuelle/volontaer-m/w/d/">Link zur Stellenausschreibung</a></li>
+      <li><p>Leiter IT-Projekte (m/w/d)</p><a href="/stellen/aktuelle/leiter/">Link zur Stellenausschreibung</a></li></ul></main>"""
+    found = pages.jobs_from_links(html, "https://www.dla-marbach.de/x", "DLA", "/aktuelle/")
+    assert [s.title for s in found] == ["Wiss. Volontär (m/w/d) (Kennziffer: 26-39)", "Leiter IT-Projekte (m/w/d)"]
+
+
+def test_title_in_a_row_with_two_links_and_slashes_in_the_address():
+    # So steht es wirklich dort: zwei Adressen je Zeile, und "m/w/d" mit Schrägstrichen in der Adresse
+    html = """<main><table><tr><td>Wiss. Mitarbeiter (m/w/d) Digitales Archiv (Kennziffer: 26-44)</td>
+      <td><a href="/x/aktuelle/wiss-mitarbeiter-m/w/d-digitales-archiv-kennziffer-26-44/">Link zur Stellenausschreibung</a>
+      <a href="/x/aktuelle/wiss-mitarbeiter-m/w/d-digitales-archiv-kennziffer-26-44/?print=1&no=2"></a><a href="/x/aktuelle/anfahrt/"></a></td></tr></table>
+      <div><a href="/x/aktuelle/wiss-volontaer-m/w/d-kennziffer-26-39/">Link zur Stellenausschreibung</a><a href="/x/aktuelle/b/">Mehr lesen</a></div></main>"""
+    found = pages.jobs_from_links(html, "https://www.dla-marbach.de/x", "DLA", "/aktuelle/")
+    assert [s.title for s in found][:2] == ["Wiss. Mitarbeiter (m/w/d) Digitales Archiv (Kennziffer: 26-44)", "Wiss Volontär (m/w/d) Kennziffer 26 39"]
+
+
+def test_section_headings_are_no_job_titles():
+    # Literaturarchiv Marbach: jede Stelle ist ein <article> ohne Überschrift, darüber steht "Aktuelle Stellenausschreibungen"
+    one = """<article><div><p>{t}</p></div><div><a href="/x/aktuelle/{n}/">Link zur Stellenausschreibung</a><a href="/x/aktuelle/{n}/anfahrt/"></a></div></article>"""
+    titles = ["Wiss. Mitarbeiter (m/w/d) Digitales Archiv (Kennziffer: 26-44)", "Wiss. Volontär (m/w/d) (Kennziffer: 26-39)"]
+    html = "<main><h2>Aktuelle Stellenausschreibungen</h2>" + "".join(one.format(t=t, n=n) for n, t in enumerate(titles)) + "</main>"
+    found = pages.jobs_from_links(html, "https://www.dla-marbach.de/x", "DLA", "/aktuelle/")
+    assert [s.title for s in found if "Link" not in s.title][:2] == titles
+    # ohne Text daneben hilft die Adresse, die Überschrift der ganzen Seite nicht
+    html = '<main><h2>Aktuelle Stellenausschreibungen</h2><div><a href="/x/aktuelle/wiss-volontaer-m/w/d-fuer-neue-medien/">Mehr lesen</a></div></main>'
+    assert pages.jobs_from_links(html, "https://www.dla-marbach.de/x", "DLA", "/aktuelle/")[0].title == "Wiss Volontär (m/w/d) für Neue Medien"
+
+
+def test_title_from_the_heading_before_the_link():
+    # Überschrift und "Mehr lesen" stehen nicht im selben Kasten
+    html = "<main>" + "".join(f'<h3>{t}</h3><div><p>Kurztext zur Stelle.</p></div><div><a href="/stellenangebote/stellenausschreibung-{n}">Mehr lesen</a></div>'
+                              for n, t in enumerate(["Wissenschaftliche*n Koordinator*in (m/w/d)", "Arbeitsstellenleiter*in (m/w/d)"])) + "</main>"
+    found = pages.jobs_from_links(html, "https://www.bbaw.de/stellenangebote", "BBAW", "/stellenangebote/stellenausschreibung")
+    assert [s.title for s in found] == ["Wissenschaftliche*n Koordinator*in (m/w/d)", "Arbeitsstellenleiter*in (m/w/d)"]
+
+
+def test_title_from_the_heading_above_read_more():
+    # Berlin-Brandenburgische Akademie: Überschrift, Kurztext und "Mehr lesen", manchmal zwei Links auf dieselbe Anzeige
+    html = """<main><div class="teaser"><h3>Wissenschaftliche*n Koordinator*in (m/w/d)</h3><p>Die Akademie sucht zum 1. März 2027 Verstärkung für das Vorhaben Wörterbuch der deutschen Gegenwartssprache.</p>
+      <a href="/stellenangebote/stellenausschreibung-koordinator"><img src="x.jpg"></a><a href="/stellenangebote/stellenausschreibung-koordinator">Mehr lesen</a></div>
+      <div class="teaser"><h3>Studentische*n Mitarbeiter*in</h3><a href="/stellenangebote/stellenausschreibung-studentische">Mehr lesen</a></div></main>"""
+    found = pages.jobs_from_links(html, "https://www.bbaw.de/stellenangebote", "BBAW", "/stellenangebote/stellenausschreibung")
+    assert [s.title for s in found] == ["Wissenschaftliche*n Koordinator*in (m/w/d)", "Studentische*n Mitarbeiter*in"]
+
+
+def test_title_from_the_address_as_a_last_resort():
+    html = '<main><div><a href="/stellenangebote/stellenausschreibung-wissenschaftliche-koordination-m-w-d-1">Mehr lesen</a><a href="/stellenangebote/stellenausschreibung-b">Mehr lesen</a></div></main>'
+    found = pages.jobs_from_links(html, "https://www.bbaw.de/stellenangebote", "BBAW", "/stellenangebote/stellenausschreibung")
+    assert found[0].title == "Wissenschaftliche Koordination (m/w/d)"
+
+
+def test_personio_lists_name_the_place():
+    # DeutschAkademie: acht Anzeigen mit demselben Titel, nur der Ort unterscheidet sie
+    html = "".join(f'<a href="/job/{n}"><h4>Deutsch-Trainer:in (DaF/DaZ) auf Honorarbasis</h4><p>{ort} Teilzeit Freelancing</p></a>'
+                   for n, ort in enumerate(["Berlin", "Remote", "Stuttgart", "Frankfurt am Main"]))
+    found = pages.jobs_from_links(f"<main>{html}</main>", "https://deutschakademie-lehrerinnende.jobs.personio.de/", "DA", "/job/", area="daf")
+    assert [s.place for s in found] == ["Berlin", "Remote", "Stuttgart", "Frankfurt am Main"]
+
+
+def test_board_prefixes_are_no_part_of_the_title():
+    feed = """<?xml version="1.0"?><rss><channel><item><title>Anstellung - Mitarbeiter*in Literatur und Wissenschaft</title><link>https://example.org/1</link></item>
+      <item><title>Praktikum - Praktikum (m/w/d) Presse</title><link>https://example.org/2</link></item></channel></rss>"""
+    assert [s.title for s in pages.jobs_from_feed(feed, "Kultur Management Network")] == ["Mitarbeiter*in Literatur und Wissenschaft", "Praktikum (m/w/d) Presse"]
+
+
+# ---------- Abrufe ----------
+def test_a_missing_page_ends_the_list_and_does_not_lose_it():
+    # Stadt Stuttgart: ?page=15 gibt es nicht (404), die 14 Seiten davor gingen verloren
+    class Net:
+        def text(self, url, **kw):
+            n = int(url.partition("page=")[2] or 0)
+            if n > 2:
+                error = requests.HTTPError("404"); error.response = requests.Response(); error.response.status_code = 404
+                raise error
+            return f'<main><a href="/{n}-stelle/de/job.html">Sachbearbeitung Nummer {n} (m/w/d)</a></main>'
+    entry = {"name": "Stadt", "url": "https://s.de/index", "link_contains": "/de/job.html", "more_pages": 9}
+    assert len(pages.watch(Net(), entry, {})) == 3
+
+
+def test_a_server_error_on_a_later_page_still_counts_as_an_error():
+    class Net:
+        def text(self, url, **kw):
+            if "page=" in url:
+                error = requests.HTTPError("500"); error.response = requests.Response(); error.response.status_code = 500
+                raise error
+            return '<main><a href="/1-stelle/de/job.html">Sachbearbeitung (m/w/d)</a></main>'
+    with pytest.raises(requests.HTTPError):
+        pages.watch(Net(), {"name": "Stadt", "url": "https://s.de/index", "link_contains": "/de/job.html", "more_pages": 9}, {})
+
+
+def test_an_unreachable_host_is_left_alone_after_two_failures(monkeypatch):
+    # Berlin University Alliance: jede Anzeige wartete dreimal 20 Sekunden auf eine Verbindung, die nie kam
+    n, calls = net_module.Net(pause=0), []
+
+    def no_connection(url, **kw):
+        calls.append(url)
+        raise requests.ConnectTimeout("keine Verbindung")
+    monkeypatch.setattr(n.session, "get", no_connection)
+    monkeypatch.setattr(net_module.time, "sleep", lambda s: None)
+    for i in range(5):
+        with pytest.raises(requests.ConnectionError):
+            n.get(f"https://jobs.example.org/{i}")
+    assert len(calls) == 2 * n.attempts
+
+
+def test_a_slow_page_does_not_close_the_host(monkeypatch):
+    n, calls = net_module.Net(pause=0), []
+
+    def slow(url, **kw):
+        calls.append(url)
+        raise requests.ReadTimeout("langsam")
+    monkeypatch.setattr(n.session, "get", slow)
+    monkeypatch.setattr(net_module.time, "sleep", lambda s: None)
+    for i in range(3):
+        with pytest.raises(requests.RequestException):
+            n.get(f"https://www.example.org/{i}")
+    assert len(calls) == 3 * n.attempts
+
+
+# ---------- Welche Stellen bleiben ----------
+def test_entry_jobs_open_to_every_degree_stay():
+    """Volontariat beim ifa: verlangt ein abgeschlossenes Hochschulstudium, nennt aber kein Fach. Solche Einstiegsstellen
+    kann man mit jedem Abschluss bekommen, sie fielen trotzdem weg."""
+    def job(title, kind, q=""):
+        s = Job(source="X", title=title, url=f"https://example.org/{title}{kind}")
+        s.areas, s.hum_q, s.degree_fit = ["humanities"], q, {"ling": [kind, "Abgeschlossenes Hochschulstudium"]}
+        return s
+    kept = rules.after_reading([job("Volontär:in (m/w/d) in Vollzeit", "any"), job("Trainee Kulturmanagement", "soft"),
+                                job("Referent Kultur", "any"), job("Volontariat Museum", "other"), job("Volontariat Archiv", ""),
+                                job("Referentin Kommunikation", "near")], set())
+    assert [s.title for s in kept] == ["Volontär:in (m/w/d) in Vollzeit", "Trainee Kulturmanagement", "Referentin Kommunikation"]
+
+
+@pytest.mark.parametrize("title", [
+    "Fachbereichsleitung Sprachen (m/w/d)", "Fachbereichsleitung Deutsch und Integration (m/w/d)", "Programmbereichsleitung Deutsch als Fremdsprache (vhs)",
+    "Pädagogische Fachbereichsleitung Englisch, Kulturelle Bildung und jungeVHS", "Sachbearbeiter Prüfungsverarbeitung (m/w/d)",
+    "Mitarbeiter Prüfungszentrum telc (m/w/d)", "Kursbüroleitung (m/w/d)", "Mitarbeit im Kursbüro (m/w/d)",
+])
+def test_language_school_organisation(title):
+    assert {"education", "daf"} & set(F.areas_of(Job(source="x", title=title, url="u", country="Deutschland")))
+
+
+@pytest.mark.parametrize("title", ["Fachbereichsleitung Tiefbau (m/w/d)", "Fachbereichsleitung Pflege", "Leitung Prüfungszentrum Fahrzeugtechnik",
+                                   "Fachbereichsleitung Programmiersprachen", "Leitung Kursbetrieb Schwimmbad"])
+def test_other_organisation_stays_out(title):
+    assert not {"education", "daf"} & set(F.areas_of(Job(source="x", title=title, url="u", country="Deutschland")))
+
+
+# ---------- Mehrere Orte ----------
+def test_every_place_of_a_bundled_job_gets_coordinates():
+    i = geo.Index()
+    i.cities = {("DE", "stuttgart"): (48.78, 9.18, 600000, 1), ("DE", "frankfurt"): (50.11, 8.68, 700000, 2)}
+    s = Job(source="DA", title="Deutsch-Trainer:in", url="https://example.org/1", place="Frankfurt", country="Deutschland")
+    s.others = [{"source": "DA", "url": "https://example.org/2", "place": "Stuttgart"}, {"source": "DA", "url": "https://example.org/3", "place": "Deutschland"}]
+    i.annotate([s])
+    assert s.geo == (50.11, 8.68) and s.others[0]["geo"] == [48.78, 9.18] and not s.others[1].get("geo")
+
+
+def test_button_labels_are_no_part_of_the_title(tmp_path):
+    # Berliner Karriereportal: title="Öffnen der Stellenanzeige für Programmsteuerung Städtebauförderung"
+    html = '<main><a href="/stelle-j1.html" title="Öffnen der Stellenanzeige für Programmsteuerung Städtebauförderung">Programmsteuerung</a></main>'
+    assert pages.jobs_from_links(html, "https://k.de/x", "Berlin", "-j")[0].title == "Programmsteuerung Städtebauförderung"
+    import datetime
+    from hss_job_finder.cli import manual_jobs
+    f = tmp_path / "browser.yaml"  # Einträge eines älteren Laufs
+    f.write_text("checked: '2026-12-23'\nkeep_days: 90\njobs:\n- {title: Öffnen der Stellenanzeige für Programmsteuerung, url: 'https://example.org/1'}\n", encoding="utf-8")
+    assert manual_jobs([str(f)], today=datetime.date(2026, 12, 23))[0].title == "Programmsteuerung"
+
+
+def test_details_of_two_lists_for_one_address_are_joined(tmp_path):
+    import datetime
+    from hss_job_finder import cli
+    a, b = tmp_path / "a.yaml", tmp_path / "b.yaml"
+    a.write_text("checked: '2026-12-23'\nkeep_days: 90\njobs:\n- {title: DAAD, url: 'https://example.org/d', details: {deadline: '2026-11-24'}}\n", encoding="utf-8")
+    b.write_text("checked: '2026-12-23'\nkeep_days: 90\njobs:\n- {title: Seite geändert, url: 'https://example.org/d', details: {hints: [Seite geändert]}}\n", encoding="utf-8")
+    jobs = cli.manual_jobs([str(a), str(b)], today=datetime.date(2026, 12, 23))
+    cli.apply_manual_details(jobs)
+    assert [j.deadline for j in jobs] == ["2026-11-24"] * 2
+    cli.MANUAL_DETAILS.pop("https://example.org/d")
+
+
+@pytest.mark.parametrize("title, wanted", [
+    ("Fachliche:r Mitarbeiter:in für digitales Deutschlernen und Moodle (m/w/d)", True),   # Österreich Institut
+    ("Altenpflegehelfer/-in (m/w/d) mit Deutschförderung für Migrantinnen / Migranten", False),  # Ausbildung in der Pflege
+    ("Pflegefachkraft (m/w/d) mit Deutschkurs", False),
+    ("Dozent (m/w/d) Deutschförderung für Pflegekräfte", True), ("Lehrkraft Deutsch für Pflegehelfer (m/w/d)", True),
+])
+def test_german_courses_for_nurses_need_teachers_not_nurses(title, wanted):
+    assert ("daf" in F.areas_of(Job(source="x", title=title, url="u", country="Deutschland"))) == wanted
+
+
+def test_a_deadline_from_the_source_survives(monkeypatch):
+    """Gesines Jobtipps nennt die Frist im Titel, die Anzeige selbst oft nicht."""
+    from hss_job_finder import facts
+    s = Job(source="Gesines Jobtipps", title="Projektmitarbeit", url="https://example.org/1", deadline="2027-01-10")
+    facts.from_text(s, "Wir suchen eine Projektmitarbeit. Abgeschlossenes Studium der Geographie.", True)
+    assert s.deadline == "2027-01-10"
+    entry = facts.to_cache(s, "Wir suchen eine Projektmitarbeit.", True, 6, "2026-12-23")
+    again = Job(source="Gesines Jobtipps", title="Projektmitarbeit", url="https://example.org/1", deadline="2027-01-10")
+    facts.from_cache(again, entry)
+    assert again.deadline == "2027-01-10"
+
+
+def test_older_facts_count_until_the_ad_is_read_again(monkeypatch):
+    """Kommt eine neue Angabe dazu (Studium, 23.12.2026), werden Anzeigen neu gelesen, höchstens 200 je Seite und Lauf.
+    142 Stellen der Technischen Redaktion verschwanden so lange, bis sie an der Reihe waren."""
+    from hss_job_finder import details
+    from datetime import date
+    s = Job(source="Arbeitsagentur", title="Technischer Redakteur (m/w/d)", url="https://www.arbeitsagentur.de/jobsuche/jobdetail/1", country="Deutschland")
+    s.areas = ["techwriting"]
+    old = {"v": details.CACHE_VERSION, "read": True, "date": date.today().isoformat(), "a": ["Hochschulabschluss"], "s": [], "g": "", "wr": details.WORK_RULES,
+           "bd": 1, "nl": 1, "tl": 1, "hq": ""}
+    monkeypatch.setattr(details, "_fetch_parallel", lambda net, postings, threads, minutes: {})
+    state = {"details": {s.key: dict(old)}}
+    details.enrich([s], net_module.Net(pause=0), state, max_new=0)
+    assert s.ad_read and s.requirements == ["Hochschulabschluss"]
+    assert "sm" not in state["details"][s.key]  # bleibt vorgemerkt, um neu gelesen zu werden

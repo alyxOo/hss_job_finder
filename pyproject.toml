@@ -1,0 +1,24 @@
+# hatchling statt setuptools: legt beim Installieren keine Ordner (egg-info, build) im Projekt an
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hss_job_finder"
+version = "2.0.0"
+description = "Collects job postings for German as a Foreign Language, linguistics and the humanities from several portals"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["requests>=2.28", "beautifulsoup4>=4.11", "lxml>=4.9", "PyYAML>=6", "pypdf>=4"]
+
+[project.optional-dependencies]
+abroad = ["python-jobspy>=1.1"]
+test = ["pytest>=7"]
+browser = ["playwright>=1.40"]
+
+[project.scripts]
+hss_job_finder = "hss_job_finder.cli:main"
+hss_job_finder_browser = "hss_job_finder.browser:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["hss_job_finder"]

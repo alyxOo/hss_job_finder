@@ -1,0 +1,78 @@
+# HSS Job Finder
+
+Job search for graduates in the humanities and social sciences (HSS). The tool collects job postings from many
+sites, reads the ads and keeps only the jobs that someone with the respective degree can actually apply for.
+The result is published as a web page (in German):
+
+**https://alyxoo.github.io/hss_job_finder/**
+
+## Fields
+
+- **Linguistics and German as a foreign language (DaF):** teaching, linguistics, technical writing, editing,
+  language services, communication and related jobs, in Germany and abroad.
+- **Cultural geography:** urban and regional development, mobility, geodata, climate, migration and other jobs
+  that a degree in cultural geography qualifies for, with a focus on Berlin.
+
+A switch at the top of the page changes the field.
+
+## What the page offers
+
+- Ranking by fit: every job gets points for how well it matches your profile (degree subject named in the ad, degree
+  level, years of experience, languages, distance, work permit). The list shows three groups, best matches first, and
+  names the reasons for and against each job. The rules are fixed and readable (`page/js/05b-fit.js`), no AI involved
+- Your profile (degree, experience, certificates, home town, preferred areas) is set on the page
+- A button that shows only the jobs added since your last visit
+- Filters for place and radius, area, degree level, contract type, home office, languages, good pay and entry level
+- Notes on what an ad requires (degree, experience, languages, work permit) and warnings about low pay
+- A list of saved jobs with status and notes, saved searches, calendar export of deadlines, CSV export
+- Everything you set or save stays in your own browser. Nothing is stored on a server.
+
+## How it works
+
+GitHub Actions runs the search twice a day (`.github/workflows/hss_job_finder.yml`). Each run
+
+1. collects postings from job portals, employer pages and feeds (`hss_job_finder/sources`, `config.yaml`),
+2. reads the ads and extracts requirements, pay and deadlines (`details.py`, `requirements.py`, `facts.py`),
+3. sorts out jobs that do not fit the degree or need a work permit the employer will hardly arrange (`filters/`,
+   `rules.py`), and notes which degree an ad asks for (`filters/degrees.py`),
+4. builds the page (`report.py`, `page/`) and publishes it with GitHub Pages.
+
+What has already been read is kept in the `data` branch, so later runs only read new ads.
+
+## Fetching
+
+The tool waits between requests to the same site. When a site shows a bot check or refuses access, the tool
+stops reading that site and does not try to get around it.
+
+## Local script
+
+Some sites cannot be reached from GitHub. The owner of the repository reads them with `fetch_jobs.sh` on a
+local computer, and the script uploads the results to the `data` branch. The next run on GitHub includes them.
+
+```
+./fetch_jobs.sh
+```
+
+The script updates itself from GitHub at start, sets up its own Python environment and asks which sources to read.
+
+## Development
+
+```
+pip install -e ".[test,browser,abroad]"
+pytest
+```
+
+All search terms, sources and limits are in `config.yaml`. Jobs found by hand, for example standing calls without
+single ads, go into `manual_jobs.yaml`. The filters for each area are in
+`hss_job_finder/filters/`.
+
+## Using it for another degree
+
+1. Fork the repository.
+2. Under Settings > Pages, set the source to GitHub Actions.
+3. Change the areas, search terms and sources in `config.yaml` and add filters for your field in
+   `hss_job_finder/filters/`.
+
+## License
+
+MIT

@@ -1,0 +1,122 @@
+# Von Hand recherchierte Stellen, die keine Quelle des Tools liefert (zum Beispiel Daueraufrufe ohne einzelne
+# Anzeigen). Einträge verfallen keep_days Tage nach checked (oder nach ihrem eigenen Datum seen). Recherche-Ergebnisse
+# kommen hierher statt in den Chat. Ansprechpersonen und E-Mail-Adressen stehen nur auf der verlinkten Seite.
+source: Handliste
+checked: '2026-12-23'
+keep_days: 45
+jobs:
+  # Sprachschulen und Volkshochschulen im Raum Stuttgart (geprüft 23.12.2026)
+  - title: Sprachtrainer/in für Deutsch (DaF), Stuttgart und Ludwigsburg
+    url: https://www.inlingua-stuttgart.de/inlingua-stuttgart/jobs.html
+    source: inlingua Stuttgart
+    employer: inlingua Stuttgart
+    country: Deutschland
+    place: Stuttgart
+    area: daf
+    details:
+      requirements: [Hochschulabschluss, keine Erfahrung nötig, Deutsch muttersprachlich/C2, Führerschein]
+      hints: [Einstieg möglich]
+      work: [Honorar]
+      level: Bachelor
+      ad_language: de
+      degree_fit: {ling: [any, "Hochschulabschluss, Unterrichtserfahrung nicht zwingend nötig"]}
+  - title: Deutsch unterrichten im Deutschkolleg (Honorarkräfte für Vertretungen und feste Deputate)
+    url: https://deutschkurs-stuttgart.de/de/stellenangebote/
+    source: Deutschkolleg Stuttgart
+    employer: Deutschkolleg Stuttgart
+    country: Deutschland
+    place: Stuttgart
+    area: daf
+    details:
+      requirements: [Hochschulabschluss, DaF/DaZ-Qualifikation, Unterrichtserfahrung]
+      work: [Honorar]
+      level: Bachelor
+      ad_language: de
+      degree_fit: {ling: [own, "Studium im sprachlichen Bereich, (Zusatz)ausbildung in DaF"]}
+  - title: Freiberufliche Dozenten Deutsch (DaZ), Onlinekurse der vhs Böblingen-Sindelfingen
+    url: https://www.vhs-aktuell.de/jobs#deutsch-online
+    source: vhs Böblingen-Sindelfingen
+    employer: vhs Böblingen-Sindelfingen
+    country: Deutschland
+    place: Böblingen
+    area: daf
+    details:
+      requirements: []
+      work: [Honorar, Homeoffice]
+      ad_language: de
+      degree_fit: {ling: [any, "Onlinekurse, eine BAMF-Zulassung ist nicht nötig"]}
+  - title: Freiberufliche Dozenten Deutsch (DaZ), Integrationskurse in Böblingen und Sindelfingen
+    url: https://www.vhs-aktuell.de/jobs#deutsch-praesenz
+    source: vhs Böblingen-Sindelfingen
+    employer: vhs Böblingen-Sindelfingen
+    country: Deutschland
+    place: Böblingen
+    area: daf
+    details:
+      requirements: [BAMF-Zulassung]
+      work: [Honorar]
+      ad_language: de
+      degree_fit: {ling: [any, "Zulassung für Integrationskurse des BAMF"]}
+  # Vertretungen an Schulen, darunter Vorbereitungsklassen (VKL). Ein abgeschlossenes Studium reicht, Personen mit
+  # Lehramt gehen vor. Bezahlt wird nach TV-L, der Vertrag gilt längstens bis zum Schuljahresende.
+  - title: Vertretungslehrkraft an Schulen in Baden-Württemberg, auch ohne Lehramt (Vertretungspool online)
+    url: https://www.lehrer-online-bw.de/,Lde/Startseite/lobw/vpoinfo
+    source: Lehrer Online in Baden-Württemberg
+    employer: Land Baden-Württemberg
+    country: Deutschland
+    place: Stuttgart
+    area: daf
+    details:
+      requirements: [Hochschulabschluss]
+      work: [Anstellung, befristet]
+      level: Bachelor
+      ad_language: de
+      degree_fit: {ling: [any, "Abgeschlossenes Studium reicht, Personen mit Lehramt gehen vor"]}
+  - title: Freiberufliche Lehrkräfte (m/w/d) für Deutsch als Fremdsprache, Humboldt-Institut
+    url: https://www.humboldt-institut.org/das-institut/stellenangebote/
+    source: Humboldt-Institut
+    employer: Humboldt-Institut
+    country: Deutschland
+    place: Konstanz
+    area: daf
+    details:
+      requirements: [Hochschulabschluss, Deutsch muttersprachlich/C2]
+      work: [Honorar]
+      level: Bachelor
+      ad_language: de
+      degree_fit: {ling: [own, "Studium in DaF, Germanistik oder Fremdsprachen (Lindenberg, Bad Schussenried, Konstanz, Berlin)"]}
+  # Daueraufruf von Berlitz Niederlande: Deutschtrainer in Den Haag, Rotterdam und Amsterdam. Verlangt werden
+  # Muttersprachniveau, mindestens ein Bachelor oder Berufserfahrung im Business-Bereich und eine Arbeitserlaubnis
+  # (EU-Bürger haben sie). Geprüft 20.12.2026.
+  - title: Deutschtrainer / Docent Duits (Den Haag, Rotterdam, Amsterdam)
+    url: https://berlitz.com/en-nl/careers/vacancies
+    source: Berlitz Niederlande
+    employer: Berlitz Schools of Languages B.V.
+    country: Niederlande
+    place: Den Haag
+    area: daf
+    seen: '2026-12-20'
+    details:
+      requirements: [Hochschulabschluss, Deutsch muttersprachlich/C2]
+      level: Bachelor
+      ad_language: en
+      degree_fit: {ling: [any, "mindestens ein Bachelor oder Berufserfahrung im Business-Bereich"]}
+  # DAAD Deutschlehren.International (Lehrassistenz, ab Bachelor): die Frist für 2027/28 ist vorbei. Die Seiten der TU
+  # Dresden und der Uni Göttingen nennen das Programm weiter, der DAAD lässt sich nicht automatisch lesen. Mit der Frist
+  # hier fallen die Einträge weg, bis die Liste veraltet (Februar 2027). Im letzten Jahr gab es im Frühjahr einen zweiten Aufruf.
+  - title: Lehrassistenz-Stipendien für Deutsch an Hochschulen im Ausland (DAAD)
+    url: https://www.daad.de/de/im-ausland-studieren-forschen-lehren/lehren-im-ausland/daad-sprachassistentenprogramm/
+    source: DAAD Sprachassistenz
+    employer: DAAD
+    area: daf
+    details:
+      deadline: '2026-11-24'
+      degree_fit: {ling: [own, "ab Bachelor, Frist für 2027/28 war der 24.11.2026"]}
+  - title: Deutschlehren.International, Lehrassistenz-Stipendien für Deutsch an Hochschulen im Ausland (DAAD)
+    url: "https://www2.daad.de/ausland/studieren/stipendium/de/70-stipendien-finden-und-bewerben/?&status=3&subjectGrps=&daad=&q=&page=1&detail=56391741"
+    source: DAAD Sprachassistenz
+    employer: DAAD
+    area: daf
+    details:
+      deadline: '2026-11-24'
+      degree_fit: {ling: [own, "ab Bachelor, Frist für 2027/28 war der 24.11.2026"]}

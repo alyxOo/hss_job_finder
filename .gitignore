@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+_site/
+data/
+daten/
+build/
+manual/.browser_state.json
+browser_versuche.log
+last_run.log

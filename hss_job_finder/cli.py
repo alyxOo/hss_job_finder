@@ -1,0 +1,429 @@
+"""Aufruf: hss_job_finder [--config DATEI] [--only QUELLEN] [--areas BEREICHE] [--goethe-refresh] [--no-browser]"""
+from __future__ import annotations
+
+import argparse
+import json
+import faulthandler
+import os
+import logging
+import sys
+import time
+import webbrowser
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime
+from pathlib import Path
+
+import yaml
+
+from . import berlin, report, wages as wage_level, details, duplicates, facts, geo, highlights, filters as job_filter, rates as fx, state as state_store
+from .model import Job
+from .places import NOT_A_CITY
+from .terms import DEFAULT_TERMS, GEO_LOCATIONS, SOURCE_AREAS, SUBFIELD_TERMS, geo_terms, source_terms  # noqa: F401
+from .rules import MAX_AGE_DAYS, after_reading, drop_outdated, exclusions, still_ahead
+from .net import Net
+from .sources import aatg, arbeitsagentur, daad, eures, goethe, indeed, jobsacuk, kultweet, lehrerweltweit, linguistlist, pages, tes
+
+SOURCES = ("arbeitsagentur", "goethe", "daad", "lehrerweltweit", "tes", "aatg", "linguistlist", "jobsacuk", "kultweet",
+           "eures", "pages", "indeed")
+# Welche Quelle für welchen Bereich sucht. Arbeitsagentur, Indeed und die Seitenbeobachter suchen für alle.
+
+
+# Die eine Konfiguration des Projekts liegt im Projektordner neben dem Paket
+EXAMPLE = Path(__file__).resolve().parent.parent / "config.yaml"
+
+
+CONFIG_DIRS = [Path.home() / ".config" / "hss_job_finder"]
+
+def load_config(path_part: Path | None) -> tuple[dict, Path]:
+    candidates = [path_part] if path_part else [d / "config.yaml" for d in CONFIG_DIRS] + [Path("config.yaml"), EXAMPLE]
+    for k in candidates:
+        if k and k.exists():
+            return yaml.safe_load(k.read_text(encoding="utf-8")) or {}, k
+    raise SystemExit(f"Keine Konfiguration gefunden: {path_part}")
+
+
+def mark_field(outcome, field: str):
+    """Merkt an jeder Stelle, für welches Fachgebiet die Suche lief (Job.field)."""
+    for s in (outcome[0] if isinstance(outcome, tuple) else outcome):
+        s.field = field
+    return outcome
+
+
+def source_steps(cfg: dict, only: set[str], state: dict, net: Net, areas: list[str], goethe_refresh: bool) -> list[tuple]:
+    """Die Quellen dieses Laufs als (Name, Aufruf). Eine neue Quelle wird hier eingetragen."""
+    q = cfg.get("sources", {})
+    subfields = [x for x in (cfg.get("subfields") or []) if x in SUBFIELD_TERMS]
+
+    def active(name: str) -> bool:
+        if only and name not in only:
+            return False
+        if name in SOURCE_AREAS and not SOURCE_AREAS[name] & set(areas):
+            return False
+        # browser_only: die Quelle sperrt GitHub bei jedem Lauf, nur das Skript auf dem eigenen Rechner liest sie
+        if q.get(name, {}).get("browser_only") and not cfg.get("browser_run"):
+            return False
+        return q.get(name, {}).get("enabled", name != "indeed")
+
+    # Linguistik und DaF suchen wie bisher, die Kulturgeographie sucht eigens in Berlin und Umgebung
+    ling_areas = [a for a in areas if job_filter.field_of(a) == "ling"]
+    geo_areas = [a for a in areas if job_filter.field_of(a) == "geo"]
+
+    def terms(name: str) -> dict:
+        return source_terms(name, q, ling_areas, subfields)
+
+    steps = []
+    if active("arbeitsagentur") and terms("arbeitsagentur")["search_terms"]:
+        steps.append(("Arbeitsagentur", lambda: arbeitsagentur.search(net, terms("arbeitsagentur"))))
+    if active("daad"):
+        steps.append(("DAAD", lambda: daad.search(net, q.get("daad", {}))))
+    if active("lehrerweltweit"):
+        steps.append(("Lehrer weltweit", lambda: lehrerweltweit.search(net, {**q.get("lehrerweltweit", {}), "areas": areas})))
+    if active("tes"):
+        steps.append(("Tes", lambda: tes.search(net, q.get("tes", {}))))
+    if active("aatg"):
+        steps.append(("AATG", lambda: aatg.search(net, q.get("aatg", {}))))
+    if active("kultweet"):
+        steps.append(("KULTweet", lambda: kultweet.search(net, {**q.get("kultweet", {}), "areas": areas})))
+    if active("linguistlist"):
+        steps.append(("LINGUIST List", lambda: linguistlist.search(net, q.get("linguistlist", {}))))
+    if active("jobsacuk") and terms("jobsacuk")["search_terms"]:
+        steps.append(("jobs.ac.uk", lambda: jobsacuk.search(net, terms("jobsacuk"))))
+    if active("eures"):
+        steps.append(("EURES", lambda: eures.search(net, q.get("eures", {}), state)))
+    if active("indeed"):
+        steps.append(("Indeed", lambda: indeed.search(terms("indeed"))))
+    if geo_areas and active("arbeitsagentur") and geo_terms("arbeitsagentur", q, geo_areas)["search_terms"]:
+        steps.append(("Arbeitsagentur (Kulturgeographie)",
+                      lambda: mark_field(arbeitsagentur.search(net, geo_terms("arbeitsagentur", q, geo_areas)), "geo")))
+    if geo_areas and active("indeed") and geo_terms("indeed", q, geo_areas)["search_terms"]:
+        steps.append(("Indeed (Kulturgeographie)", lambda: mark_field(indeed.search(geo_terms("indeed", q, geo_areas)), "geo")))
+    if active("goethe"):
+        steps.append(("Goethe-Institut", lambda: goethe.search(net, q.get("goethe", {}), state, refresh=goethe_refresh)))
+    if active("pages"):
+        for entry_cfg in q.get("pages", {}).get("list", []):
+            if entry_cfg.get("area") and entry_cfg["area"] not in areas:
+                continue
+            if entry_cfg.get("field") == "geo" and not geo_areas:
+                continue
+            # browser_only: Seiten, die nur das Browser-Skript auf dem eigenen Rechner erreicht
+            if entry_cfg.get("browser_only") and not cfg.get("browser_run"):
+                continue
+            steps.append((entry_cfg.get("name", entry_cfg.get("url")),
+                             lambda entry_cfg=entry_cfg: pages.watch(net, entry_cfg, state)))
+    return steps
+
+
+def collect(steps: list[tuple], cfg: dict, state: dict) -> tuple[list[Job], list[str]]:
+    """Alle Quellen gleichzeitig abfragen. Net sorgt dafür, dass jede einzelne Seite trotzdem nur
+    nacheinander und mit Pause abgefragt wird. Die Ergebnisse werden in der festen Reihenfolge der
+    Schritte zusammengesetzt, damit Bündeln und Sortieren stabil bleiben. Fällt eine Quelle aus,
+    springen ihre Stellen aus dem letzten gelungenen Lauf ein."""
+    raw: list[Job] = []
+    errors: list[str] = []
+    outcomes = _parallel(steps, int(cfg.get("parallel", 8)))
+    for (name, _), (outcome, error_text) in zip(steps, outcomes):
+        if error_text:
+            errors.append(f"{name}: {error_text}")
+            postings = []
+        elif isinstance(outcome, tuple):  # Indeed und Goethe liefern (stellen, fehler)
+            postings = outcome[0]
+            errors += outcome[1]
+            error_text = "; ".join(outcome[1]) if not postings else ""
+        else:
+            postings = outcome
+        raw += remember_or_replace(state, name, postings, bool(error_text),
+                                    int(cfg.get("fallback_days", FALLBACK_DAYS)))
+    return raw, errors
+
+
+def select(raw: list[Job], cfg: dict, areas: list[str]) -> list[Job]:
+    """Themenfilter, doppelte Adressen entfernen, dieselbe Stelle aus mehreren Quellen bündeln."""
+    extra = (cfg.get("filter") or {}).get("exclude") or []
+    jobs, seen_keys = [], set()
+    for s in raw:
+        if job_filter.score(s, extra, areas) and s.key not in seen_keys:
+            seen_keys.add(s.key)
+            jobs.append(s)
+    for s in jobs:
+        if s.from_run:
+            j, m, d = s.from_run.split("-")
+            s.hints.append(f"aus Lauf vom {d}.{m}.{j}")
+    before_count = len(jobs)
+    jobs = duplicates.bundle(jobs, last=card_only(cfg))
+    if before_count != len(jobs):
+        logging.info("Duplikate: %d Anzeigen zu %d Stellen gebündelt", before_count, len(jobs))
+    return jobs
+
+
+def card_only(cfg: dict) -> set[str]:
+    """Seiten, deren Anzeigen nicht geöffnet werden (read_ads: false). Sie sollen beim Bündeln nicht Hauptanzeige werden."""
+    return {e.get("name") for e in ((cfg.get("sources") or {}).get("pages") or {}).get("list", [])
+            if e.get("read_ads") is False}
+
+
+def run(cfg: dict, only: set[str], state: dict, net: Net, goethe_refresh: bool = False,
+         areas: list[str] | None = None) -> tuple[list[Job], list[str]]:
+    """Ein Lauf: Quellen abfragen, filtern, Anzeigen lesen, Ausschlüsse anwenden."""
+    areas = [b for b in (areas or cfg.get("areas") or ["daf"]) if b in job_filter.AREAS]
+    raw, errors = collect(source_steps(cfg, only, state, net, areas, goethe_refresh), cfg, state)
+    raw += keep_summer_schools(state, raw)
+    raw += manual_jobs(cfg.get("manual_files") or [])
+    jobs = select(raw, cfg, areas)
+
+    d = cfg.get("ad_texts") or {}
+    if d.get("enabled", True):
+        logging.info("Lese Anzeigentexte für Anforderungen und Sprachen")
+        errors += details.enrich(jobs, net, state, int(d.get("max_new", 120)), int(cfg.get("parallel", 8)),
+                                 float(d.get("max_minutes", details.MAX_MINUTES)), int(d.get("max_per_host", 60)))
+    apply_manual_details(jobs)
+    # Ort und Arbeitgeber stehen oft erst nach dem Lesen der Anzeige fest: noch einmal bündeln
+    before_count = len(jobs)
+    jobs = duplicates.bundle(jobs, last=card_only(cfg))
+    if before_count != len(jobs):
+        logging.info("Duplikate nach dem Lesen: %d Anzeigen zu %d Stellen gebündelt", before_count, len(jobs))
+    # Summer Schools mit Termin merken, damit sie bis zum Termin bleiben, auch wenn sie aus dem Feed fallen
+    for s in jobs:
+        if s.preset_area == "summer_schools" and s.key in state.get("summer_schools", {}):
+            state["summer_schools"][s.key].update(context=s.context, place=s.place, country=s.country)
+
+    jobs = drop_outdated(jobs, state, int(cfg.get("max_age_days", MAX_AGE_DAYS)))
+    for message, drops in exclusions(cfg):
+        kept = [s for s in jobs if not drops(s)]
+        if len(kept) != len(jobs):
+            logging.info(message, len(jobs) - len(kept))
+        jobs = kept
+    return after_reading(jobs, set(cfg.get("subfields") or [])), errors
+
+
+FALLBACK_DAYS = 7
+
+
+MANUAL_DETAILS: dict[str, dict] = {}  # Angaben aus von Hand gelesenen Anzeigentexten, je URL
+
+
+def apply_manual_details(postings: list[Job]) -> None:
+    """Trägt die von Hand gelesenen Angaben ein, weil das Tool die Anzeige selbst nicht lesen darf."""
+    for s in postings:
+        det = MANUAL_DETAILS.get(s.url)
+        if not det:
+            continue
+        facts.from_details(s, det)
+
+
+def manual_jobs(files: list[str], today: date | None = None) -> list[Job]:
+    """Von Hand geprüfte Stellen aus YAML-Dateien (source, checked, keep_days, area, jobs mit title, url, country).
+    Für Seiten, die das Tool nicht selbst lesen darf. Die Einträge verfallen keep_days Tage nach checked."""
+    today = today or date.today()
+    found = []
+    for name in files:
+        path = Path(name)
+        if not path.is_file():
+            logging.info("Handliste %s fehlt", name)
+            continue
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        try:
+            age = (today - date.fromisoformat(str(data.get("checked", "")))).days
+        except ValueError:
+            age = 10 ** 6
+        if age > int(data.get("keep_days", 30)):
+            logging.info("Handliste %s ist älter als %s Tage und wird übersprungen", name, data.get("keep_days", 30))
+            continue
+        d, m, y = str(data["checked"])[8:10], str(data["checked"])[5:7], str(data["checked"])[:4]
+        for e in data.get("jobs") or []:
+            # Ein Eintrag mit eigenem Datum (seen) stammt aus einem früheren Lauf und verfällt nach diesem Datum
+            try:
+                if e.get("seen") and (today - date.fromisoformat(str(e["seen"]))).days > int(data.get("keep_days", 30)):
+                    continue
+            except ValueError:
+                pass
+            if e.get("details"):
+                # Dieselbe Adresse in zwei Listen (eigene Liste und Skript): beide Angaben zählen, die spätere geht vor
+                MANUAL_DETAILS[e["url"]] = {**MANUAL_DETAILS.get(e["url"], {}), **e["details"]}
+            found.append(Job(source=e.get("source") or data.get("source", "Handliste"), title=pages.READ_MORE.sub("", e["title"]), url=e["url"],
+                             country=e.get("country", ""), place="" if e.get("place") in NOT_A_CITY else e.get("place", ""),
+                             trusted=True, manual=True,
+                             employer=e.get("employer", ""), date_text=e.get("date", ""),
+                             preset_area=e.get("area") or data.get("area", ""), context=f"geprüft am {d}.{m}.{y}"))
+    return found
+
+
+def keep_summer_schools(state: dict, raw: list[Job], today: date | None = None) -> list[Job]:
+    """Der Feed der LINGUIST List zeigt nur die 20 neuesten Summer Schools. Schulen, deren Termin noch kommt,
+    bleiben deshalb im Merkzettel und kommen zurück, bis der Termin vorbei ist."""
+    today = today or date.today()
+    store = state.setdefault("summer_schools", {})
+    current = [s for s in raw if s.preset_area == "summer_schools"]
+    if current:  # nur nach einem erfolgreichen Abruf speichern
+        for s in current:
+            store[s.key] = {f: getattr(s, f) for f in STORED_FIELDS}
+    urls = {s.url for s in current}
+    back = []
+    for key in list(store):
+        s = Job(**store[key])
+        if not still_ahead(s, today):
+            if s.url not in urls:
+                del store[key]
+            continue
+        if s.url not in urls:
+            back.append(s)
+    return back
+
+
+STORED_FIELDS = ("source", "title", "url", "employer", "place", "country", "date_text", "context", "trusted",
+                       "require_job_word", "preset_area", "ad_language", "salary", "work", "remote", "start", "term_end",
+                       "term_months", "field")
+
+
+def remember_or_replace(state: dict, name: str, postings: list[Job], failed: bool,
+                         days: int = FALLBACK_DAYS, today: date | None = None) -> list[Job]:
+    """Speichert die Stellen einer Quelle nach einem erfolgreichen Abruf. Ist die Quelle ausgefallen,
+    kommen die Stellen vom letzten erfolgreichen Lauf zurück, höchstens `tage` alt."""
+    today = today or date.today()
+    store = state.setdefault("last_results", {})
+    # Einträge gestrichener Quellen (oder zu alte) aufräumen, sie würden nie mehr genutzt
+    for old_name in [k for k, v in store.items()
+                     if k != name and (today - date.fromisoformat(v.get("date", "1970-01-01"))).days > days]:
+        del store[old_name]
+    if postings and not failed:
+        store[name] = {"date": today.isoformat(),
+                          "jobs": [{f: getattr(s, f) for f in STORED_FIELDS} for s in postings[:400]
+                                      if not s.always_show]}
+        return postings
+    old = store.get(name)
+    if not failed or not old or (today - date.fromisoformat(old["date"])).days > days:
+        return postings
+    fallback = [Job(**entry_cfg) for entry_cfg in old["jobs"]]
+    for s in fallback:
+        s.from_run = old["date"]
+    logging.info("%s ausgefallen, nutze %d Stellen vom %s", name, len(fallback), old["date"])
+    return postings + fallback
+
+
+def _parallel(steps: list, threads: int) -> list[tuple]:
+    """Führt die Schritte gleichzeitig aus. Liefert je Schritt (ergebnis, fehlertext) in der Reihenfolge der Schritte."""
+    def execute(step):
+        name, fetch = step
+        logging.info("Lese %s", name)
+        start_time = time.monotonic()
+        try:
+            outcome = fetch(), ""
+        except Exception as e:  # noqa: BLE001  eine Quelle darf den Lauf nicht stoppen
+            outcome = None, str(e)
+        logging.info("Fertig: %s (%.0f s)", name, time.monotonic() - start_time)
+        return outcome
+    if threads <= 1:
+        return [execute(s) for s in steps]
+    with ThreadPoolExecutor(max_workers=threads) as pool:
+        return list(pool.map(execute, steps))
+
+
+def write_review(postings: list[Job], path: Path) -> None:
+    """Jede Stelle mit ihrer Einordnung und dem Anzeigentext (gekürzt), um die Regeln an echten Anzeigen zu prüfen."""
+    import gzip
+    with gzip.open(path, "wt", encoding="utf-8") as f:
+        for s in postings:
+            row = {"title": s.title, "url": s.url, "source": s.source, "employer": s.employer, "place": s.place,
+                   "country": s.country, "areas": s.areas, "need": highlights.page_languages(s), "languages": s.languages,
+                   "requirements": s.requirements, "salary": s.salary, "work": s.work, "start": s.start,
+                   "term_end": s.term_end, "deadline": s.deadline, "ad_language": s.ad_language, "read": s.ad_read,
+                   "context": s.context[:600], "text": (s.description or "")[:4000]}
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def main(argv: list[str] | None = None) -> int:
+    import warnings
+    from bs4 import XMLParsedAsHTMLWarning
+    # XHTML-Seiten beginnen mit <?xml ...>, lxml liest sie trotzdem richtig. Die Warnung füllt nur das Log.
+    warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
+    if os.environ.get("CI"):
+        # Hängt ein Lauf auf GitHub, zeigt das Log nach 25 Minuten, an welcher Stelle
+        faulthandler.dump_traceback_later(25 * 60, exit=False)
+    p = argparse.ArgumentParser(prog="hss_job_finder",
+                                description="Sucht Stellen für DaF, Linguistik, Germanistik und Geisteswissenschaften.")
+    p.add_argument("--config", type=Path, help="Konfigurationsdatei (Standard: ~/.config/hss_job_finder/config.yaml)")
+    p.add_argument("--only", "--nur", dest="only", help=f"nur diese Quellen, durch Komma getrennt: {', '.join(SOURCES)}")
+    p.add_argument("--areas", "--bereiche", dest="areas",
+                   help=f"nur diese Bereiche, durch Komma getrennt: {', '.join(job_filter.AREAS)}")
+    p.add_argument("--goethe-refresh", "--goethe-neu", dest="goethe_refresh", action="store_true",
+                   help="mit thorough: true alle Goethe-Länderkürzel neu prüfen")
+    p.add_argument("--no-browser", "--ohne-browser", dest="no_browser", action="store_true",
+                   help="Bericht nicht automatisch öffnen")
+    p.add_argument("--create-config", "--config-anlegen", dest="create_config", action="store_true",
+                   help="Beispielkonfiguration nach ~/.config/hss_job_finder/ kopieren")
+    p.add_argument("-v", "--verbose", "--ausfuehrlich", dest="verbose", action="store_true")
+    p.add_argument("--review", action="store_true",
+                   help="zusätzlich data/review.jsonl.gz schreiben: jede Stelle mit Einordnung und Anzeigentext zum Durchsehen")
+    a = p.parse_args(argv)
+    logging.basicConfig(level=logging.INFO if a.verbose else logging.WARNING, format="%(message)s")
+
+    if a.create_config:
+        target = CONFIG_DIRS[0] / "config.yaml"
+        if target.exists():
+            print(f"Gibt es schon: {target}")
+            return 1
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(EXAMPLE.read_text(encoding="utf-8"), encoding="utf-8")
+        print(f"Angelegt: {target}")
+        return 0
+
+    cfg, config_path = load_config(a.config)
+    only = {{"seiten": "pages"}.get(x.strip().lower(), x.strip().lower()) for x in a.only.split(",")} if a.only else set()
+    if only - set(SOURCES):
+        p.error(f"Unbekannte Quelle: {', '.join(sorted(only - set(SOURCES)))}")
+
+    data_dir = Path(cfg.get("data_dir") or state_store.default_data_dir()).expanduser()
+    state = state_store.load(data_dir / state_store.STATE_FILE)
+    today = date.today()
+    earlier = state_store.blocked_today(state, today)
+    net = Net(pause=float(cfg.get("pause_seconds", 1.0)), blocked_earlier=earlier)
+    if earlier:
+        logging.info("Heute schon gesperrt, kein Abruf bis morgen: %s", ", ".join(sorted(earlier)))
+
+    print(f"Konfiguration: {config_path}")
+    areas = [x.strip().lower() for x in a.areas.split(",")] if a.areas else None
+    if areas and set(areas) - set(job_filter.AREAS):
+        p.error(f"Unbekannter Bereich: {', '.join(sorted(set(areas) - set(job_filter.AREAS)))}")
+    postings, errors = run(cfg, only, state, net, a.goethe_refresh, areas)
+    # Umkreisfilter der Seite: Koordinaten je Stelle und ein Ortsverzeichnis für die Eingabe
+    places_index = geo.load(data_dir / "geonames", net)
+    if places_index:
+        found = places_index.annotate(postings)
+        logging.info("Orte: %d von %d Stellen verortet", found, len(postings))
+        geo.write_gazetteer(places_index, data_dir / "places.json")
+    found = berlin.annotate(postings)
+    logging.info("Berlin: %d Stellen mit Bezirk", found)
+    state_store.mark(postings, state)
+    state_store.prune(state)
+    rates = fx.fetch(net, state)
+    wages = wage_level.fetch(net, state)
+    state_store.remember_blocked(state, net.blocked, today)
+    highlights.mark_by_field(postings, rates, cfg.get("highlights") or {})
+    state_store.save(data_dir / state_store.STATE_FILE, state)
+
+    started = datetime.now()
+    reports_dir = data_dir / "reports"
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    html_path = reports_dir / f"hss_job_finder_{started:%Y-%m-%d}.html"
+    fallback = []
+    if any(f.startswith("Goethe") and ("sperrt" in f or "gesperrt" in f) for f in errors):
+        fallback.append(goethe.fallback_links(state))
+    report.write_html(postings, errors, html_path, started, rates, fallback, wages)
+    report.write_html(postings, errors, data_dir / "latest.html", started, rates, fallback, wages)
+    if a.review:
+        write_review(postings, data_dir / "review.jsonl.gz")
+    report.write_csv(postings, reports_dir / f"hss_job_finder_{started:%Y-%m-%d}.csv")
+
+    new = [s for s in postings if s.new]
+    print(f"{len(postings)} Stellen, davon {len(new)} neu")
+    for s in report.sorted_jobs(new)[:25]:
+        print(f"  NEU  {s.title[:80]}  [{s.place or s.country or s.source}]")
+    for f in errors:
+        print(f"  Fehler: {f}", file=sys.stderr)
+    print(f"Bericht: {html_path}")
+    if not a.no_browser:
+        webbrowser.open(html_path.as_uri())
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

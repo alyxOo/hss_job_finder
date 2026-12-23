@@ -1,0 +1,11 @@
+[{"result": {"data": {"json": {"_hinweis": "Nachgebaut nach den Feldern, die career-ops (providers/tes.mjs) liest. Kein echter Abruf.",
+ "jobs": [
+  {"id": 1234567, "title": "Teacher of German", "canonicalUrl": "/jobs/vacancy/teacher-of-german-london-1234567",
+   "employer": {"name": "Example Academy"}, "displayLocation": "London", "application": {"closeDate": "2027-01-15T23:59:00Z"},
+   "shortDescription": "We are looking for a teacher of German to join our MFL department."},
+  {"id": 1234568, "title": "Head of MFL (German and French)", "canonicalUrl": "/jobs/vacancy/head-of-mfl-1234568",
+   "employer": {"name": "International School Bangkok"}, "displayLocation": "Bangkok, Thailand", "application": {"closeDate": "2027-02-01"},
+   "shortDescription": "Lead our Modern Foreign Languages team."},
+  {"id": 1234569, "title": "Teacher of Mathematics", "canonicalUrl": "/jobs/vacancy/teacher-of-maths-1234569",
+   "employer": {"name": "Example School"}, "displayLocation": "Leeds", "shortDescription": "Maths teacher."}
+ ]}}}}]

@@ -1,0 +1,269 @@
+# Arbeitgeberbewertungen von kununu (Score, Zahl der Bewertungen, Gehaltszufriedenheit in Prozent), von Hand
+# übernommen aus der Recherche vom 18.12.2026. Kein laufender Abruf: die Werte ändern sich langsam, und kununu soll
+# nicht belastet werden. Beim Aktualisieren Datum (as_of) mitändern. "match" ist ein regulärer Ausdruck für den
+# Arbeitgebernamen der Anzeige (Groß- und Kleinschreibung egal).
+employers:
+  - name: Goethe-Institut
+    match: 'goethe[- ]institut'
+    score: 3.8
+    reviews: 162
+    salary_satisfaction: 37
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/goethe-institut
+  - name: DAAD
+    match: '\bdaad\b|deutscher akademischer austauschdienst'
+    score: 3.8
+    reviews: 45
+    salary_satisfaction: 59
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/daad
+  - name: vhs stuttgart
+    match: 'vhs stuttgart|volkshochschule stuttgart'
+    score: 4.1
+    reviews: 38
+    salary_satisfaction: 50
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/vhs-stuttgart
+  - name: telc gGmbH
+    match: '\btelc\b'
+    score: 3.5
+    reviews: 33
+    salary_satisfaction: 68
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/telc
+  - name: Ernst Klett
+    match: '\bklett\b'
+    score: 4.1
+    reviews: 176
+    salary_satisfaction: 58
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/ernst-klett
+  - name: Cornelsen
+    match: 'cornelsen'
+    score: 3.4
+    reviews: 287
+    salary_satisfaction: 44
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/cornelsen-verlag
+  - name: Bundessprachenamt
+    match: 'bundessprachenamt'
+    score: 3.2
+    reviews: 19
+    salary_satisfaction: 74
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/bundessprachenamt
+  - name: Bundeskriminalamt
+    match: 'bundeskriminalamt|\bbka\b'
+    score: 3.7
+    reviews: 217
+    salary_satisfaction: 58
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/bundeskriminalamt
+  - name: BAMF
+    match: '\bbamf\b|bundesamt für migration'
+    score: 3.3
+    reviews: 600
+    salary_satisfaction: 49
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/bamf
+  - name: Robert Bosch
+    match: '\bbosch\b'
+    score: 4.0
+    reviews: 7418
+    salary_satisfaction: 78
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/bosch
+  - name: Mercedes-Benz
+    match: 'mercedes'
+    score: 3.9
+    reviews: 7571
+    salary_satisfaction: 79
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/mercedes-benz
+  - name: SAP
+    match: '\bsap\s+(?:se|ag|deutschland)\b|^sap$'
+    score: 4.1
+    reviews: 4791
+    salary_satisfaction: 79
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/sap
+  - name: Trumpf
+    match: '\btrumpf\b'
+    score: 3.9
+    reviews: 1286
+    salary_satisfaction: 65
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/trumpf
+  - name: Festo
+    match: '\bfesto\b'
+    score: 3.7
+    reviews: 872
+    salary_satisfaction: 73
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/festo
+  - name: Kärcher
+    match: 'k[äa]rcher'
+    score: 3.9
+    reviews: 857
+    salary_satisfaction: 56
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/kaercher
+  - name: Thales Deutschland
+    match: '\bthales\b'
+    score: 3.8
+    reviews: 379
+    salary_satisfaction: 76
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/thales-deutschland
+  - name: Dürr Dental
+    match: 'd[üu]rr dental'
+    score: 4.1
+    reviews: 105
+    salary_satisfaction: 79
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/duerr-dental
+  - name: BITZER
+    match: '\bbitzer\b'
+    score: 3.6
+    reviews: 266
+    salary_satisfaction: 75
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/bitzer-kuehlmaschinenbau
+  - name: TransnetBW
+    match: 'transnetbw'
+    score: 4.2
+    reviews: 261
+    salary_satisfaction: 79
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/transnetbw
+  - name: Universität Stuttgart
+    match: 'universit[äa]t stuttgart|uni stuttgart'
+    score: 3.4
+    reviews: 133
+    salary_satisfaction: 39
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/universitaet-stuttgart
+  - name: Universität Tübingen
+    match: 'universit[äa]t t[üu]bingen'
+    score: 3.4
+    reviews: 48
+    salary_satisfaction: 36
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/universitaet-tuebingen
+  - name: Lingoda
+    match: 'lingoda'
+    score: 3.9
+    reviews: 113
+    salary_satisfaction: 66
+    as_of: '2026-11'
+    url: https://www.kununu.com/de/lingoda
+  - name: RWS
+    match: '\brws\b'
+    score: 3.5
+    reviews: 40
+    salary_satisfaction: 57
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/rws
+    note: Projektverträge oft aufgabenbasiert
+  - name: DeepL
+    match: '\bdeepl\b'
+    score: 2.9
+    reviews: 73
+    salary_satisfaction: 49
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/deepl
+    note: nur 29 % würden den Arbeitgeber weiterempfehlen
+  - name: oneword
+    match: '\boneword\b'
+    score: 2.5
+    reviews: 3
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/oneword
+    note: nur 3 Bewertungen, 0 % Weiterempfehlung
+  - name: Amt für Statistik Berlin-Brandenburg
+    match: 'amt für statistik berlin'
+    score: 4.4
+    reviews: 51
+    salary_satisfaction: 72
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/amt-fuer-statistik-berlin-brandenburg
+  - name: BBSR / BBR
+    match: '\bbbsr\b|\bbbr\b|bundesamt für bauwesen|bundesinstitut für bau-'
+    score: 3.6
+    reviews: 86
+    salary_satisfaction: 61
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/bundesamt-fuer-bauwesen-und-raumordnung
+  - name: Berlin Partner
+    match: 'berlin partner'
+    score: 3.5
+    reviews: 9
+    salary_satisfaction: 38
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/berlin-partner
+    note: wenige Bewertungen
+  - name: visitBerlin
+    match: 'visit ?berlin'
+    score: 3.5
+    reviews: 61
+    salary_satisfaction: 43
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/visitberlin
+    note: 57 % unzufrieden mit dem Gehalt
+  - name: GIZ
+    match: '\bgiz\b|gesellschaft für internationale zusammenarbeit'
+    score: 3.9
+    reviews: 515
+    salary_satisfaction: 76
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/giz
+  - name: Deutsche Bahn
+    match: 'deutsche bahn|\bdb\s+(?:netz|infrago|regio|fernverkehr|cargo|systel)'
+    score: 3.7
+    reviews: 14339
+    salary_satisfaction: 55
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/deutsche-bahn
+  - name: degewo
+    match: '\bdegewo\b'
+    score: 3.9
+    reviews: 158
+    salary_satisfaction: 66
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/degewo
+  - name: HOWOGE
+    match: '\bhowoge\b'
+    score: 4.1
+    reviews: 200
+    salary_satisfaction: 82
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/howoge-wohnungsbaugesellschaft
+  - name: Gewobag
+    match: '\bgewobag\b'
+    score: 4.2
+    reviews: 50
+    salary_satisfaction: 77
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/gewobag
+  - name: Prognos
+    match: '\bprognos\b'
+    score: 3.9
+    reviews: 117
+    salary_satisfaction: 36
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/prognos
+    note: nur 47 % würden den Arbeitgeber weiterempfehlen
+  - name: Agora Think Tanks
+    match: '\bagora\s+(?:energiewende|verkehrswende|industrie|agrar|digitale)'
+    score: 4.4
+    reviews: 25
+    salary_satisfaction: 80
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/agora-energiewende
+  - name: Esri Deutschland
+    match: '\besri\b'
+    score: 4.2
+    reviews: 79
+    salary_satisfaction: 47
+    as_of: '2026-12'
+    url: https://www.kununu.com/de/esri-deutschland
