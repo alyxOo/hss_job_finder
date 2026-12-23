@@ -61,8 +61,9 @@ PLACE_PARTS = re.compile(r"\s*(?:[,;/|·]|\s-\s|\s–\s)\s*")
 TITLE_PLACE = re.compile(r"\b(?:in|im\s+raum|bei)\s+([A-ZÄÖÜ][\w.-]*(?:\s+(?:am|an\s+der|im|ob\s+der)?\s*[A-ZÄÖÜ(][\w.()-]*){0,2})")
 
 
-# Ort am Ende des Titels: "... (m/w/d) (Potsdam)" (SRL), "..., Verlag Klaus Wagenbach, Berlin" (Börsenverein), "... - Reutlingen"
-TITLE_END = re.compile(r"(?:\(|,\s*|\s[-–|]\s*)([A-ZÄÖÜ][\w.-]*(?:\s[\w.()/-]+){0,3}?)\)?\s*$")
+# Ort am Ende des Titels: "... (m/w/d) (Potsdam)" (SRL), "..., Verlag Klaus Wagenbach, Berlin" (Börsenverein), "... - Reutlingen",
+# "... (w/m/d) Stuttgart-Weilimdorf" (BAMF)
+TITLE_END = re.compile(r"(?:\((?:[mwfdx]/){2}[mwfdx]\)\s+|\(|,\s*|\s[-–|]\s*)([A-ZÄÖÜ][\w.-]*(?:\s[\w.()/-]+){0,3}?)\)?\s*$")
 
 
 class Index:
@@ -151,6 +152,8 @@ class Index:
             words = found.split()
             for n in (4, 3, 2, 1):
                 name = " ".join(words[:n]).strip(" ,.;()")
+                # "Stuttgart-Weilimdorf": den Stadtteil kennt das Verzeichnis nicht, die Stadt schon
+                name = name if self._city(cc, name) else name.split("-")[0]
                 if len(name) >= 3 and self._city(cc, name):
                     s.place = name
                     return

@@ -520,3 +520,26 @@ def test_linguist_for_a_german_pair_fits():
 def test_software_jobs_are_no_humanities():
     title = "Softwareentwickler/in für Moodle und digitale Forschungsinfrastruktur (w/m/d, E13 TV-L, 75-100%)"
     assert not F.score(Job(source="Uni Tübingen", title=title, preset_area="humanities", url="u"), [], ["humanities"])
+
+
+def test_title_without_article_and_file_number():
+    html = """<a href="https://interamt.de/koop/app/stelle?id=1">mehrere Entscheiderinnen bzw. Entscheider (w/m/d) Stuttgart-Weilimdorf BAMF-2026-311</a>
+              <a href="https://interamt.de/koop/app/stelle?id=2">eine Volljuristin bzw. ein Volljurist (w/m/d) am Dienstort Nürnberg, BAMF-2026-390</a>
+              <a href="https://interamt.de/koop/app/stelle?id=3">Eine Welt Promotor*in (m/w/d)</a>"""
+    found = pages.jobs_from_links(html, "https://www.bamf.de/x", "BAMF", "interamt.de/koop/app/stelle?")
+    assert [s.title for s in found] == ["Entscheiderinnen bzw. Entscheider (w/m/d) Stuttgart-Weilimdorf",
+                                        "Volljuristin bzw. ein Volljurist (w/m/d) am Dienstort Nürnberg", "Eine Welt Promotor*in (m/w/d)"]
+
+
+@pytest.mark.parametrize("title, place", [
+    ("Entscheiderinnen bzw. Entscheider (w/m/d) Stuttgart-Weilimdorf", "Stuttgart"),  # Stadtteil, bekannt ist die Stadt
+    ("Redakteur (m/w/d) Baden-Baden", "Baden-Baden"),
+    ("Projektmanager (m/w/d) Rhein-Neckar", ""),
+])
+def test_place_behind_the_gender_note(title, place):
+    index = geo.Index()
+    for name in ("Stuttgart", "Baden-Baden", "Baden"):
+        index.cities[("DE", geo.norm(name))] = (48.0, 9.0, 600000, 1)
+    s = Job(source="Probe", title=title, country="Deutschland", url="u")
+    index.annotate([s])
+    assert s.place == place

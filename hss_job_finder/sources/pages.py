@@ -158,7 +158,7 @@ def jobs_from_links(html: str, url: str, source: str, link_contains: str, truste
         label = normalize_text(a.get("title") or "")
         label = "" if TECHNICAL_NAME.match(label) else label
         title = label or (normalize_text(heading.get_text(" ")) if heading else "") or END_NOTE.sub("", text)
-        title = CARD_DETAILS.sub("", CARD_PREFIX.sub("", title))
+        title = FILE_NUMBER.sub("", ARTICLE.sub("", CARD_DETAILS.sub("", CARD_PREFIX.sub("", title))))
         title = READ_MORE.sub("", title)  # telc: title="Mehr erfahren Redakteur Testentwicklung (m/w/d)"
         text = title if READ_MORE.sub("", text) == title else text  # Zoll: "Externer Link Mitarbeit Zollzahlstelle"
         title = GENDER_NOTE.sub(r"(\1)", title)
@@ -400,6 +400,10 @@ GENDER_NOTE = re.compile(r"\(([mwd]/[mwd]/[mwd])\s*\(\s*(?:männlich|weiblich|di
 # oder der Arbeitgeber sich nennt ("Der Südwestrundfunk sucht dich als Redakteur")
 # oder nur das Wort davorsteht (Verfassungsschutz: "Stellenangebot Dozent/-in")
 CARD_PREFIX = re.compile(r"^(?:(?:stellenangebot|stellenausschreibung)(?:\s*:\s*|\s+(?=(?-i:[A-ZÄÖÜ])))|aktuell\s+(?=\d{1,2}\.)|(?:der|die|das)\s+[^.:]{3,40}?\s+sucht\s+(?:dich|sie)\s+als\s+)", re.I)
+# BAMF: "mehrere Entscheiderinnen bzw. Entscheider (w/m/d) Stuttgart-Weilimdorf BAMF-2026-311". Der Artikel zählt nur
+# kleingeschrieben, "Eine Welt" bleibt stehen.
+ARTICLE = re.compile(r"^(?:mehrere|einen?|ein)\s+(?=[A-ZÄÖÜ])")
+FILE_NUMBER = re.compile(r"[\s,]+[A-ZÄÖÜ]{2,6}-20\d\d-\d{1,5}$")
 CARD_DETAILS = re.compile(r"\s*(?:arbeitsbeginn|bewerbungsfrist|einsatzort|dienstort)\s*:.*$", re.I)
 
 
