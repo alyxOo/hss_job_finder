@@ -304,3 +304,27 @@ def test_check_pages_reads_entries_of_the_config_like_a_run():
     assert lines[3] == "- Koch (m/w/d) | Berlin |  | https://a.example/job/2"
     assert lines[4] == "Anzeige gelesen, 22 Zeichen: Studium der Linguistik (https://a.example/job/1)"
     assert lines[5:] == ["== Verlag B", "nicht abrufbar: HTTPError: 404", "== Verlag C", "liest nur das lokale Skript"]
+
+
+def test_one_list_with_two_kinds_of_addresses():
+    """Zoll (23.12.2026): ein Teil der Anzeigen liegt auf der eigenen Seite, der andere im Bewerbungsportal des ITZBund."""
+    html = """<ul><li><a href="/SharedDocs/Stellenangebote/koch.html?nn=1">Koch (m/w/d)</a></li>
+              <li><a href="https://portal.example/erec/?jobId=77">Sachbearbeitung Operative Analyse</a></li>
+              <li><a href="/SharedDocs/Stellenangebote/koch.html?nn=2">Koch (m/w/d)</a></li></ul>"""
+
+    class Offline:
+        def text(self, url, **kw):
+            return html
+
+    entry = {"name": "Zoll", "url": "https://zoll.example/liste", "link_contains": ["/SharedDocs/Stellenangebote/", "erec/?jobId="]}
+    found = pages.watch(Offline(), entry, {})
+    assert [(s.title, s.url) for s in found] == [
+        ("Koch (m/w/d)", "https://zoll.example/SharedDocs/Stellenangebote/koch.html"),
+        ("Sachbearbeitung Operative Analyse", "https://portal.example/erec/?jobId=77")]
+
+
+def test_news_label_before_the_title():
+    """ZAS Berlin: "Aktuell 06.10.2026 Position in Research Area Syntax and Lexicon" steht als ganze Karte im Link."""
+    html = """<a href="/aktuelles/details/news/new1-position">Aktuell 06.10.2026 Position in Research Area Syntax and Lexicon</a>"""
+    job, = pages.jobs_from_links(html, "https://zas.example/", "ZAS", "/details/news/")
+    assert (job.title, job.date_text) == ("Position in Research Area Syntax and Lexicon", "2026-10-06")

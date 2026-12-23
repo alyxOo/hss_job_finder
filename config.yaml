@@ -520,6 +520,59 @@ sources:
         url: https://verfassungsschutz.de/de/karriere/stellenangebote
         link_contains: /SharedDocs/stellenangebote/
         country: Deutschland
+      # Recherche 23.12.2026, alle Listen im HTML und von GitHub aus gelesen (Workflow "Seiten prüfen"). Zoll mit Zollkriminalamt und
+      # Financial Intelligence Unit in Köln: Analyse und Auswertung. Ein Teil der Anzeigen liegt beim ITZBund.
+      - name: Zoll mit Financial Intelligence Unit
+        employer: Zoll
+        url: https://www.zoll-karriere.de/SiteGlobals/Forms/Karriere/Stellenangebote/Stellenangebote_Formular.html?resultsPerPage=100
+        link_contains: [/SharedDocs/Stellenangebote/, "erecruiting.itzbund.de/erec/ext_ui/?jobId="]
+        country: Deutschland
+      - name: Landeskriminalamt Niedersachsen
+        employer: Landeskriminalamt Niedersachsen
+        url: https://www.lka.polizei-nds.de/beruf_und_karriere/stellenangebote/
+        link_contains: /beruf_und_karriere/stellenangebote/
+        skip_titles: "^information für bewerbende"
+        country: Deutschland
+        place: Hannover
+      # Hass und Extremismus im Netz auswerten, das passt zur forensischen Linguistik und liegt meist in Berlin
+      - name: CeMAS (Berlin), Stellen
+        employer: CeMAS
+        url: https://cemas.io/jobs
+        link_contains: /jobs/
+        country: Deutschland
+        place: Berlin
+      - name: HateAid (Berlin), Stellen
+        employer: HateAid
+        url: https://hateaid.jobs.personio.de/
+        link_contains: /job/
+        country: Deutschland
+        place: Berlin
+      - name: Amadeu Antonio Stiftung, Stellen
+        employer: Amadeu Antonio Stiftung
+        url: https://amadeu-antonio-stiftung.jobs.personio.de/
+        link_contains: /job/
+        country: Deutschland
+      - name: Violence Prevention Network, Stellen
+        employer: Violence Prevention Network
+        url: https://violence-prevention-network.de/ueber-uns/stellenausschreibungen/
+        link_contains: /ueber-uns/stellenausschreibungen/
+        country: Deutschland
+      - name: modus|zad (Berlin), Ausschreibungen
+        employer: modus|zad
+        url: https://modus-zad.de/ueber-uns/
+        country: Deutschland
+        place: Berlin
+      - name: jugendschutz.net (Mainz), Stellen
+        employer: jugendschutz.net
+        url: https://www.jugendschutz.net/ueber-uns/stellenangebote
+        country: Deutschland
+        place: Mainz
+      # Die Jugendstiftung betreibt die Meldestelle REspect! für Hetze im Netz, 25 km von Stuttgart
+      - name: Jugendstiftung Baden-Württemberg, Stellen
+        employer: Jugendstiftung Baden-Württemberg
+        url: https://www.jugendstiftung.de/die-stiftung/stellenangebote/
+        country: Deutschland
+        place: Sersheim
       # Berlin, Hochschulen (geprüft 18.12.2026, ohne Prüfseite, robots.txt erlaubt beides): Das Jobportal der Berlin
       # University Alliance (HU, FU, TU, Charité und Partner) hat einen Atom-Feed. Das Stellenticket der HU ist die
       # Börse des Career Centers für Studierende, Absolventen und Alumni (Firmen, Verbände, Behörden). Die Liste steht
@@ -542,6 +595,32 @@ sources:
         link_contains: /offers/
         link_selector: td.column_heading a
         country: Deutschland
+      # Berlin, Sprachforschung und Verlage (geprüft 23.12.2026, Listen im HTML, robots.txt erlaubt sie). Das ZAS schreibt Praktika
+      # als PDF auf der Karriereseite aus, Stellen nur unter Aktuelles, dort zwischen anderen Meldungen.
+      - name: ZAS (Leibniz-Zentrum Allgemeine Sprachwissenschaft), Karriere
+        employer: Leibniz-Zentrum Allgemeine Sprachwissenschaft (ZAS)
+        url: https://www.leibniz-zas.de/de/das-zas/karriere
+        link_contains: /Karriere_Stellen/
+        area: linguistics
+        country: Deutschland
+        place: Berlin
+      - name: ZAS (Leibniz-Zentrum Allgemeine Sprachwissenschaft), Aktuelles
+        employer: Leibniz-Zentrum Allgemeine Sprachwissenschaft (ZAS)
+        url: https://www.leibniz-zas.de/de/das-zas/aktuelles
+        link_contains: /aktuelles/details/news/
+        skip_titles: "^(?!.*(?:\\bposition|(?<!schnitt)stelle|mitarbeiter|hilfskraft|postdoc|prakti|volont|intern(?:s|ship)))"
+        area: linguistics
+        country: Deutschland
+        place: Berlin
+      - name: Cornelsen Gruppe mit Duden, Stellen
+        employer: Cornelsen
+        url: https://cornelsen-portal.rexx-systems.com/de
+        link_contains: "-de-j"
+        country: Deutschland
+      - name: De Gruyter Brill (Berlin, Leiden), Stellen
+        employer: De Gruyter Brill
+        url: https://de-gruyter.onlyfy.jobs/de
+        link_contains: /de/job/
       # StepStone (Recherche 18.12.2026, geprüft 19.12.2026): Die Industrie im Raum Stuttgart schreibt dort aus (Dürr
       # Dental, BITZER, Thales, TransnetBW). Die Liste steht im HTML, robots.txt erlaubt /jobs/<begriff>/in-<ort>,
       # aber keine Folgeseiten (?page=). Deshalb viele genaue Begriffe statt weniger breiter, je 25 Treffer.
@@ -642,6 +721,33 @@ sources:
         country: Deutschland
         place: Marbach am Neckar
         employer: Deutsches Literaturarchiv Marbach
+      # Raum Stuttgart (geprüft 23.12.2026, Listen im HTML, robots.txt erlaubt sie): Universität Stuttgart ohne das Stellenwerk oben,
+      # Verlage Kohlhammer und Reclam, Landesmuseum Württemberg
+      - name: Universität Stuttgart, Stellen
+        employer: Universität Stuttgart
+        area: humanities
+        url: https://careers.uni-stuttgart.de/search/?q=&locale=de_DE
+        link_contains: /job/
+        country: Deutschland
+        place: Stuttgart
+      - name: Kohlhammer Verlag (Stuttgart), Stellen
+        employer: Kohlhammer Verlag
+        url: https://www.kohlhammer.de/karriere
+        link_contains: m/w/d
+        country: Deutschland
+        place: Stuttgart
+      - name: Reclam Verlag (Ditzingen), Stellen
+        employer: Reclam Verlag
+        url: https://www.reclam.de/verlag/jobs-karriere
+        country: Deutschland
+        place: Ditzingen
+      - name: Landesmuseum Württemberg (Stuttgart), Stellen
+        employer: Landesmuseum Württemberg
+        area: humanities
+        url: https://landesmuseum-stuttgart.softgarden.io/widgets/jobs
+        link_contains: /job/
+        country: Deutschland
+        place: Stuttgart
       # FaDaF (Fachverband Deutsch als Fremd- und Zweitsprache): DaF-Stellen an Hochschulen im In- und Ausland, Liste im HTML
       # (geprüft 23.12.2026, robots.txt erlaubt sie)
       - name: FaDaF, Stellenausschreibungen
@@ -750,6 +856,62 @@ sources:
         link_contains: /vacancies/vacancy/
         country: Niederlande
         place: Nijmegen
+      # Niederlande (geprüft 23.12.2026, Listen im HTML, robots.txt erlaubt sie): Hochschulen, an der VU Amsterdam mit eigenem Master
+      # für forensische Linguistik, dazu Gericht und Justizbehörde in Den Haag und die Jobbörse der Handelskammer für Deutschsprachige
+      - name: Vrije Universiteit Amsterdam, Stellen
+        employer: Vrije Universiteit Amsterdam
+        url: https://workingat.vu.nl/vacancies?n=100
+        link_contains: /vacancies/
+        country: Niederlande
+        place: Amsterdam
+      - name: Universität Amsterdam (UvA), Stellen
+        employer: Universität Amsterdam
+        url: https://werkenbij.uva.nl/en/vacancies?n=100
+        link_contains: /en/vacancies/
+        country: Niederlande
+        place: Amsterdam
+      - name: Universität Utrecht, Stellen
+        employer: Universität Utrecht
+        url: https://www.uu.nl/en/organisation/working-at-utrecht-university/jobs
+        link_contains: /working-at-utrecht-university/jobs/
+        country: Niederlande
+        place: Utrecht
+      - name: Radboud-Universität (Nijmegen), Stellen
+        employer: Radboud-Universität
+        url: https://www.ru.nl/en/working-at/job-opportunities
+        link_contains: /job-opportunities/
+        country: Niederlande
+        place: Nijmegen
+      - name: Universität Groningen, Stellen
+        employer: Universität Groningen
+        url: https://werkenbij.rug.nl/en/all-vacancies/
+        link_contains: /vacature/
+        country: Niederlande
+        place: Groningen
+      - name: Instituut voor de Nederlandse Taal (Leiden), Stellen
+        employer: Instituut voor de Nederlandse Taal
+        url: https://ivdnt.org/actueel/vacatures-stages/
+        country: Niederlande
+        place: Leiden
+      - name: Internationaler Strafgerichtshof (Den Haag), Stellen
+        employer: Internationaler Strafgerichtshof
+        url: https://www.icc-cpi.int/jobs/vacancies
+        link_contains: "jobreqcareer?jobId="
+        country: Niederlande
+        place: Den Haag
+      - name: Internationaler Strafgerichtshof (Den Haag), Praktika
+        employer: Internationaler Strafgerichtshof
+        url: https://www.icc-cpi.int/jobs/internships-and-visiting-professionals
+        link_contains: ["jobreqcareer?jobId=", "career?career_ns=job_listing"]
+        country: Niederlande
+        place: Den Haag
+      - name: Eurojust (Den Haag), Stellen
+        employer: Eurojust
+        url: https://eurojust.tal.net/vx/mobile-0/appcentre-1/brand-4/candidate/jobboard/vacancy/3/feed
+        country: Niederlande
+        place: Den Haag
+      - name: Deutsch-Niederländische Handelskammer, Jobbörse
+        url: https://job.dnhk.org/de/jobs.rss
       # Das Browser-Skript liest trotzdem diese Suchseiten, einmal pro Lauf mit Pause (Entscheidung vom 16.12.2026),
       # die einzelnen Anzeigen aber nicht (read_ads: false). Bei einer Sicherheitsabfrage hört es auf.
       # Die Anzeigenseiten von Glassdoor zeigen eine Sicherheitsabfrage (Cloudflare, geprüft am 16.12.2026). Steht

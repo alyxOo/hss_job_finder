@@ -388,7 +388,8 @@ END_NOTE = re.compile(r"\s*(?:eingestellt\s+am|veröffentlicht\s+am|online\s+sei
 # Verfassungsschutz: "Dozent/-in (m/w/d (männlich/weiblich/divers))"
 GENDER_NOTE = re.compile(r"\(([mwd]/[mwd]/[mwd])\s*\(\s*(?:männlich|weiblich|divers)[^()]{0,30}\)\s*\)", re.I)
 # Karten, in denen auf den Titel Angaben zur Stelle folgen (BKA: "Stellenangebot: … Arbeitsbeginn: … Ort Bewerbungsfrist: …")
-CARD_PREFIX = re.compile(r"^(?:stellenangebot|stellenausschreibung)\s*:\s*", re.I)
+# oder die Rubrik vor dem Datum steht (ZAS: "Aktuell 06.10.2026 Position in ...")
+CARD_PREFIX = re.compile(r"^(?:(?:stellenangebot|stellenausschreibung)\s*:\s*|aktuell\s+(?=\d{1,2}\.))", re.I)
 CARD_DETAILS = re.compile(r"\s*(?:arbeitsbeginn|bewerbungsfrist|einsatzort|dienstort)\s*:.*$", re.I)
 
 
@@ -554,8 +555,14 @@ def watch(net: Net, entry_cfg: dict, state: dict, today: date | None = None) -> 
     elif entry_cfg.get("titles_from_address"):
         found = jobs_from_addresses(html, url, name, entry_cfg["link_contains"], entry_cfg.get("country", ""), entry_cfg.get("area", ""))
     elif entry_cfg.get("link_contains"):
-        found = jobs_from_links(html, url, name, entry_cfg["link_contains"], bool(entry_cfg.get("trusted")),
-                                entry_cfg.get("country", ""), entry_cfg.get("area", ""), entry_cfg.get("link_selector", ""))
+        # mehrere Muster, wenn die Anzeigen einer Liste auf verschiedenen Seiten liegen (Zoll)
+        patterns = [entry_cfg["link_contains"]] if isinstance(entry_cfg["link_contains"], str) else entry_cfg["link_contains"]
+
+        def read(page_html: str, page_url: str) -> list[Job]:
+            return [s for pattern in patterns
+                    for s in jobs_from_links(page_html, page_url, name, pattern, bool(entry_cfg.get("trusted")),
+                                             entry_cfg.get("country", ""), entry_cfg.get("area", ""), entry_cfg.get("link_selector", ""))]
+        found = read(html, url)
         # more_pages: Folgeseiten ?page=1, ?page=2 … lesen, bis eine Seite nichts Neues bringt
         urls = {s.url for s in found}
         start = int(entry_cfg.get("page_start", 1))  # BKA zählt ab 1, die erste Folgeseite ist dort ?page=2
@@ -569,9 +576,7 @@ def watch(net: Net, entry_cfg: dict, state: dict, today: date | None = None) -> 
                 if error.response is not None and error.response.status_code in (404, 410):
                     break  # hinter der letzten Seite (Stadt Stuttgart)
                 raise
-            more = [s for s in jobs_from_links(next_html, page, name, entry_cfg["link_contains"],
-                                               bool(entry_cfg.get("trusted")), entry_cfg.get("country", ""),
-                                               entry_cfg.get("area", "")) if s.url not in urls]
+            more = [s for s in read(next_html, page) if s.url not in urls]
             if not more:
                 break
             urls |= {s.url for s in more}
