@@ -5,7 +5,7 @@ import re
 
 from .base import I
 from .techwriting import TECHWRITING_TITLE
-from .linguistics import _LANGUAGE_NAMES
+from .linguistics import _LANGUAGE_NAMES, other_language_pair
 from .annotation import ANNOTATION_GERMAN
 
 # Sprachdienste: Terminologie, Lokalisierung, Leichte Sprache, Lexikografie, UX-Writing, Conversation Design,
@@ -35,7 +35,7 @@ LANGSERV_NOT = re.compile(r"werkstudent|praktik|\bsenior\b|\bsr\b\.?|\blead\b|he
 
 
 def _language_services(title: str) -> bool:
-    if not LANGSERV_TITLE.search(title) or LANGSERV_NOT.search(title) or TECHWRITING_TITLE.search(title):
+    if not LANGSERV_TITLE.search(title) or LANGSERV_NOT.search(title) or TECHWRITING_TITLE.search(title) or other_language_pair(title):
         return False
     # Lokalisierung oder Sprachdaten für eine andere Sprache ("Localization Specialist - Korean") passen nicht
     other = re.search(rf"\b({_LANGUAGE_NAMES}|swedish|danish|norwegian|finnish|greek|czech|romanian|hungarian)\b", title, I)

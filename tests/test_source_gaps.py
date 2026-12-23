@@ -468,3 +468,54 @@ def test_broadcaster_that_names_itself_in_the_title():
 def test_control_room_of_the_police_is_no_marketing():
     title = "Einsatzassistent/-in beim Führungs- und Lagezentrum / Kommunikationsbetriebsstelle (m/w/d)"
     assert not F.score(Job(source="Probe", title=title, employer="Polizei Baden-Württemberg", url="u"), [], list(F.AREAS))
+
+
+# Aus dem ersten vollen Lauf mit den neuen Quellen (23.12.2026 abends)
+
+def test_technical_link_name_is_not_the_title():
+    """BAMF: Alle Links tragen title="Interamt_Link_Title", die Stelle steht im Linktext oder als Überschrift daneben."""
+    html = """<ul><li><a title="Interamt_Link_Title" href="https://interamt.de/koop/app/stelle?id=1">Entscheiderin/Entscheider (m/w/d) im Asylverfahren</a></li>
+              <li><h3>Sachbearbeitung Sprachmittlung (m/w/d)</h3><a title="Interamt_Link_Title" href="https://interamt.de/koop/app/stelle?id=2">Zur Stellenausschreibung</a></li></ul>"""
+    found = pages.jobs_from_links(html, "https://www.bamf.de/x", "BAMF", "interamt.de/koop/app/stelle?")
+    assert [s.title for s in found] == ["Entscheiderin/Entscheider (m/w/d) im Asylverfahren", "Sachbearbeitung Sprachmittlung (m/w/d)"]
+
+
+def test_word_before_the_title_without_a_colon():
+    html = '<a href="/SharedDocs/stellenangebote/a.html">Stellenangebot Auswerter/-in (m/w/d) für Extremismus</a>'
+    assert pages.jobs_from_links(html, "https://v.example/", "BfV", "/stellenangebote/")[0].title == "Auswerter/-in (m/w/d) für Extremismus"
+    html = '<a href="/SharedDocs/stellenangebote/b.html">Stellenangebot im Bereich Auswertung</a>'
+    assert pages.jobs_from_links(html, "https://v.example/", "BfV", "/stellenangebote/")[0].title == "Stellenangebot im Bereich Auswertung"
+
+
+def test_title_cut_after_a_hundred_characters_is_the_same_job():
+    """Die Arbeitsagentur kürzt Titel mitten im Wort auf 100 Zeichen."""
+    from hss_job_finder import duplicates
+    full = "Regierungsbeschäftigte / Regierungsbeschäftigter (EG 11) für die Auswertung im Deliktsbereich Kinderpornografie (w/m/d)"
+    a = Job(source="Arbeitsagentur", title=full[:100], employer="Polizeipräsidium Düsseldorf", place="Düsseldorf", url="a")
+    b = Job(source="Indeed", title=full, employer="Polizeipräsidium Düsseldorf", place="Düsseldorf, NW, Germany", url="b")
+    assert len(duplicates.bundle([a, b])) == 1
+    c = Job(source="Arbeitsagentur", title="Mitarbeiter Vertrieb Kunden", employer="Beispiel GmbH", place="Köln", url="c")
+    d = Job(source="Indeed", title="Mitarbeiter Vertrieb Kundenservice", employer="Beispiel GmbH", place="Köln", url="d")
+    assert len(duplicates.bundle([c, d])) == 2  # kurzer Titel, nichts abgeschnitten
+
+
+def test_deadline_years_ahead_is_a_placeholder():
+    """stellenanzeigen.de und softgarden tragen als Gültigkeit ein oder zwei Jahre ein, das ist keine Bewerbungsfrist."""
+    from datetime import date
+    today = date(2026, 12, 23)
+    assert rules.placeholder_deadline("2028-12-22", today) and rules.placeholder_deadline("2027-11-14", today)
+    assert not rules.placeholder_deadline("2027-08-07", today) and not rules.placeholder_deadline("", today)
+
+
+@pytest.mark.parametrize("title", ["Word Game Linguist (ZHCN>EN) in Amsterdam", "Game Linguist JA -> EN"])
+def test_linguist_for_another_language_pair_does_not_fit(title):
+    assert not F.score(Job(source="EURES", title=title, url="u"), [], list(F.AREAS))
+
+
+def test_linguist_for_a_german_pair_fits():
+    assert F.score(Job(source="EURES", title="Game Linguist (EN>DE)", url="u"), [], list(F.AREAS))
+
+
+def test_software_jobs_are_no_humanities():
+    title = "Softwareentwickler/in für Moodle und digitale Forschungsinfrastruktur (w/m/d, E13 TV-L, 75-100%)"
+    assert not F.score(Job(source="Uni Tübingen", title=title, preset_area="humanities", url="u"), [], ["humanities"])

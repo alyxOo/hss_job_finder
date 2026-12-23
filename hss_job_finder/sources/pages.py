@@ -155,8 +155,9 @@ def jobs_from_links(html: str, url: str, source: str, link_contains: str, truste
         # Ganze Karten als Link: Der Titel steht im title-Attribut (jobs.ch) oder in einer Überschrift
         # innerhalb des Links (baito), der Rest ist Kontext
         heading = a.find(["h1", "h2", "h3", "h4"])
-        title = (normalize_text(a.get("title") or "") or (normalize_text(heading.get_text(" ")) if heading else "")
-                 or END_NOTE.sub("", text))
+        label = normalize_text(a.get("title") or "")
+        label = "" if TECHNICAL_NAME.match(label) else label
+        title = label or (normalize_text(heading.get_text(" ")) if heading else "") or END_NOTE.sub("", text)
         title = CARD_DETAILS.sub("", CARD_PREFIX.sub("", title))
         title = READ_MORE.sub("", title)  # telc: title="Mehr erfahren Redakteur Testentwicklung (m/w/d)"
         text = title if READ_MORE.sub("", text) == title else text  # Zoll: "Externer Link Mitarbeit Zollzahlstelle"
@@ -225,6 +226,8 @@ FORUM_DATE = re.compile(r"\b(\d{2})\.(\d{2})\.(\d{2})\s+\d{1,2}:\d{2}\b")
 VIEW_LINK = re.compile(r'^(?:job|stelle|stellenangebot|stellenanzeige)\s+["„“»«](.+)["“”«»]\s+(?:ansehen|anzeigen|öffnen)$', re.I)
 
 
+# Name aus dem Redaktionssystem statt eines Titels: title="Interamt_Link_Title" (BAMF)
+TECHNICAL_NAME = re.compile(r"^\w+_\w+$")
 # Linktexte, die nichts über die Stelle sagen. Der Titel steht dann daneben.
 NO_TITLE = re.compile(r"^(?:(?:hier\s+)?mehr(?:\s+(?:lesen|erfahren|infos?|informationen|dazu))?|weiter(?:lesen)?|details?|"
                       r"(?:link\s+)?zu[rm]?\s+(?:stellenausschreibung|stellenanzeige|stellenangebot|ausschreibung|anzeige|stelle|job)|"
@@ -395,7 +398,8 @@ GENDER_NOTE = re.compile(r"\(([mwd]/[mwd]/[mwd])\s*\(\s*(?:männlich|weiblich|di
 # Karten, in denen auf den Titel Angaben zur Stelle folgen (BKA: "Stellenangebot: … Arbeitsbeginn: … Ort Bewerbungsfrist: …")
 # oder die Rubrik vor dem Datum steht (ZAS: "Aktuell 06.10.2026 Position in ...")
 # oder der Arbeitgeber sich nennt ("Der Südwestrundfunk sucht dich als Redakteur")
-CARD_PREFIX = re.compile(r"^(?:(?:stellenangebot|stellenausschreibung)\s*:\s*|aktuell\s+(?=\d{1,2}\.)|(?:der|die|das)\s+[^.:]{3,40}?\s+sucht\s+(?:dich|sie)\s+als\s+)", re.I)
+# oder nur das Wort davorsteht (Verfassungsschutz: "Stellenangebot Dozent/-in")
+CARD_PREFIX = re.compile(r"^(?:(?:stellenangebot|stellenausschreibung)(?:\s*:\s*|\s+(?=(?-i:[A-ZÄÖÜ])))|aktuell\s+(?=\d{1,2}\.)|(?:der|die|das)\s+[^.:]{3,40}?\s+sucht\s+(?:dich|sie)\s+als\s+)", re.I)
 CARD_DETAILS = re.compile(r"\s*(?:arbeitsbeginn|bewerbungsfrist|einsatzort|dienstort)\s*:.*$", re.I)
 
 

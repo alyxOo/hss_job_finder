@@ -64,6 +64,7 @@ from .linguistics import (  # noqa: F401
     CL_TITLE,
     CODING_ROLE,
     LANGUAGE_NAME_LINGUIST,
+    other_language_pair,
     LANGUAGE_SERVICE,
     LING_EXCLUDE,
     LING_WEAK,
@@ -143,7 +144,7 @@ def _field(posting: Job, title: str, pattern: list[re.Pattern], name: str, use_c
             return None
         # "Farsi Linguist", "Linguist (Korean)": Sprachdienst für eine bestimmte Sprache, auch wenn die Anzeige
         # ein Linguistikstudium nennt
-        if LANGUAGE_NAME_LINGUIST.search(title) and not ai_work and not AI_FOR_LINGUISTS.search(context):
+        if other_language_pair(title) or (LANGUAGE_NAME_LINGUIST.search(title) and not ai_work and not AI_FOR_LINGUISTS.search(context)):
             return None
         # "Computerlinguist" soll nicht über das Teilwort "linguist" als Linguistik zählen
         title, context = CL_WORD.sub(" ", title), CL_WORD.sub(" ", context)

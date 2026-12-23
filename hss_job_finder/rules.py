@@ -257,6 +257,15 @@ def _open_to_the_degree(s: Job) -> bool:
     return kind in ("own", "near") or kind in ("any", "soft") and highlights.career_level(s.title) == "junior"
 
 
+PLACEHOLDER_DAYS = 270
+
+
+def placeholder_deadline(deadline: str, today: date | None = None) -> bool:
+    """Manche Börsen tragen als Gültigkeit einer Anzeige ein oder zwei Jahre ein (stellenanzeigen.de, softgarden). Das ist
+    keine Bewerbungsfrist."""
+    return bool(deadline) and (date.fromisoformat(deadline) - (today or date.today())).days > PLACEHOLDER_DAYS
+
+
 def after_reading(postings: list[Job], subfields: set[str]) -> list[Job]:
     """Zweite Prüfung, nachdem die Anzeigentexte gelesen sind.
 
@@ -271,6 +280,8 @@ def after_reading(postings: list[Job], subfields: set[str]) -> list[Job]:
     """
     kept = []
     for s in postings:
+        if placeholder_deadline(s.deadline):
+            s.deadline = ""
         if "geo_degree" in s.areas and len(s.areas) > 1 and not (s.fit_deg or fitting_degree(f"{s.context}\n{s.description}")):
             s.areas = [a for a in s.areas if a != "geo_degree"]
         if s.areas == ["degree"] and s.ad_read and not (

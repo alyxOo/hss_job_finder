@@ -88,7 +88,7 @@ LING_STRONG = [
 HUM_OFFTOPIC = re.compile(r"vertrieb\w*|verkauf\w*|\bsales\b|gebäude\w*|hausmeister|pforte\w*|aufsichtsdienst|fahrer|"
                           r"\bim\s+service\b|marketing\s+manager|\bcrm\b|healthcare|community\s+manag\w*|requisit\w*|"
                           r"ornitholog\w*|seniorenbeauftrag\w*|caritas|buchhalt\w*|controlling|steuer\w*|"
-                          r"geschäftsführ\w*|kaufmänn\w*|tagesmutter|tagesvater|kinderbetreu\w*|submit\s+cv\w*|recruitment|"
+                          r"software\w*|geschäftsführ\w*|kaufmänn\w*|tagesmutter|tagesvater|kinderbetreu\w*|submit\s+cv\w*|recruitment|"
                           r"übersetz\w*|translat\w*|dolmetsch\w*|interpret(er|ing)\w*|proofread\w*|ausstellungsbau|messebau", I)
 # Die Anzeige verlangt ausdrücklich ein geisteswissenschaftliches Studium (Fach und Abschluss nah beieinander).
 # Berufsbezeichnungen der Arbeitsagentur wie "Germanist/in" und Schulfächer wie "Fächer: Geschichte" reichen nicht.

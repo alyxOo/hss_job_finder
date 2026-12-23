@@ -209,7 +209,10 @@ def _shortened(a: Job, b: Job) -> bool:
     """Eine Quelle hat den Titel gekürzt oder ergänzt: der kürzere ist der Anfang des längeren, Arbeitgeber und Ort
     passen. Nur zwischen verschiedenen Quellen, in einer Quelle sind es zwei Anzeigen."""
     short, long = sorted((title_key(a.title), title_key(b.title)), key=len)
-    if a.source == b.source or _other_reference(a, b) or len(short.split()) < START_WORDS or not long.startswith(short + " ") or OTHER_JOB.search(long[len(short):]):
+    # Die Arbeitsagentur schneidet Titel nach 100 Zeichen ab, auch mitten im Wort
+    cut = 97 <= min(len(a.title), len(b.title)) <= 100
+    if a.source == b.source or _other_reference(a, b) or len(short.split()) < START_WORDS or not long.startswith(short if cut else short + " ") \
+            or OTHER_JOB.search(long[len(short):]):
         return False
     towns = [{w for w in re.split(r"[^\wäöüß]+", (s.place or "").lower()) if len(w) >= 3} - {(s.country or "").lower()} for s in (a, b)]
     if not towns[0] & towns[1]:

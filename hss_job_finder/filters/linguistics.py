@@ -42,6 +42,16 @@ OTHER_MARKET = re.compile(rf"\b({_LANGUAGE_NAMES}|flemish|nordic|scandinavian|sw
                           r"arabisch|chinesisch|japanisch|koreanisch|skandinavisch|nordisch|schwedisch|dänisch|norwegisch|finnisch|"
                           r"britisch|amerikanisch|englisch)\w*\s+markt\w*", I)
 LANGUAGE_NAME_LINGUIST = re.compile(rf"\b({_LANGUAGE_NAMES})\b.*\blinguists?\b|\blinguists?\b.*\b({_LANGUAGE_NAMES})\b", I)
+# "ZHCN>EN", "JA -> EN": Sprachpaar einer Übersetzungsstelle
+LANGUAGE_PAIR = re.compile(r"\b([a-z]{2}(?:[-_]?[a-z]{2})?)\s*(?:>|→|->)\s*([a-z]{2}(?:[-_]?[a-z]{2})?)\b", I)
+
+
+def other_language_pair(title: str) -> bool:
+    """Nennt der Titel ein Sprachpaar ohne Deutsch?"""
+    pair = LANGUAGE_PAIR.search(title)
+    return bool(pair) and not any(code.lower().startswith("de") for code in pair.groups())
+
+
 AI_FOR_LINGUISTS = re.compile(r"\b(ai|ki|llm|data|daten|annotat\w*|label\w*|transcri\w*|transkri\w*|prompt\w*|rater|"
                               r"evaluat\w*|auditor|sigma)\b", I)
 CL_TITLE = re.compile(r"computerlinguist\w*|computational\s+linguist\w*|natural\s+language\s+processing|\bnlp\b|"
