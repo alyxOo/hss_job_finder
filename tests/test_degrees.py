@@ -117,3 +117,35 @@ def test_the_quoted_passage_starts_with_a_whole_word():
 ])
 def test_degree_phrases_from_december(text, kind):
     assert degree_match(text)[0] == kind
+
+
+BAMF_AD = ("Ihr Profil Wir suchen Bewerbende mit einem abgeschlossenen (Fach-) Hochschulstudium auf mindestens Bachelorniveau. "
+           "Als förderlich werden die Fachrichtungen Verwaltungs- und Rechtswissenschaften (u.a. Diplom-Juristinnen sowie -Juristen, "
+           "Juristinnen und Juristen mit 1. Staatsexamen) angesehen. Sie verfügen über sehr gute Deutschkenntnisse.")
+
+
+def test_bachelor_in_any_subject_is_enough():
+    """BAMF, Entscheiderinnen und Entscheider in Stuttgart-Weilimdorf (23.12.2026): Die Stelle stand mit "Master" und
+    "anderes Studium" da, obwohl jeder Bachelor reicht. Jura wird nur als förderlich genannt."""
+    from hss_job_finder import requirements as req
+    found = req.requirements(BAMF_AD)
+    assert "Hochschulabschluss" in found and "Master/Staatsexamen" not in found
+    assert degree_match(BAMF_AD)[0] == "any"
+
+
+@pytest.mark.parametrize("text", [
+    "Ihr Profil: abgeschlossenes Hochschulstudium (Master oder Diplom) der Germanistik.",
+    "Voraussetzung ist ein Master oder das 1. Staatsexamen.",
+])
+def test_master_stays_required(text):
+    from hss_job_finder import requirements as req
+    assert "Master/Staatsexamen" in req.requirements(text)
+
+
+def test_end_of_a_procedure_is_no_degree():
+    """CeMAS (23.12.2026): "Abschluss des Bewerbungsverfahrens" im Datenschutzhinweis galt als fremdes Studium."""
+    text = ("Abgeschlossenes Studium in einem relevanten Studiengang oder eine vergleichbare Ausbildung. Spätestens sechs Monate nach "
+            "Abschluss des Bewerbungsverfahrens werden die von Ihnen übersendeten personenbezogenen Daten gelöscht.")
+    assert degree_match(text)[0] == "any"
+    assert degree_match("Mit Abschluss des Dienstvertrages beginnt die Probezeit.") == ("", "")
+    assert degree_match("Abschluss des Studiums der Informatik")[0] == "other"

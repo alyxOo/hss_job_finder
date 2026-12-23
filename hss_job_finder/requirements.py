@@ -111,6 +111,9 @@ STUDENTS = re.compile(r"studierende|student\w*|immatrikul\w*|eingeschrieben|enro
 # Ein Diplom (FH) steht auf der Stufe eines Bachelors. "Master (Universität bzw. Fachhochschule)" verlangt trotzdem den Master.
 BACHELOR_TOO = re.compile(r"bachelor|\bb\.\s?a\.|\bb\.\s?sc\.|diplom\s*\(\s*fh\s*\)|\bfh[- ]diplom|fachhochschul(?:abschluss|diplom)|"
                           r"(?:bachelor|diplom)\w*\s+(?:einer|an\s+einer|der|von\s+einer)\s+fachhochschul\w*|undergraduate|\bbac\s?\+\s?[23]\b|\blicence\b", I)
+# "auf mindestens Bachelorniveau" (BAMF): Dann verlangt auch ein später genanntes Staatsexamen keinen Master
+BACHELOR_ENOUGH = re.compile(r"mindestens\s+(?:auf\s+)?(?:\w+\s+){0,2}bachelor|\bbachelor\w*\s+(?:oder|or)\s+(?:höher|higher)|"
+                             r"(?:at\s+least|minimum(?:\s+of)?)\s+(?:an?\s+)?bachelor", I)
 # "Hochschulstudium (Germanistik, DaF, DaZ Lehramt – 1. und 2. Staatsexamen oder Literaturwissenschaften ...)": eine
 # von mehreren Möglichkeiten
 STATE_EXAM_ALTERNATIVE = re.compile(r"lehramt[^;\n]{0,40}staatsexamen[^;\n]{0,10}\s+oder\s+(?:in\s+)?\w*(?:wissenschaft|pädagog|germanist|vergleichbar|daf\b|daz\b|sprach)", I)
@@ -156,9 +159,10 @@ def _only_wished(text: str, pos: int) -> bool:
 def findings(text: str) -> dict[str, str]:
     """Anforderung -> Textstelle, die sie belegt. Nur Treffer, deren Umfeld sie nicht abschwächt."""
     found: dict[str, str] = {}
+    bachelor_enough = bool(BACHELOR_ENOUGH.search(text or ""))
     for name, pattern in REQUIREMENTS:
         for m in pattern.finditer(text or ""):
-            if name == "Master/Staatsexamen" and _only_wished(text, m.start()):
+            if name == "Master/Staatsexamen" and (bachelor_enough or _only_wished(text, m.start())):
                 continue
             # Umfeld: derselbe Satz, höchstens WINDOW Zeichen. Wunschwörter gelten nur im selben Satzteil (bis zum Komma).
             lo, hi = max(0, m.start() - WINDOW), min(len(text), m.end() + WINDOW)

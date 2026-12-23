@@ -22,7 +22,8 @@ from .base import I
 DEGREE_WORD = re.compile(
     r"\b\w{0,24}studium\b(?!\s+generale)|\b\w{0,12}studienabschl[uü]ss\w{0,3}\b|\b(?:fach)?hochschulabschl[uü]ss\w{0,3}\b|"
     r"\buniversitätsabschl[uü]ss\w{0,3}\b|\bhochschul(?:aus)?bildung\b|\b(?:uni|fh)[-/ ](?:fh-)?abschluss\b|\bakademische\w{0,2}\s+(?:abschluss|ausbildung|grad|hintergrund)\b|"
-    r"\babschluss\b|\bbachelor\w{0,12}(?:['’´]s)?|\bmaster(?:abschluss|studium|grad|diploma|['’´]s)\b|\bmaster(?=\s+(?:in\s+[A-ZÄÖÜ]|[12]\b|en\s))|\bmagister\b|\bdiplom\b|\bstudiengangs?\b|\bstudienrichtung\b|"
+    # nicht "sechs Monate nach Abschluss des Bewerbungsverfahrens" aus dem Datenschutzhinweis
+    r"\babschluss\b(?!\s+(?:des|der|eines|dieses|ihres)\s+(?:\w+\s+)?\w*(?:verfahren|prozess|vertr[aä]g|gespräch|projekt|phase|arbeiten|auswahl))|\bbachelor\w{0,12}(?:['’´]s)?|\bmaster(?:abschluss|studium|grad|diploma|['’´]s)\b|\bmaster(?=\s+(?:in\s+[A-ZÄÖÜ]|[12]\b|en\s))|\bmagister\b|\bdiplom\b|\bstudiengangs?\b|\bstudienrichtung\b|"
     r"\bdegrees?\b(?!\s+(?:of\s+(?!arts\b|science\b|bachelor|master)|celsius))|\bundergraduate\b|\bgraduated?\s+(?:in|of)\b|\b(?:BA|BSc|MA|MSc)\b(?=\s+(?:in|degree|or)\b)|"
     r"\bdiploma\s+(?:in|di)\b|\bqualification\s+in\b|"
     r"\bdipl[ôo]m(?:e|é|ée|és|ées)\b|(?<!driving )\blicence\b(?=\s+(?:en|de|professionnelle|\d|ou|,|d['’]))|\bbac\s?\+\s?\d|\bformation\s+(?:sup[ée]rieure|universitaire|en|de\s+niveau)\b|\b[ée]tudes\s+(?:sup[ée]rieures|en|de)\b|"
@@ -39,7 +40,9 @@ NOT_NEEDED = re.compile(r"\bkein(?:e)?\s+(?:muss|voraussetzung|bedingung)\b|\bni
 SELF_DESCRIPTION = re.compile(r"\bstudierende\w{0,2}\b[^.]{0,40}\b(?:bachelor|master|studieng[aä]ng)|\b(?:\d+|zahlreiche\w?|mehrere\w?|unser\w{0,2}|verschiedene\w?)\s+(?:\w{3,20}-?(?:\s+und|,)\s+)?\w{0,20}(?:studieng[aä]nge\w?|bachelor-?\s+und\s+master)|"
                               r"\bstudents\b[^.]{0,40}\b(?:bachelor|master|degree)\b[\w\s'’-]{0,30}\bprogram", I)
 ASKED = re.compile(r"abgeschlossen|erfolgreich|voraus|verfüg|mitbring|\babschluss\b|\bcompleted\b|\brequired\b|\bholds?\b", I)
-SENTENCE_END = re.compile(r"[!?;•·▪✓✔\n]|(?<!\bB)(?<!\bM)(?<!\bA)(?<!\bz)(?<!\bz\.\sB)(?<!\bu)(?<!\bo)(?<!\bd)(?<!\bDr)(?<!\bdr)(?<!\bbzw)(?<!\bggf)(?<!\binkl)(?<!\bca)(?<!\bAbs)(?<!\bSc)(?<!\be)(?<!\bi)\.(?=\s|$)|\s[*–-]\s")
+# "Als förderlich werden die Fachrichtungen Rechtswissenschaften (u.a. Diplom-Juristinnen ...) angesehen": kein verlangtes Fach
+ONLY_HELPS = re.compile(r"\bförderlich\b", I)
+SENTENCE_END = re.compile(r"[!?;•·▪✓✔\n]|(?<!\bB)(?<!\bM)(?<!\bA)(?<!\bz)(?<!\bz\.\sB)(?<!\bu)(?<!\bo)(?<!\bd)(?<!\bDr)(?<!\bdr)(?<!\bbzw)(?<!\bggf)(?<!\binkl)(?<!\bca)(?<!\bAbs)(?<!\bSc)(?<!\be)(?<!\bi)(?<!\bu\.a)\.(?=\s|$)|\s[*–-]\s")
 BEFORE, AFTER = 70, 190
 
 LING_OWN = re.compile(
@@ -98,6 +101,11 @@ def _window(text: str, m: re.Match) -> tuple[str, str]:
     return before, after[:stop.start()] if stop else after
 
 
+def _sentence_before(text: str, pos: int) -> str:
+    """Der Satz bis zum Abschlusswort, auch wenn er länger ist als das Fenster BEFORE."""
+    return SENTENCE_END.split(text[max(0, pos - 250):pos])[-1] or ""
+
+
 def degree_match(text: str, field: str = "ling") -> tuple[str, str]:
     """Art des verlangten Abschlusses ("own", "near", "soft", "other", "any", "") und die Textstelle dazu."""
     own, near, soft = FIELDS[field]
@@ -115,7 +123,7 @@ def degree_match(text: str, field: str = "ling") -> tuple[str, str]:
             kind = "near"
         elif soft.search(span):
             kind = "soft"
-        elif OTHER.search(span) or BOUND.search(after):
+        elif (OTHER.search(span) or BOUND.search(after)) and not ONLY_HELPS.search(_sentence_before(text, m.start()) + after):
             kind = "other"
         else:
             kind = "any"

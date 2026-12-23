@@ -543,3 +543,13 @@ def test_place_behind_the_gender_note(title, place):
     s = Job(source="Probe", title=title, country="Deutschland", url="u")
     index.annotate([s])
     assert s.place == place
+
+
+def test_misread_degrees_are_read_again_once():
+    from hss_job_finder import details
+    job = Job(source="BAMF", title="Entscheiderinnen bzw. Entscheider", url="https://interamt.de/x", areas=["forensic"])
+    old = {"v": details.CACHE_VERSION, "read": True, "sm": {"ling": ["other", "Sechs Monate nach Abschluss des Bewerbungsverfahrens werden die Daten"]}}
+    assert not details._usable(job, old)
+    bachelor = {"v": details.CACHE_VERSION, "read": True, "n": "Master", "sm": {"ling": ["any", "x"]}, "bel": {"Hochschulabschluss": "auf mindestens Bachelorniveau"}}
+    assert not details._usable(job, bachelor)
+    assert details._usable(job, {**old, "dg": 1}) and details._usable(job, {**bachelor, "dg": 1})
