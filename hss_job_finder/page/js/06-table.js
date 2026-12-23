@@ -164,19 +164,20 @@ function render(resetPaging = true) {
     return `<tr class="fit-head ${k}"><td colspan="10"><h2>${FIT_HEADS[k]}</h2> <span class="n">${plural(groups[k].length)}</span>${k === "poor" && showPoor && !words().length ? '<button type="button" class="text-button" data-act="poor">zuklappen</button>' : ""}</td></tr>`
   }
   const poorRow = closed && list.length <= shown ? `<tr class="fit-head poor closed"><td colspan="10"><h2>${FIT_HEADS.poor}</h2> <span class="n">${plural(closed)}</span><button type="button" class="text-button" data-act="poor">anzeigen</button></td></tr>` : ""
-  $("rows").innerHTML = list.length ? visible.map((d, i) => head(d) + rowHtml(d, i)).join("") + poorRow
+  const gone = showMine ? goneMine() : [], out = jobs.filter(isHidden).length
+  $("rows").innerHTML = list.length + gone.length ? visible.map((d, i) => head(d) + rowHtml(d, i)).join("") + poorRow + gone.map(goneRow).join("")
     : `<tr class="empty"><td colspan="10">${showMine ? "Noch nichts gemerkt. Mit dem Stern merkst du dir eine Stelle." : showHidden ? "Nichts aussortiert." : 'Keine Stelle passt. Nimm oben einen Haken heraus oder <button class="text-button" data-act="reset">setze die Filter zurück</button>.'}</td></tr>`
   const left = list.length - shown
   $("more").hidden = left <= 0
   $("more").textContent = `Weitere ${Math.min(PAGE_SIZE, left)} zeigen (noch ${left})`
-  $("count").innerHTML = showMine ? `<b>${list.length}</b> gemerkte Stellen` : showHidden ? `<b>${list.length}</b> aussortierte Stellen` : `<b>${listed.length}</b> von ${jobs.length - hidden.size} Stellen<span class="fit-count">, ${groups.good.length} passen gut, ${groups.ok.length} teilweise</span>`
+  $("count").innerHTML = showMine ? `<b>${list.length + gone.length}</b> gemerkte ${list.length + gone.length === 1 ? "Stelle" : "Stellen"}` : showHidden ? `<b>${list.length}</b> aussortierte Stellen` : `<b>${listed.length}</b> von ${jobs.length - out} Stellen<span class="fit-count">, ${groups.good.length} passen gut, ${groups.ok.length} teilweise</span>`
   const changed = ui.search.value.trim() || appliedFilters().length
   appliedNow = !showHidden && !showMine ? appliedFilters() : []
   $("active").innerHTML = (appliedNow.length ? `<span class="applied">${appliedNow.map((a, i) =>
     `<button type="button" data-applied="${i}" title="Filter entfernen"><span class="kind">${esc(a.kind)}</span>${esc(a.label)}</button>`).join("")}</span> ` : "")
     + (changed && !showHidden && !showMine ? '<button class="text-button" data-act="reset">Filter zurücksetzen</button> ' : "")
     + (showMine ? "" : showHidden ? '<button class="text-button" data-act="hidden">zurück zur Liste</button> <button class="text-button" data-act="restore">alle zurückholen</button>'
-      : hidden.size ? `<button class="text-button" data-act="hidden">${hidden.size} aussortiert, anzeigen</button>` : "")
+      : out ? `<button class="text-button" data-act="hidden">${out} aussortiert, anzeigen</button>` : "")
   document.querySelectorAll("th[data-sort]").forEach(th => th.setAttribute("aria-sort",
     th.dataset.sort === (sort.key || "fit") ? (sort.dir > 0 ? "ascending" : "descending") : "none"))
   document.querySelectorAll(".sortbar [data-sort]").forEach(b => {

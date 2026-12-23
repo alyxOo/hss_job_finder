@@ -264,3 +264,21 @@ def test_institute_with_its_english_name():
     a = job("Arbeitsagentur", title, "DIPF Leibniz-Institut für Bildungsforschung und Bildungsinformation", "Berlin")
     b = job("Indeed", title, "German Institute for International Educational Research", "Berlin, BE, Germany")
     assert len(bundle([a, b])) == 1
+
+
+def test_publisher_job_listed_three_times():
+    """Stelle bei Raabe in Stuttgart am 23.12.2026: Klett Gruppe, StepStone und Indeed nennen drei Arbeitgeber."""
+    a = job("Klett Gruppe, Stellenangebote", "(Junior-)Redakteur Spanisch/Französisch (m/w/d)", "Dr. Josef Raabe Verlags-GmbH", "Stuttgart")
+    b = job("StepStone Stuttgart, redakteur", "(Junior-)Redakteur Spanisch/Französisch (m/w/d)", "Raabe Gesellschaft mit beschränkter Haftung", "70178 Stuttgart")
+    c = job("Indeed", "JuniorRedakteur Spanisch/Französisch (m/w/d)", "Ernst Klett AG", "Stuttgart, BW, Germany")
+    other = job("Indeed", "Redakteur Spanisch/Französisch (m/w/d)", "Cornelsen Verlag GmbH", "Stuttgart, BW, Germany")
+    assert len(bundle([a, b])) == 1 and len(bundle([a, b, c])) == 1 and len(bundle([a, other])) == 2
+
+
+def test_the_employers_own_page_leads_over_a_job_board():
+    title = "(Junior-)Redakteur Spanisch/Französisch (m/w/d)"
+    own = job("Klett Gruppe, Stellenangebote", title, "Dr. Josef Raabe Verlags-GmbH", "Stuttgart", url="https://klett.example/1")
+    for board in ("StepStone Stuttgart, redakteur", "stellenanzeigen.de, Lektorat", "Jobware, Redaktion"):
+        listed = job(board, title, "Raabe Gesellschaft mit beschränkter Haftung", "Stuttgart", url="https://board.example/1")
+        listed.context = "Ein langer Anriss, der sonst den Ausschlag gäbe. " * 5
+        assert [s.url for s in bundle([listed, copy.deepcopy(own)])] == ["https://klett.example/1"]

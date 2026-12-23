@@ -36,7 +36,7 @@
               <input class="control where" type="text" id="where" autocomplete="off" role="combobox" aria-autocomplete="list"
                 aria-controls="where-list" aria-expanded="false" placeholder="PLZ, Ort, Land, Kontinent oder Remote">
               <button class="where-clear" type="button" id="where-clear" title="Feld leeren" aria-label="Feld leeren" hidden>×</button>
-              <select class="where-km" id="where-km" aria-label="Umkreis" hidden></select>
+              <select class="where-km" id="where-km" aria-label="Umkreis" title="„zuerst“ stellt nahe Stellen nach oben und blendet nichts aus. Ein Umkreis blendet alle anderen Stellen aus." hidden></select>
               <button class="locate" type="button" id="locate" title="Mein Standort" aria-label="Mein Standort"><i class="ph ph-crosshair" aria-hidden="true"></i></button>
             </div>
             <button class="control icon" type="button" id="where-info" title="So funktioniert das Feld" aria-label="So funktioniert das Feld" aria-expanded="false" aria-controls="where-help"><i class="ph ph-info" aria-hidden="true"></i></button>
@@ -47,6 +47,7 @@
               Kontinent oder „Remote“.</p>
             <p>Bei Ort und Postleitzahl wählst du rechts im Feld den Umkreis. „zuerst“ blendet nichts aus: Stellen bis 60 km
               stehen dann in jeder Gruppe oben. „nur der Ort“ zeigt nur den Ort selbst. Ortsunabhängige Stellen zählen beim Land, in dem sie ausgeschrieben sind.</p>
+            <p>„Ausland“ gilt, solange du nicht selbst ein Land, einen Kontinent oder einen Ort im Ausland aussuchst.</p>
             <p>Das Fadenkreuz trägt deinen Standort aus dem Browser mit 25 km Umkreis ein. Er bleibt auf diesem Gerät.</p>
             <p>Postleitzahlen gibt es für Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg.</p>
           </div>
@@ -131,6 +132,7 @@
     <button type="button" class="tool" data-act="mine" id="mine-button" aria-pressed="false">★ Meine Stellen</button>
     <button type="button" class="tool" data-act="fresh" id="fresh-button" aria-pressed="false" title="Nur Stellen zeigen, die seit deinem letzten Besuch dazugekommen sind" hidden></button>
     <span class="saved-list" id="saved-list"></span>
+    <button type="button" class="tool more-tools" id="more-tools" aria-expanded="false">Mehr</button>
     <span class="save-search"><input class="control" type="text" id="search-name" maxlength="40" placeholder="Name für diese Suche" aria-label="Name für diese Suche">
       <button type="button" class="tool" id="search-save" title="Speichert Filter, Suche und Sortierung unter diesem Namen. Die Zahl daneben zeigt später, wie viele Stellen seitdem neu sind.">Suche speichern</button></span>
     <span class="data-tools">

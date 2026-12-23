@@ -85,6 +85,9 @@ if (["home", "abroad", "like"].some(k => k in savedProfile) || (Array.isArray(sa
 // Filter aus dem Link gehen vor den gespeicherten. Der eigene Ort steht nie im Link (siehe linkText).
 if (LINK.has("f")) { try { F = upgrade(JSON.parse(LINK.get("f"))) } catch (e) {} }
 const hidden = new Set(load("hss_job_finder-hidden", []))
+// Dieselbe Stelle kann beim nächsten Lauf unter einer anderen ihrer Adressen stehen. Gemerkt und aussortiert gilt für alle.
+const urlsOf = d => d._urls || (d._urls = [d.url, ...(d.others || []).map(o => o.url)])
+const isHidden = d => hidden.size > 0 && urlsOf(d).some(u => hidden.has(u))
 let showHidden = false
 let showMine = false  // Ansicht "Meine Stellen"
 let onlyFresh = false  // nur Stellen, die seit dem letzten Besuch dazugekommen sind

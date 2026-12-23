@@ -31,14 +31,15 @@ FILLER_WORDS = {"m", "w", "d", "f", "x", "div", "und", "oder", "für", "fuer", "
 LEGAL_FORM = re.compile(r"\b(gmbh|ggmbh|mbh|ag|kg|e\s?v|ev|ug|gbr|ltd|limited|inc|llc|plc|sa|sl|s\s?l|srl|bv|b\s?v|"
                         r"co|kgaa|se|stiftung|the)\b")
 PRIORITY = ["Goethe-Institut", "DAAD", "Lehrer weltweit", "LINGUIST", "jobs.ac.uk", "Arbeitsagentur", "Bildungsserver", "KULTweet",
-           "AATG", "Indeed", "LinkedIn"]
+           "AATG", "stellenanzeigen.de", "Jobware", "StepStone", "jobs.ch", "Indeed", "LinkedIn"]
 
 
 LONG_TITLE_WORDS = 5   # ab so vielen Wörtern (ohne Füllwörter) gilt ein Titel als eigen
 
 
 def title_key(title: str) -> str:
-    t = title.lower()
+    t = re.sub(r"(?<=[a-zäöüß]{3})(?=[A-ZÄÖÜ][a-zäöüß]{3})", " ", title).lower()  # "JuniorRedakteur"
+    t = re.sub(r"\((\w{3,20})-\)(?=\w)", r"\1 ", t)         # "(Junior-)Redakteur"
     t = re.sub(r"\([^)]{0,30}\)", " ", t)                  # (m/w/d), (all genders), (f/m/d)
     t = re.sub(r"(?<=\w)[*:_/]\s?(in|innen|r|e|n)\b", "", t)  # Lehrer*in, Referent:innen, Mitarbeiter/in
     t = re.sub(r"(?<=[a-zäöüß])innen\b", "", t)
@@ -55,6 +56,7 @@ SHORT_NAMES = [(re.compile(long, re.I), short) for long, short in (
     (r"industrie-?\s+und\s+handelskammer(?:\s+(?:zu|für))?", "ihk"), (r"handwerkskammer", "hwk"), (r"deutsche[sn]?\s+rote[sn]?\s+kreuz(?:es)?", "drk"),
     (r"arbeiterwohlfahrt", "awo"), (r"volkshochschule", "vhs"), (r"landeshauptstadt", "stadt"), (r"internationaler\s+bund", "ib"),
     (r"christliche[sr]?\s+jugenddorfwerk\s+deutschlands?", "cjd"), (r"berufsfortbildungswerk", "bfw"),
+    (r".*\braabe\b.*", "ernst klett"),  # Raabe gehört zur Klett Gruppe
     (r"german\s+institute\s+for\s+international\s+educational\s+research|dipf\b.*leibniz-institut.*", "dipf"))]
 # Manche Anzeigen nennen statt des Arbeitgebers die Börse, auf der sie stehen
 JOB_BOARD = re.compile(r"^\s*(?:meinestadt\.de|jobware|stepstone|indeed|glassdoor|jobbörse\w*|stellenanzeigen\.de|kimeta|yourfirm|"

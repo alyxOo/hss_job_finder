@@ -97,3 +97,22 @@ def test_the_quoted_passage_starts_with_a_whole_word():
     text = "Wir suchen für unser großartiges und außergewöhnlich freundliches Redaktionsteam in Leinfelden Menschen mit Studium der Germanistik"
     kind, proof = degree_match(text, "ling")
     assert kind == "near" and proof.split()[0] in text.split()
+
+
+@pytest.mark.parametrize("text, kind", [
+    # Anzeigen vom 23.12.2026, die falsch oder gar nicht eingeordnet waren
+    ("abgeschlossenes Hochschulstudium in einem relevanten Fachgebiet", "any"),
+    ("This is a 360-degree marketing role where you will have exposure to all channels of marketing", ""),
+    ("Eine Ausbildung oder ein Studium im Marketing ist kein Muss", ""),
+    ("Erste Erfahrung mit Dreh und Schnitt, egal ob im Job, Studium oder am eigenen Kanal", ""),
+    ("Profil: Master in Germanistik", "near"),
+    ("Master 1 ou 2 en droit social, droit du travail ou relations sociales", "other"),
+    ("Titulaire à minima d'une Licence d'Allemand, vous aurez comme mission de mettre en œuvre les apprentissages en allemand", "near"),
+    ("Formación: Grado Universitario en Periodismo y Comunicación Audiovisual o áreas afines", "soft"),
+    ("Je hebt een masterdiploma, idealiter met een economische achtergrond", "any"),
+    ("Studium der Kulturwissenschaften oder eines verwandten Fachs von Vorteil, aber keine Voraussetzung", "near"),
+    ("Master the codes, native features and formats of TikTok and Instagram", ""),
+    ("Full clean driving licence is an advantage", ""),
+])
+def test_degree_phrases_from_december(text, kind):
+    assert degree_match(text)[0] == kind

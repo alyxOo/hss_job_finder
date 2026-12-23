@@ -13,7 +13,7 @@ html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 14.5px/1.45 var(--sans); font-variant-numeric: tabular-nums; }
 a { color: var(--petrol); text-underline-offset: .15em; }
 :focus-visible { outline: 2px solid var(--petrol); outline-offset: 2px; border-radius: 3px; }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 mark { background: var(--marker); color: inherit; padding: 0 .06em; border-radius: 2px; }
 [hidden] { display: none !important; }
 .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 clamp(.7rem, 2.5vw, 1.8rem); }
@@ -383,9 +383,16 @@ footer p { margin: .4rem 0 0; max-width: 72ch; }
 .star.on { color: #c58a00; }
 .mine-tag { display: inline-block; font-size: .8rem; margin-left: .3rem; color: #8a5a00; }
 .mine-box { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-start; margin-bottom: .5rem; }
+tr.gone td { padding-top: .6rem; }
+tr.gone .title { color: var(--muted); }
+tr.gone .mine-box { margin-top: .4rem; }
 .mine-field { display: inline-flex; gap: .4rem; align-items: center; }
 .mine-field.note textarea { width: min(28rem, 80vw); }
-@media (max-width: 760px) { .data-tools { margin-left: 0; } .save-search { flex: 1 1 100%; min-width: 0; } .save-search input { flex: 1; width: auto; min-width: 0; } }
+@media (max-width: 760px) { .data-tools { margin-left: 0; } .save-search { flex: 1 1 100%; min-width: 0; } .save-search input { flex: 1; width: auto; min-width: 0; }
+  .mine-field.note { flex: 1 1 100%; } .mine-field.note textarea { flex: 1; min-width: 0; width: auto; } }
+/* Auf dem Handy stehen Suche speichern, Tabelle, Sichern und Laden hinter "Mehr", damit die Liste früher anfängt */
+.more-tools { display: none; }
+@media (max-width: 760px) { .more-tools { display: inline-flex; } .tools:not(.open) .save-search, .tools:not(.open) .data-tools { display: none; } }
 /* Stern und × stehen in der schmalen letzten Spalte übereinander */
 td.c-hide .star, td.c-hide .hide { display: block; margin: 0 auto; }
 
@@ -469,5 +476,8 @@ tr.fit-head.closed td { padding-bottom: 1rem; }
   tr.job { padding-left: 2.1rem; }
   tr.job td.c-mark { left: .6rem; top: 1rem; display: grid; justify-items: center; gap: .35rem; }
   .c-mark .dot { margin-left: 0; }
+  tr.gone { position: relative; padding: .75rem 2.6rem .8rem 1rem; border-top: 1px solid var(--rule-soft); }
+  tr.gone td { border: 0; padding: 0; }
+  tr.gone td.c-hide { position: absolute; right: .3rem; top: .5rem; width: auto !important; }
   tr.detail td { padding-left: 2.1rem; }
 }

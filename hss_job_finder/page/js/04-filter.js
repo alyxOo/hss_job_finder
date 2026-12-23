@@ -3,8 +3,8 @@
 function words() { return ui.search.value.toLowerCase().split(/\s+/).filter(w => w && w !== "-") }
 const wordFits = (text, w) => w[0] === "-" ? !text.includes(w.slice(1)) : text.includes(w)
 function fits(d, f = F, ws = words()) {
-  if (showMine) return !!mine[d.url]  // Meine Stellen: alle gemerkten, ohne Filter
-  if (showHidden !== hidden.has(d.url)) return false
+  if (showMine) return !!mineKey(d)  // Meine Stellen: alle gemerkten, ohne Filter
+  if (showHidden !== isHidden(d)) return false
   if (!showHidden) {
     if (onlyFresh && !isNewForMe(d)) return false
     if (f.areas.length && !d.areas.some(a => f.areas.includes(a))) return false
@@ -42,7 +42,7 @@ function nothingChosen() {
 // Zahl am Haken. Ist noch nichts gewählt, steht dort ohne Vorzeichen, wie viele Stellen dieser Haken zeigt. Sonst, wie
 // viele Stellen dazukommen (+) oder wegfallen (−), wenn man ihn umschaltet, auch in einer Gruppe ohne Haken.
 function updateCounts(now) {
-  const others = jobs.filter(d => !hidden.has(d.url))
+  const others = jobs.filter(d => !isHidden(d))
   const start = nothingChosen()
   document.querySelectorAll("label.check input[data-f]").forEach(i => {
     const n = i.closest("label").querySelector(".n")

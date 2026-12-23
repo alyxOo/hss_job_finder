@@ -60,9 +60,9 @@ document.addEventListener("click", e => {
   if (e.target.closest("tr.detail")) return  // Klicks in Stand, Notiz und Knöpfen der Details
   const hide = e.target.closest("[data-hide]")
   if (hide) {
-    const url = visible[+hide.dataset.hide].url
-    hidden.has(url) ? hidden.delete(url) : hidden.add(url)
-    if (!hidden.size) showHidden = false
+    const d = visible[+hide.dataset.hide]
+    if (isHidden(d)) urlsOf(d).forEach(u => hidden.delete(u)); else hidden.add(d.url)
+    if (!jobs.some(isHidden)) showHidden = false
     saveState()
     return render(false)
   }

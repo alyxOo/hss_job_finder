@@ -6,25 +6,35 @@ const STATUS = [["gemerkt", "gemerkt"], ["beworben", "beworben"], ["gespraech", 
 const statusName = s => (STATUS.find(x => x[0] === s) || STATUS[0])[1]
 const mine = load("hss_job_finder-mine", {})
 const saveMine = () => store.set("hss_job_finder-mine", JSON.stringify(mine))
+const mineKey = d => urlsOf(d).find(u => mine[u])
 function toggleMine(d) {
-  if (mine[d.url]) delete mine[d.url]
+  const key = mineKey(d)
+  if (key) delete mine[key]
   else mine[d.url] = { s: "gemerkt", n: "", t: d.title, e: d.employer || "", at: TODAY }
   saveMine()
 }
 function starButton(d, i) {
-  const on = !!mine[d.url]
+  const on = !!mineKey(d)
   return `<button type="button" class="star${on ? " on" : ""}" data-star="${i}" aria-pressed="${on}" title="${on ? "Nicht mehr merken" : "Merken"}" aria-label="${on ? "Nicht mehr merken" : "Stelle merken"}">${on ? "★" : "☆"}</button>`
 }
 function mineLine(d) {
-  const m = mine[d.url]
+  const m = mine[mineKey(d)]
   return m ? `<span class="mine-tag" title="${esc(m.n || "")}">★ ${esc(statusName(m.s))}</span>` : ""
 }
+const mineFields = (url, m) => `<label class="mine-field">Stand <select class="control mine-status" data-url="${esc(url)}">${STATUS.map(([v, t]) =>
+  `<option value="${v}"${v === m.s ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+  <label class="mine-field note">Notiz <textarea class="control mine-note" data-url="${esc(url)}" rows="2" placeholder="z. B. Mail an Frau X am 20.12.">${esc(m.n || "")}</textarea></label>`
+// Gemerkte Stellen, deren Anzeige nicht mehr in der Liste steht: Stand und Notiz bleiben, denn vielleicht läuft die Bewerbung noch
+const inList = new Set(window.JOBS.flatMap(urlsOf))
+const goneMine = () => Object.entries(mine).filter(([url]) => !inList.has(url)).sort((a, b) => (b[1].at || "").localeCompare(a[1].at || ""))
+const goneRow = ([url, m]) => `<tr class="gone"><td class="c-mark"></td><td colspan="8"><a class="title" href="${/^https?:/.test(url) ? esc(url) : "#"}" target="_blank" rel="noopener">${esc(m.t || url)}</a>
+  ${m.e ? `<span class="employer">${esc(m.e)}</span>` : ""}<span class="small">Anzeige nicht mehr in der Liste${m.at ? `, gemerkt am ${esc(formatDate(m.at))}` : ""}</span>
+  <div class="mine-box">${mineFields(url, m)}</div></td>
+  <td class="c-hide"><button type="button" class="star on" data-unmine="${esc(url)}" title="Nicht mehr merken" aria-label="Nicht mehr merken">★</button></td></tr>`
 function mineDetail(d) {
-  const m = mine[d.url]
+  const key = mineKey(d)
   const parts = []
-  if (m) parts.push(`<label class="mine-field">Stand <select class="control mine-status" data-url="${esc(d.url)}">${STATUS.map(([v, t]) =>
-    `<option value="${v}"${v === m.s ? " selected" : ""}>${t}</option>`).join("")}</select></label>
-    <label class="mine-field note">Notiz <textarea class="control mine-note" data-url="${esc(d.url)}" rows="2" placeholder="z. B. Mail an Frau X am 20.12.">${esc(m.n || "")}</textarea></label>`)
+  if (key) parts.push(mineFields(key, mine[key]))
   else parts.push(`<span class="small">Mit dem Stern rechts merkst du dir die Stelle, dann gibt es hier Stand und Notiz.</span>`)
   parts.push(`<button type="button" class="text-button" data-apply title="Kopiert die wichtigsten Angaben der Stelle, zum Einfügen in einen Chat oder ein Anschreiben">Bewerbung vorbereiten</button>`)
   if (d.deadline) parts.push(`<button type="button" class="text-button" data-ics title="Lädt einen Termin für deinen Kalender herunter, mit Erinnerung drei Tage vorher">Frist in den Kalender</button>`)
@@ -36,6 +46,7 @@ document.addEventListener("change", e => {
   if (el.classList.contains("mine-status")) mine[el.dataset.url].s = el.value
   else mine[el.dataset.url].n = el.value
   saveMine()
+  if (el.closest("tr.gone")) return
   const row = el.closest("tr.detail").previousElementSibling
   const d = visible[+row.dataset.i]
   const tag = row.querySelector(".mine-tag")
@@ -79,7 +90,7 @@ function matchesOf(s) {
   const keep = [showMine, showHidden, onlyFresh]
   showMine = false; showHidden = false; onlyFresh = false
   const ws = (s.q || "").toLowerCase().split(/\s+/).filter(Boolean), f = upgrade(s.f)
-  const out = jobs.filter(d => !hidden.has(d.url) && fits(d, f, ws)).map(d => d.url)
+  const out = jobs.filter(d => !isHidden(d) && fits(d, f, ws)).map(d => d.url)
   ;[showMine, showHidden, onlyFresh] = keep
   return out
 }
@@ -115,6 +126,11 @@ function drawTools() {
     return `<span class="saved"><button type="button" class="tool" data-saved="${i}" title="Suche öffnen${fresh ? `, ${fresh} neu seit dem letzten Öffnen` : ""}">${esc(s.name)}${fresh ? ` <span class="n new">+${fresh}</span>` : ""}</button><button type="button" class="unsave" data-unsave="${i}" title="Gespeicherte Suche löschen" aria-label="Gespeicherte Suche ${esc(s.name)} löschen">×</button></span>`
   }).join("")
 }
+$("more-tools").addEventListener("click", () => {
+  const open = document.querySelector(".tools").classList.toggle("open")
+  $("more-tools").setAttribute("aria-expanded", String(open))
+  $("more-tools").textContent = open ? "Weniger" : "Mehr"
+})
 $("search-save").addEventListener("click", () => {
   const name = $("search-name").value.trim()
   if (!name) { $("search-name").focus(); return }
@@ -196,7 +212,7 @@ const csvCell = v => /[";\n\r]/.test(String(v ?? "")) ? `"${String(v).replace(/"
 function csvText() {
   const head = ["Passung", "Stelle", "Arbeitgeber", "Ort", "Land", "Bereich", "Gehalt", "Frist", "Beginn", "Gefunden am", "Stand", "Notiz", "Link"]
   const rows = listed.map(d => [fitOf(d).score, d.title, d.employer, d.remote ? "Ortsunabhängig" : d.district || d.city || d.place, d.country,
-    d.areas.join(", "), d.salary, d.deadline, d.start, d.since, mine[d.url] ? statusName(mine[d.url].s) : "", mine[d.url] ? mine[d.url].n : "", d.url])
+    d.areas.join(", "), d.salary, d.deadline, d.start, d.since, mineKey(d) ? statusName(mine[mineKey(d)].s) : "", mineKey(d) ? mine[mineKey(d)].n : "", d.url])
   return [head, ...rows].map(r => r.map(csvCell).join(";")).join("\r\n") + "\r\n"
 }
 document.addEventListener("click", e => {
@@ -215,6 +231,8 @@ document.addEventListener("click", e => {
   const act = e.target.closest("[data-act]")
   if (act && act.dataset.act === "csv") return download(`hss_job_finder_${TODAY}.csv`, "\ufeff" + csvText(), "text/csv;charset=utf-8")
   if (act && act.dataset.act === "backup") return download(`hss_job_finder_daten_${TODAY}.json`, backupText(), "application/json")
+  const unmine = e.target.closest("[data-unmine]")
+  if (unmine) { delete mine[unmine.dataset.unmine]; saveMine(); return render(false) }
   const saved = e.target.closest("[data-saved]")
   if (saved) return openSearch(searches[+saved.dataset.saved])
   const unsave = e.target.closest("[data-unsave]")
