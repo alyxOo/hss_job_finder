@@ -8,6 +8,7 @@ entscheidet danach filter.py.
 from __future__ import annotations
 
 import hashlib
+import logging
 import re
 from datetime import date
 from urllib.parse import urljoin
@@ -17,7 +18,9 @@ from bs4 import BeautifulSoup, Comment, Tag
 
 from ..countries import CODE_TO_NAME, code_from_text
 from ..model import Job, normalize_text
-from ..net import Net
+from ..net import Blocked, Net
+
+log = logging.getLogger(__name__)
 
 # Linktexte ohne eigenen Inhalt. Dann zählt der Text drumherum.
 MEANINGLESS = re.compile(
@@ -158,7 +161,7 @@ def jobs_from_links(html: str, url: str, source: str, link_contains: str, truste
         label = normalize_text(a.get("title") or "")
         label = "" if TECHNICAL_NAME.match(label) else label
         title = label or (normalize_text(heading.get_text(" ")) if heading else "") or END_NOTE.sub("", text)
-        title = FILE_NUMBER.sub("", ARTICLE.sub("", CARD_DETAILS.sub("", CARD_PREFIX.sub("", title))))
+        title = FILE_NUMBER.sub("", without_articles(CARD_DETAILS.sub("", CARD_PREFIX.sub("", title))))
         title = READ_MORE.sub("", title)  # telc: title="Mehr erfahren Redakteur Testentwicklung (m/w/d)"
         text = title if READ_MORE.sub("", text) == title else text  # Zoll: "Externer Link Mitarbeit Zollzahlstelle"
         title = GENDER_NOTE.sub(r"(\1)", title)
@@ -311,6 +314,12 @@ def jobs_from_addresses(html: str, url: str, source: str, link_contains: str, co
     return list(found.values())
 
 
+def without_articles(title: str) -> str:
+    """Behörden suchen "eine Volljuristin bzw. einen Volljuristen", als Titel reicht "Volljuristin bzw. Volljuristen"."""
+    short = ARTICLE.sub("", title)
+    return SECOND_ARTICLE.sub(r"\1", short) if short != title else title
+
+
 def _until_next_job(row, a, link_contains: str, title: str) -> str:
     """Text einer Zeile bis zur nächsten Stelle. Bei Börsenblatt medien.jobs steckt jede folgende Stelle im HTML in der Zeile
     der vorigen, ihr Text gehört nicht dazu."""
@@ -403,6 +412,7 @@ CARD_PREFIX = re.compile(r"^(?:(?:stellenangebot|stellenausschreibung)(?:\s*:\s*
 # BAMF: "mehrere Entscheiderinnen bzw. Entscheider (w/m/d) Stuttgart-Weilimdorf BAMF-2026-311". Der Artikel zählt nur
 # kleingeschrieben, "Eine Welt" bleibt stehen.
 ARTICLE = re.compile(r"^(?:mehrere|einen?|ein)\s+(?=[A-ZÄÖÜ])")
+SECOND_ARTICLE = re.compile(r"(?<=\w)(\s*/\s*|\s+(?:bzw\.|oder)\s+)(?:einen?|ein)\s+(?=[A-ZÄÖÜ])")
 FILE_NUMBER = re.compile(r"[\s,]+[A-ZÄÖÜ]{2,6}-20\d\d-\d{1,5}$")
 CARD_DETAILS = re.compile(r"\s*(?:arbeitsbeginn|bewerbungsfrist|einsatzort|dienstort)\s*:.*$", re.I)
 
@@ -498,6 +508,62 @@ def jobs_from_sitemap(xml: str, source: str, link_contains: str, country: str = 
     return found
 
 
+ADS_PER_RUN = 40
+
+
+def ad_title(html: str) -> str:
+    """Titel einer Anzeigenseite: aus den schema.org-Daten, sonst die Überschrift, sonst der Seitentitel."""
+    from ..details import job_posting
+    soup = BeautifulSoup(html, "lxml")
+    posting = (job_posting(soup) or {}).get("title")
+    if isinstance(posting, str) and posting.strip():
+        return normalize_text(posting)
+    heading = soup.find("h1") or soup.title
+    return normalize_text(heading.get_text(" ")) if heading else ""
+
+
+def jobs_from_ads(net: Net, xml: str, source: str, link_contains: str, state: dict, country: str = "", area: str = "") -> list[Job]:
+    """Sitemap, deren Adressen keinen Titel enthalten (b-ite: /jobposting/<Prüfsumme>). Der Titel kommt aus der Anzeige, einmal
+    je Anzeige, danach aus dem Merkzettel. Höchstens ADS_PER_RUN neue Anzeigen je Lauf, der Rest kommt im nächsten."""
+    days = {}
+    for block in re.findall(r"<url>(.*?)</url>", xml, re.S):
+        loc, day = re.search(r"<loc>\s*([^<\s]+)\s*</loc>", block), re.search(r"<lastmod>\s*(\d{4}-\d{2}-\d{2})", block)
+        if loc and link_contains in loc[1]:
+            days[loc[1]] = day[1] if day else ""
+    store = state.setdefault("ad_titles", {})
+    known = store[source] = {url: title for url, title in store.get(source, {}).items() if url in days}
+    for url in [u for u in days if u not in known][:ADS_PER_RUN]:
+        try:
+            known[url] = ad_title(net.text(url))
+        except Blocked:
+            raise
+        except requests.HTTPError as error:  # abgelaufen (HTTP 410), steht noch in der Sitemap
+            log.info("%s: Anzeige %s nicht lesbar: %s", source, url, error)
+    return [Job(source=source, title=title[:200], url=url, country=country, preset_area=area, date_text=days[url])
+            for url, title in known.items() if len(title) >= 6]
+
+
+INTERAMT_AD = "https://interamt.de/koop/app/stelle?id="
+INTERAMT_CELL = 'data-field="StellenangebotId"'
+
+
+def jobs_from_interamt(html: str, source: str, country: str = "", area: str = "") -> list[Job]:
+    """Trefferliste von interamt.de für eine Behörde (?partner=Nummer). Die Links der Tabelle gelten nur für die laufende Sitzung,
+    die feste Adresse der Anzeige steckt in ihrer Nummer."""
+    found = []
+    for row in BeautifulSoup(html, "lxml").find_all("tr"):
+        cell = {td["data-field"]: normalize_text(td.get_text(" ")) for td in row.find_all("td", attrs={"data-field": True})}
+        number, title = re.search(r"\d+", cell.get("StellenangebotId", "")), cell.get("Stellenbezeichnung", "")
+        if not number or not title:
+            continue
+        until = re.fullmatch(r"(\d{2})\.(\d{2})\.(\d{4})", cell.get("Bewerbungsfrist", ""))
+        found.append(Job(source=source, title=without_articles(title), url=INTERAMT_AD + number[0], employer=cell.get("Behoerde", ""),
+                         place=re.sub(r"\b\d{5}\s+", "", cell.get("PLZOrte", "")), country=country, preset_area=area,
+                         date_text=cell.get("Von", ""), context=cell.get("TarifEbeneDisplayString") or cell.get("BesoldungGruppeDisplayString", ""),
+                         deadline="-".join(reversed(until.groups())) if until else ""))
+    return found
+
+
 def page_text_hash(html: str) -> str:
     soup = BeautifulSoup(html, "lxml")
     for name in DROP:
@@ -562,7 +628,11 @@ def watch(net: Net, entry_cfg: dict, state: dict, today: date | None = None) -> 
                            context="Der Text dieser Seite hat sich seit dem letzten Lauf geändert.",
                            always_show=True, preset_area=entry_cfg.get("area", ""))]
         return []
-    if entry_cfg.get("sitemap"):
+    if entry_cfg.get("titles_from_ads"):
+        found = jobs_from_ads(net, html, name, entry_cfg["link_contains"], state, entry_cfg.get("country", ""), entry_cfg.get("area", ""))
+    elif INTERAMT_CELL in html:
+        found = jobs_from_interamt(html, name, entry_cfg.get("country", ""), entry_cfg.get("area", ""))
+    elif entry_cfg.get("sitemap"):
         found = jobs_from_sitemap(html, name, entry_cfg.get("link_contains", "/"), entry_cfg.get("country", ""),
                                   entry_cfg.get("area", ""))
     elif is_feed(html):

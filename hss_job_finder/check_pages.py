@@ -22,7 +22,7 @@ from bs4 import BeautifulSoup
 from . import details, facts, filters as job_filter
 from .cli import load_config
 from .model import Job, normalize_text
-from .net import USER_AGENT, Net
+from .net import USER_AGENT, Net, decode
 from .sources import pages
 
 JOBS = re.compile(r"stelle|\bjobs?\b|/jobs?|vacan|vacat|vacature|karriere|career|ausschreib|bewerb|position|offre|empleo|[mwd]/[mwd]/[mwdx]", re.I)
@@ -93,11 +93,10 @@ def look_at(url: str, net: Net, around: str = "") -> Iterator[str]:
     except Exception as e:  # noqa: BLE001  jede Adresse für sich
         yield f"nicht abrufbar: {type(e).__name__}: {str(e)[:200]}"
         return
-    if not response.encoding or response.encoding.lower() == "iso-8859-1":
-        response.encoding = response.apparent_encoding
-    yield f"HTTP {response.status_code}, {response.url}, {robots_allow(net, response.url)}, {len(response.text)} Zeichen"
-    yield from describe(response.text, response.url)
-    yield from source_around(response.text, around)
+    text = decode(response)
+    yield f"HTTP {response.status_code}, {response.url}, {robots_allow(net, response.url)}, {len(text)} Zeichen"
+    yield from describe(text, response.url)
+    yield from source_around(text, around)
 
 
 def chosen(names: str, cfg: dict) -> list[dict]:

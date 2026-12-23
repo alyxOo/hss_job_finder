@@ -122,7 +122,7 @@ def other_required_language(s: Job, allowed: set[str]) -> bool:
 
 LANGUAGE_ROLE = re.compile(r"linguist\w*|auditor|annotat\w*|transcri\w*|transkri\w*|\brater\b|reviewer|evaluator|specialist|"
                            r"spezialist\w*|translator|übersetzer\w*|interpreter|dolmetscher\w*|native speaker|muttersprachler\w*|"
-                           r"phonetic\w*|language expert|sprachexpert\w*|proofreader|lektor\w*|content|customer|kundenservice|support|"
+                           r"phonetic\w*|language expert|sprach(?:expert|auswert|mittl|analy)\w*|proofreader|lektor\w*|content|customer|kundenservice|support|"
                            r"\bosint\b|language\s+analyst\w*|kenntniss\w*\s+in\b", re.I)
 
 

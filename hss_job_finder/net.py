@@ -6,6 +6,7 @@ eigene requests-Session.
 """
 from __future__ import annotations
 
+import gzip
 import logging
 import threading
 import time
@@ -31,6 +32,16 @@ SLOW_HOSTS = {"www.goethe.de": 3.0, "goethe.de": 3.0, "www.daad.de": 3.0, "daad.
 
 class Blocked(requests.HTTPError):
     """Die Seite hat weitere Abrufe abgelehnt (403/429). Für diesen Lauf nichts mehr abrufen."""
+
+
+def decode(response) -> str:
+    """Text einer Antwort. requests nimmt ohne charset-Angabe ISO-8859-1 an, das verstümmelt Umlaute. Gepackte Dateien
+    (sitemap.xml.gz) werden entpackt."""
+    if response.content[:2] == b"\x1f\x8b":
+        return gzip.decompress(response.content).decode("utf-8", "replace")
+    if not response.encoding or response.encoding.lower() == "iso-8859-1":
+        response.encoding = response.apparent_encoding
+    return response.text
 
 
 class Net:
@@ -130,8 +141,4 @@ class Net:
         raise last_error
 
     def text(self, url: str, **kwargs) -> str:
-        response = self.get(url, **kwargs)
-        # requests nimmt ohne charset-Angabe ISO-8859-1 an, das verstümmelt Umlaute
-        if not response.encoding or response.encoding.lower() == "iso-8859-1":
-            response.encoding = response.apparent_encoding
-        return response.text
+        return decode(self.get(url, **kwargs))

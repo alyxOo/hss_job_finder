@@ -527,6 +527,12 @@ sources:
         url: https://www.zoll-karriere.de/SiteGlobals/Forms/Karriere/Stellenangebote/Stellenangebote_Formular.html?resultsPerPage=100
         link_contains: [/SharedDocs/Stellenangebote/, "erecruiting.itzbund.de/erec/ext_ui/?jobId="]
         country: Deutschland
+      # ZITiS (IT-Stelle der Sicherheitsbehörden, München): Die eigene Seite antwortet GitHub nicht, sie verlinkt für ihre Stellen
+      # diese Liste bei interamt.de (geprüft 23.12.2026, robots.txt erlaubt sie).
+      - name: ZITiS (München), Stellen
+        employer: ZITiS
+        url: https://interamt.de/koop/app/trefferliste?partner=339
+        country: Deutschland
       - name: Landeskriminalamt Niedersachsen
         employer: Landeskriminalamt Niedersachsen
         url: https://www.lka.polizei-nds.de/beruf_und_karriere/stellenangebote/
@@ -734,6 +740,38 @@ sources:
         link_contains: /job/
         country: Deutschland
         place: Stuttgart
+      # PH Ludwigsburg und Universität Hohenheim (geprüft 23.12.2026): Ihre Listen laden erst per JavaScript, die Seite der PH
+      # antwortet GitHub gar nicht. Das Stellenportal dahinter (b-ite) nennt in der robots.txt eine Sitemap aller Anzeigen. Deren
+      # Adressen enthalten keinen Titel, titles_from_ads liest ihn einmal aus jeder Anzeige.
+      - name: PH Ludwigsburg, Stellen
+        employer: Pädagogische Hochschule Ludwigsburg
+        area: humanities
+        url: https://stellen.ph-ludwigsburg.de/sitemap.xml.gz
+        titles_from_ads: true
+        link_contains: /jobposting/
+        country: Deutschland
+        place: Ludwigsburg
+      - name: Universität Hohenheim (Stuttgart), Stellen
+        employer: Universität Hohenheim
+        area: humanities
+        url: https://jobs.uni-hohenheim.de/sitemap.xml.gz
+        titles_from_ads: true
+        link_contains: /jobposting/
+        country: Deutschland
+        place: Stuttgart
+      - name: Hochschule Esslingen, Stellen
+        employer: Hochschule Esslingen
+        area: humanities
+        url: https://recruitingapp-5456.de.umantis.com/Jobs/1?DesignID=10007&CompanyID=1
+        link_contains: /Description/
+        country: Deutschland
+        place: Esslingen
+      # Thieme (Stuttgart, Medizinverlag): Redaktion und Lektorat, einige Stellen in Berlin und Erlangen
+      - name: Thieme Gruppe (Stuttgart), Stellen
+        employer: Thieme
+        url: https://jobs.thieme.com/stellenangebote.html
+        link_contains: "-de-j"
+        country: Deutschland
       - name: Kohlhammer Verlag (Stuttgart), Stellen
         employer: Kohlhammer Verlag
         url: https://www.kohlhammer.de/karriere
@@ -1016,6 +1054,26 @@ sources:
         employer: Humboldt-Universität zu Berlin
         url: https://www.hu-berlin.de/universitaet/arbeiten-an-der-hu/stellenangebote
         link_contains: /stellenangebote/details/
+        browser_only: true
+      # Bundesnachrichtendienst: Sprachauswertung und Auswertung, meist Berlin. Die robots.txt schließt die ganze Seite aus, deshalb
+      # nur im Browser-Skript mit ignore_robots (Wunsch vom 23.12.2026), höchstens fünf Listenseiten und die passenden Anzeigen.
+      - name: Bundesnachrichtendienst, Stellen
+        employer: Bundesnachrichtendienst
+        url: https://www.bnd.bund.de/SiteGlobals/Forms/Suche/erweiterte_Karrieresuche_Formular.html?queryResultId=null&sortOrder=dateOfIssue_dt+desc
+        link_contains: /SharedDocs/Stellenangebote/
+        more_pages: 5
+        page_param: pageNo
+        country: Deutschland
+        browser_only: true
+        ignore_robots: true
+      # Landeskriminalamt NRW: Die Liste lädt per JavaScript, GitHub bekam am 23.12.2026 nicht immer eine Verbindung. Das Portal ist
+      # das der ganzen Polizei NRW, 1254 ist dort das LKA.
+      - name: Landeskriminalamt Nordrhein-Westfalen, Stellen
+        employer: Landeskriminalamt Nordrhein-Westfalen
+        url: https://jobs.polizei.nrw/index.php?ac=search_result&search_criterion_division%5B%5D=1254&search_criterion_channel%5B%5D=12&btn_dosearch_advanced=
+        link_contains: "index.php?ac=jobad&id="
+        country: Deutschland
+        place: Düsseldorf
         browser_only: true
       # Berliner Karriereportal für Linguistik und DaF (23.12.2026), sonst wie die Einträge der Kulturgeographie unten: Dort
       # schreiben das LKA Berlin (Sprach- und Audioanalyse), Volkshochschulen und Bibliotheken der Bezirke aus.

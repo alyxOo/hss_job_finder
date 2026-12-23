@@ -56,6 +56,8 @@ AGENCY = re.compile(r"verfassungsschutz|nachrichtendienst|kriminalamt|bundesverw
 AGENCY_ROLE = re.compile(
     r"operative[rn]?\s+analyse|operational\s+analyst|intelligence\s+(?:specialist|officer)|\b(?:analist|analyst|analystin)\b|"
     r"\b(?:auswerter\w*|(?:internet|telekommunikations|medien)?auswertung)\b|informationsgewinnung|internet(?:ermittl|recherch)\w*|"
+    # Bundesnachrichtendienst und BAMF: Sprachauswerter, Sprachmittlung. Welche Sprache verlangt ist, prüft rules.py
+    r"sprach(?:auswert|analy|expert|mittl|sachverständ)\w*|"
     r"language\s+(?:analyst|assistant|specialist)|audiobewerk\w*|transcri(?:ber|ption)\w*|transkri\w*|"
     # Landeskriminalämter: "Sachbearbeitung Analyse", Meldedienst für politisch motivierte Kriminalität
     r"sachbearbeit\w*\s+(?:im\s+bereich\s+)?analyse|politisch\s+motiviert\w*|staatsschutz\w*|"

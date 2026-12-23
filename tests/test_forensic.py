@@ -29,6 +29,9 @@ def test_core_roles(title):
      "Bundesamt für Migration und Flüchtlinge"),
     ("Sachbearbeiter/in Operative Analyse (VeRA BW)", "Polizei Baden-Württemberg"),
     ("Internetauswertung und Recherche (w/m/d)", "Landeskriminalamt Niedersachsen"),
+    ("Sprachauswerterin/Sprachauswerter (w/m/d) Französisch", "Bundesnachrichtendienst"),
+    ("Mitarbeiterinnen/Mitarbeiter (w/m/d) für die Sprachauswertung", "Bundesnachrichtendienst"),
+    ("Sachbearbeitung Sprachmittlung (m/w/d)", "Bundesamt für Migration und Flüchtlinge"),
     ("Hoor en beslismedewerker asiel ter apel", "Immigratie- en Naturalisatiedienst"),
     ("Analist contraterrorisme", "AIVD"), ("Audiobewerker", "MIVD"),
     ("intelligence specialist – liaison", "Politie Nederland")])
@@ -78,6 +81,10 @@ def test_a_foreign_language_in_the_title_is_required():
         return rules.other_required_language(Job(source="Indeed", title=title, url="u", areas=["forensic"]), allowed)
     assert dropped("Experte/Expertin (m/w/d) für die Informationsgewinnung mittels OSINT mit sehr guten Kenntnissen in Arabisch")
     assert dropped("Language Analyst (Russian)")
+    for language in ("Arabisch", "Dari", "Paschto", "Kurdisch (Sorani)", "Tigrinya", "Somali", "Tschetschenisch", "Aserbaidschanisch", "Tadschikisch"):
+        assert dropped(f"Sprachauswerterin/Sprachauswerter (w/m/d) {language}"), language
+    assert not dropped("Sprachauswerterin/Sprachauswerter (w/m/d) Französisch")
+    assert not dropped("Mitarbeiterinnen/Mitarbeiter (w/m/d) für die Sprachauswertung")
     assert not dropped("Experte/Expertin (m/w/d) für die Informationsgewinnung mittels OSINT mit sehr guten Kenntnissen in Englisch")
     assert not dropped("Sachbearbeiter/in Operative Analyse (VeRA BW)")
 

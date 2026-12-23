@@ -351,6 +351,113 @@ sources:
     assert "== https://neu.example/liste\n   HTTP 200" in printed
 
 
+def _answer(body: bytes, kind="text/html"):
+    r = requests.Response()
+    r.status_code, r._content, r.headers["Content-Type"] = 200, body, kind
+    return r
+
+
+def test_a_packed_sitemap_is_unpacked(monkeypatch):
+    """Stellenportale von b-ite nennen in der robots.txt eine sitemap.xml.gz (PH Ludwigsburg, Universität Hohenheim)."""
+    import gzip
+    from hss_job_finder.net import Net
+    net = Net(pause=0)
+    monkeypatch.setattr(net, "get", lambda url, **kw: _answer(gzip.compress("<loc>https://x.example/ä</loc>".encode()), "application/octet-stream"))
+    assert net.text("https://x.example/sitemap.xml.gz") == "<loc>https://x.example/ä</loc>"
+    monkeypatch.setattr(net, "get", lambda url, **kw: _answer("<p>Übersetzen</p>".encode()))
+    assert net.text("https://x.example/") == "<p>Übersetzen</p>"
+
+
+def test_sitemap_without_titles_takes_them_from_the_ads():
+    """b-ite: Die Adressen der Anzeigen sind Prüfsummen. Der Titel kommt aus der Anzeige, je Anzeige ein Abruf, danach aus dem
+    Merkzettel. Abgelaufene Anzeigen antworten mit HTTP 410."""
+    asked = []
+    ads = {"a1": '<script type="application/ld+json">{"@type": "JobPosting", "title": "Lehrkraft Deutsch als Fremdsprache (m/w/d)"}</script><h1>PH</h1>',
+           "b2": "<title>PH</title><h1>Akademische:r Mitarbeiter:in\n (m/w/d) Deutsche Sprache</h1>", "c3": None}
+
+    class Site:
+        def text(self, url, **kw):
+            asked.append(url)
+            if url.endswith(".xml.gz"):
+                return "<urlset>" + "".join(f"<url><loc>https://stellen.x.example/jobposting/{k}</loc><lastmod>2026-12-0{i + 1}</lastmod></url>"
+                                            for i, k in enumerate(ads)) + "<url><loc>https://stellen.x.example/</loc></url></urlset>"
+            if ads[url[-2:]] is None:
+                raise requests.HTTPError("410")
+            return ads[url[-2:]]
+    entry = {"name": "PH X", "url": "https://stellen.x.example/sitemap.xml.gz", "sitemap": True, "titles_from_ads": True,
+             "link_contains": "/jobposting/", "area": "humanities", "country": "Deutschland", "place": "Ludwigsburg", "employer": "PH X"}
+    state = {}
+    found = pages.watch(Site(), entry, state)
+    assert [(s.title, s.url[-2:], s.place, s.employer, s.preset_area, s.date_text) for s in found] == [
+        ("Lehrkraft Deutsch als Fremdsprache (m/w/d)", "a1", "Ludwigsburg", "PH X", "humanities", "2026-12-01"),
+        ("Akademische:r Mitarbeiter:in (m/w/d) Deutsche Sprache", "b2", "Ludwigsburg", "PH X", "humanities", "2026-12-02")]
+    assert len(asked) == 4
+    asked.clear()
+    del ads["a1"]
+    assert [s.url[-2:] for s in pages.watch(Site(), entry, state)] == ["b2"]
+    assert len(asked) == 2 and asked[1].endswith("c3")  # nur die Liste und die Anzeige ohne Titel
+    assert list(state["ad_titles"]["PH X"]) == ["https://stellen.x.example/jobposting/b2"]  # die vergebene Stelle ist vergessen
+
+
+def test_sitemap_ads_are_read_in_portions():
+    class Site:
+        def text(self, url, **kw):
+            if url.endswith(".gz"):
+                return "".join(f"<url><loc>https://x.example/jobposting/{i}</loc></url>" for i in range(100))
+            return f"<h1>Stelle Nummer {url.rsplit('/', 1)[1]}</h1>"
+    entry = {"name": "Uni X", "url": "https://x.example/sitemap.xml.gz", "sitemap": True, "titles_from_ads": True, "link_contains": "/jobposting/"}
+    state = {}
+    assert [len(pages.watch(Site(), entry, state)) for _ in range(3)] == [40, 80, 100]
+
+
+def test_a_blocked_portal_is_not_asked_for_every_ad():
+    from hss_job_finder.net import Blocked
+    asked = []
+
+    class Site:
+        def text(self, url, **kw):
+            asked.append(url)
+            if url.endswith(".gz"):
+                return "".join(f"<url><loc>https://x.example/jobposting/{i}</loc></url>" for i in range(9))
+            raise Blocked("403")
+    entry = {"name": "Uni X", "url": "https://x.example/sitemap.xml.gz", "sitemap": True, "titles_from_ads": True, "link_contains": "/jobposting/"}
+    with pytest.raises(Blocked):
+        pages.watch(Site(), entry, {})
+    assert len(asked) == 2
+
+
+INTERAMT = """<h1>Trefferliste</h1><table><thead><tr><th data-field="StellenangebotId">ID</th></tr></thead><tbody>
+  <tr class="ia-e-table__row"><td data-field="StellenangebotId" data-label="ID"><a rel="edit" href="./trefferliste?0-1.-editLink&amp;partner=339">
+    <span>1525896</span> <span class="ia-sr-only">Stellenausschreibung öffnen</span></a></td>
+    <td data-field="Behoerde" data-label="Behörde/Abteilung"> Zentrale Stelle für Informationstechnik im Sicherheitsbereich </td>
+    <td data-field="Stellenbezeichnung" data-label="Bezeichnung"> eine Computerlinguistin/einen Computerlinguisten (w/m/d) </td>
+    <td data-field="BesoldungGruppeDisplayString" data-label="Besoldung"> A13h </td>
+    <td data-field="TarifEbeneDisplayString" data-label="Entgelt"> TVöD-Bund E 13 </td>
+    <td data-field="PLZOrte" data-label="PLZ Ort"> 81677 München </td>
+    <td class="ia-hidden" data-field="EntfernungString" data-label="Entfernung"> 0 km </td>
+    <td data-field="Dienstort" data-label="Dienstort"> Hybrid </td>
+    <td data-field="Von" data-label="Eingestellt"> 22.12.2026 </td><td data-field="Bewerbungsfrist" data-label="Frist"> 19.01.2027 </td></tr>
+  <tr class="ia-e-table__row"><td data-field="StellenangebotId"><a href="./trefferliste?0-2.-editLink">1500001</a></td>
+    <td data-field="Behoerde">Amt X</td><td data-field="Stellenbezeichnung">Sachbearbeitung (m/w/d)</td><td data-field="PLZOrte">10115 Berlin, 53113 Bonn</td></tr>
+  </tbody></table>"""
+
+
+def test_interamt_list_of_an_authority():
+    """ZITiS (23.12.2026): Die eigene Seite antwortet GitHub nicht, die Stellen stehen bei interamt.de. Die Links dort gelten nur
+    für die laufende Sitzung, die feste Adresse der Anzeige steckt in ihrer Nummer."""
+    class Site:
+        def text(self, url, **kw):
+            return INTERAMT
+    entry = {"name": "ZITiS (München), Stellen", "url": "https://interamt.de/koop/app/trefferliste?partner=339", "country": "Deutschland"}
+    first, second = pages.watch(Site(), entry, {})
+    assert (first.title, first.url) == ("Computerlinguistin/Computerlinguisten (w/m/d)", "https://interamt.de/koop/app/stelle?id=1525896")
+    assert (first.employer, first.place, first.country) == ("Zentrale Stelle für Informationstechnik im Sicherheitsbereich", "München", "Deutschland")
+    assert (first.date_text, first.context, first.deadline) == ("22.12.2026", "TVöD-Bund E 13", "2027-01-19")
+    assert (second.title, second.place, second.employer, second.deadline) == ("Sachbearbeitung (m/w/d)", "Berlin, Bonn", "Amt X", "")
+    named = pages.watch(Site(), {**entry, "employer": "ZITiS"}, {})
+    assert named[0].employer == "ZITiS"
+
+
 def test_one_list_with_two_kinds_of_addresses():
     """Zoll (23.12.2026): ein Teil der Anzeigen liegt auf der eigenen Seite, der andere im Bewerbungsportal des ITZBund."""
     html = """<ul><li><a href="/SharedDocs/Stellenangebote/koch.html?nn=1">Koch (m/w/d)</a></li>
@@ -570,7 +677,7 @@ def test_title_without_article_and_file_number():
               <a href="https://interamt.de/koop/app/stelle?id=3">Eine Welt Promotor*in (m/w/d)</a>"""
     found = pages.jobs_from_links(html, "https://www.bamf.de/x", "BAMF", "interamt.de/koop/app/stelle?")
     assert [s.title for s in found] == ["Entscheiderinnen bzw. Entscheider (w/m/d) Stuttgart-Weilimdorf",
-                                        "Volljuristin bzw. ein Volljurist (w/m/d) am Dienstort Nürnberg", "Eine Welt Promotor*in (m/w/d)"]
+                                        "Volljuristin bzw. Volljurist (w/m/d) am Dienstort Nürnberg", "Eine Welt Promotor*in (m/w/d)"]
 
 
 @pytest.mark.parametrize("title, place", [
