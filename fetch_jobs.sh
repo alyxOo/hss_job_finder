@@ -51,11 +51,11 @@ daily_off() {
   systemctl --user daemon-reload
   echo "Der tägliche Start ist ausgeschaltet."
 }
-daily_on() {
+daily_on() {  # 1: Einrichten fehlgeschlagen, 2: keine Uhrzeit
   local at="$1"
   if ! printf '%s' "$at" | grep -Eq '^([01]?[0-9]|2[0-3]):[0-5][0-9]$'; then
-    echo "Uhrzeit bitte so: 18:00. Ausschalten mit: off"
-    return 1
+    echo "Uhrzeit bitte so: 18:00. Ausschalten mit: aus"
+    return 2
   fi
   mkdir -p "$UNITS"
   cat > "$UNITS/$UNIT.service" <<SERVICE
@@ -93,9 +93,9 @@ if [ "${1:-}" = "--daily" ]; then
   fi
   case "${2:-12:30}" in
     off|aus) daily_off ;;
-    *) daily_on "${2:-12:30}" ;;
+    *) daily_on "${2:-12:30}" || exit 1 ;;
   esac
-  exit
+  exit 0
 fi
 
 LOG="$DIR/last_run.log"
@@ -192,21 +192,25 @@ pip install --quiet -e ".[browser]" || { echo "Installation fehlgeschlagen."; fi
 ask_daily() {
   local now at
   now="$(daily_time)"
-  if [ -n "$now" ]; then
-    read -r -p "Neue Uhrzeit, \"aus\" schaltet ihn ab, Enter = $now Uhr bleibt: " at
-    if [ -z "$at" ]; then return; fi
-  else
-    read -r -p "Um wie viel Uhr? Enter = 12:30: " at
-  fi
-  case "$at" in
-    off|aus) daily_off ;;
-    *) daily_on "${at:-12:30}" ;;
-  esac
+  while :; do
+    if [ -n "$now" ]; then
+      read -r -p "Neue Uhrzeit, \"aus\" schaltet ihn ab, Enter = $now Uhr bleibt: " at || return
+      if [ -z "$at" ]; then return; fi
+    else
+      read -r -p "Um wie viel Uhr? Enter = 12:30: " at || return
+    fi
+    case "$at" in
+      off|aus) daily_off; return ;;
+    esac
+    daily_on "${at:-12:30}"
+    if [ "$?" -ne 2 ]; then return; fi  # nur nach einer falsch getippten Uhrzeit noch einmal fragen
+  done
 }
 
 # Ohne Optionen fragt das Skript, welche Quellen gelesen werden (Enter = alle). Mit Optionen (--only daad, --auto) nicht.
 if [ "$#" -eq 0 ] && [ -t 0 ]; then
   release  # solange das Menü offen steht, darf der tägliche Start laufen
+  only=""
   while :; do
     echo
     echo "Welche Quellen sollen gelesen werden?"
@@ -215,27 +219,32 @@ if [ "$#" -eq 0 ] && [ -t 0 ]; then
     echo "  3  KULTweet"
     echo "  4  übrige Seiten (baito, Glassdoor, Hueber, Klett Sprachen, BND, LKA NRW, service.bund.de ... und was GitHub nicht abrufen konnte)"
     echo "  5  Kulturgeographie Berlin (Berliner Karriereportal, Glassdoor, service.bund.de, stellenanzeigen.de, baito)"
-    keys="Nummern, z. B. 234 oder 2 3 4 5. Enter = alle: "
+    keys="Nummern, z. B. 234 oder 2 3 4 5. Enter = alle: "; known="1-5"; help="Bitte nur 1 bis 5."
     if has_systemd; then
       daily="$(daily_time)"
       if [ -n "$daily" ]; then daily="um $daily Uhr"; fi
       echo "  t  täglich von selbst lesen (zurzeit ${daily:-aus})"
-      keys="Nummern, z. B. 234 oder 2 3 4 5, oder t. Enter = alle: "
+      keys="Nummern, z. B. 234 oder 2 3 4 5, mit täglichem Start 12345t. Enter = alle: "; known="1-5tT"; help="Bitte nur 1 bis 5 und t."
     fi
-    read -r -p "$keys" choice
-    if [[ "$choice" =~ ^[[:space:]]*[tT][[:space:]]*$ ]] && has_systemd; then ask_daily; else break; fi
+    read -r -p "$keys" choice || { echo; exit 0; }
+    # Leerzeichen und Kommas sind egal: "234", "2 3 4" und "2,3,4" sind dasselbe
+    choice="$(printf '%s' "$choice" | tr -d '[:space:],')"
+    if [ -n "$(printf '%s' "$choice" | tr -d "$known")" ]; then echo "$help"; continue; fi
+    numbers="$(printf '%s' "$choice" | tr -d 'tT')"
+    if [ "$numbers" != "$choice" ]; then
+      ask_daily
+      if [ -z "$numbers" ]; then continue; fi  # nur t: zurück ins Menü, mit Nummern geht es gleich mit dem Lesen weiter
+    fi
+    break
   done
   claim
-  only=""
-  # Jede Ziffer zählt einzeln, Leerzeichen oder Kommas sind egal: "234", "2 3 4" und "2,3,4" sind dasselbe
-  for n in $(printf '%s' "$choice" | grep -o '[^[:space:],]'); do
+  for n in $(printf '%s' "$numbers" | grep -o .); do
     case "$n" in
       1) name=goethe ;;
       2) name=daad ;;
       3) name=kultweet ;;
       4) name=pages ;;
       5) name=geo ;;
-      *) echo "Unbekannte Nummer: $n (wird übergangen)"; continue ;;
     esac
     case ",$only," in *",$name,"*) ;; *) only="$only,$name" ;; esac
   done

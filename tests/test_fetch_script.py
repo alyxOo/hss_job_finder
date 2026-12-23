@@ -164,21 +164,64 @@ def test_the_menu_changes_and_stops_the_daily_start(run, menu):
     assert not timer.exists() and "--only kultweet" in s.read()[0]
 
 
-def test_a_wrong_time_in_the_menu_sets_up_nothing(run, menu):
+@pytest.mark.parametrize("choice, sources", [
+    ("12345t", "goethe,daad,kultweet,pages,geo"), ("t 2", "daad"), ("3,T", "kultweet"), ("2t3", "daad,kultweet")])
+def test_the_daily_start_and_sources_in_one_go(run, menu, choice, sources):
+    """"12345t" (23.12.2026): täglichen Start einrichten und danach gleich lesen, ohne das Menü noch einmal zu zeigen."""
     s = menu()
-    s.type("t", "abends", "2")
+    s.type(choice, "18:05")
     s.wait_for("Fertig.")
     s.close()
-    assert "Uhrzeit bitte so: 18:00" in s.screen() and not run.units.exists() and len(s.read()) == 1
+    assert "OnCalendar=*-*-* 18:05:00" in (run.units / "hss_job_finder_fetch.timer").read_text()
+    assert s.screen().count("Welche Quellen sollen gelesen werden?") == 1 and "Unbekannt" not in s.screen()
+    assert len(s.read()) == 1 and f"--only {sources}," in s.read()[0]
+
+
+def test_a_wrong_time_is_asked_again(run, menu):
+    """Sonst liefe bei "2t" das Lesen los, und der tägliche Start fehlte unbemerkt."""
+    s = menu()
+    s.type("2t", "abends", "25:00", "18:05")
+    s.wait_for("Fertig.")
+    s.close()
+    assert s.screen().count("Uhrzeit bitte so: 18:00") == 2 and s.screen().count("Um wie viel Uhr?") == 3
+    assert "18:05:00" in (run.units / "hss_job_finder_fetch.timer").read_text() and "--only daad" in s.read()[0]
+
+
+def test_a_failed_setup_is_not_asked_again(run, menu):
+    (run.tools / "systemctl").write_text('#!/bin/sh\n[ "$2" = show-environment ]\n')
+    s = menu()
+    s.type("2t", "")
+    s.wait_for("Fertig.")
+    s.close()
+    assert s.screen().count("Einrichten fehlgeschlagen") == 1 and "--only daad" in s.read()[0]
+
+
+@pytest.mark.parametrize("wrong", ["26", "x", "exit", "2 x"])
+def test_an_unknown_choice_is_asked_again(run, menu, wrong):
+    """Ein Tippfehler startet keinen Lauf über alle oder über andere Quellen als gewollt."""
+    s = menu()
+    s.type(wrong, "2")
+    s.wait_for("Fertig.")
+    s.close()
+    assert s.screen().count("Welche Quellen sollen gelesen werden?") == 2 and "Bitte nur 1 bis 5 und t" in s.screen()
+    assert len(s.read()) == 1 and "--only daad," in s.read()[0] and not run.units.exists()
+
+
+def test_enter_reads_everything(run, menu):
+    s = menu()
+    s.type("")
+    s.wait_for("Fertig.")
+    s.close()
+    assert len(s.read()) == 1 and "--only" not in s.read()[0]
 
 
 def test_without_systemd_the_menu_does_not_offer_the_daily_start(run, menu):
     (run.tools / "systemctl").write_text("#!/bin/sh\nexit 1\n")
     s = menu()
-    s.type("t2")
+    s.type("2t", "2")
     s.wait_for("Fertig.")
     s.close()
-    assert "täglich von selbst" not in s.screen() and "Unbekannte Nummer: t" in s.screen() and "--only daad" in s.read()[0]
+    assert "täglich von selbst" not in s.screen() and "Bitte nur 1 bis 5." in s.screen() and "--only daad" in s.read()[0]
 
 
 def test_an_open_window_does_not_stop_the_daily_run(run, menu):
