@@ -17,12 +17,14 @@ A switch at the top of the page changes the field.
 
 ## What the page offers
 
-- Ranking by fit: every job gets points for how well it matches your profile (degree subject named in the ad, degree
+- Ranking by fit: every job gets points for how well it matches what you bring (degree subject named in the ad, degree
   level, years of experience, languages, distance, work permit). The list shows three groups, best matches first, and
   names the reasons for and against each job. The rules are fixed and readable (`page/js/05b-fit.js`), no AI involved
-- Your profile (degree, experience, certificates, home town, preferred areas) is set on the page
+- What you bring (degree, experience, certificates, languages) is set on the page and decides the order. One tick hides
+  the jobs that ask for more
 - A button that shows only the jobs added since your last visit
-- Filters for place and radius, area, degree level, contract type, home office, languages, good pay and entry level
+- Filters for place and radius, jobs abroad, area (only these or without these), contract type, home office, good pay and
+  entry level. A place can also just move nearby jobs up without hiding the rest
 - Notes on what an ad requires (degree, experience, languages, work permit) and warnings about low pay
 - A list of saved jobs with status and notes, saved searches, calendar export of deadlines, CSV export
 - Everything you set or save stays in your own browser. Nothing is stored on a server.

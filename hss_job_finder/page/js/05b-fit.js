@@ -1,17 +1,10 @@
-// Passung: Wie gut passt eine Stelle zum eigenen Profil?
+// Passung: Wie gut passt eine Stelle zu dem, was man mitbringt?
 // Feste Regeln, keine KI: Jede Angabe der Anzeige bringt oder kostet Punkte, und die Seite nennt die Gründe. Es
-// verschwindet nichts, schlecht passende Stellen stehen nur weiter unten. Das Profil bleibt im Browser auf diesem Gerät
-// und steht nie im Link. Die Angaben der Anzeigen liest das Tool vorher aus (facts.py, filters/degrees.py).
+// verschwindet nichts, schlecht passende Stellen stehen nur weiter unten. "Das bringe ich mit" bleibt im Browser auf diesem
+// Gerät und steht nie im Link. Die Angaben der Anzeigen liest das Tool vorher aus (facts.py, filters/degrees.py).
 
-const PROFILE_KEY = FIELD === "geo" ? "hss_job_finder-profile-geo" : "hss_job_finder-profile"
-// deg: ba | ma. exp: Jahre Erfahrung, die man vorweisen kann (0, 2, 3 = ab 3). abroad: no | eu | world.
-// home: Ort für Stellen in der Nähe. like: Bereich -> 1 (gern) oder -1 (lieber nicht).
-const PROFILE_DEFAULT = { deg: "ba", exp: 0, daf: true, bamf: false, enrolled: false, abroad: "world", home: null, like: {} }
-let P = { ...PROFILE_DEFAULT, ...load(PROFILE_KEY, {}) }
-if (!P.like || typeof P.like !== "object") P.like = {}
-const saveProfile = () => store.set(PROFILE_KEY, JSON.stringify(P))
-// Ohne Auswahl unter "Meine Sprachen" gelten Deutsch und Englisch
-const spoken = () => F.langs.length ? F.langs : ["Deutsch", "Englisch"]
+// Ohne Auswahl gelten Deutsch und Englisch
+const spoken = () => P.langs.length ? P.langs : PROFILE_DEFAULT.langs
 
 // EU, EWR und Schweiz: arbeiten ohne eigene Erlaubnis (dieselbe Liste wie FREE_MOVEMENT in highlights.py)
 const FREE_MOVEMENT = ["DE", "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "GR", "HU", "IE", "IT", "LV", "LT", "LU",
@@ -36,32 +29,48 @@ const FIT_NAMES = { good: "passt gut", ok: "passt teilweise", poor: "passt eher 
 const quoted = t => `„${/^[a-zäöüß]/.test(t) ? "… " : ""}${t}${t.length >= 200 ? " …" : ""}“`
 const degreeOf = d => (d.deg || {})[FIELD] || ["", ""]
 
-// Der Ort einer Stelle, der am nächsten an "Mein Ort" liegt, wenn er höchstens NEAR_KM entfernt ist
+// Der Ort aus dem Feld "Wo?" und der Ort einer Stelle, der ihm am nächsten liegt, wenn er höchstens NEAR_KM entfernt ist
 const NEAR_KM = 60
+const homePlace = () => F.where[0] && F.where[0].t === "place" ? F.where[0] : null
 function nearHome(d) {
-  const spot = P.home ? nearestSpot(d, P.home) : null
+  const home = homePlace(), spot = home ? nearestSpot(d, home) : null
   return spot && spot.km <= NEAR_KM ? spot : null
+}
+
+const yearsAsked = d => Math.max(0, ...d.requirements.map(r => { const m = /^(\d+) Jahre? Erfahrung$/.exec(r); return m ? +m[1] : 0 }))
+// Was einem für eine Stelle fehlt, mit denselben Namen wie in der Spalte Voraussetzungen. Danach blendet "nur Stellen, für
+// die das reicht" aus. Ein oder zwei Jahre mehr Erfahrung als vorhanden gelten noch nicht als Hürde.
+const YEARS_REACH = { 0: 2, 2: 3, 3: 5 }
+function lacksOf(d) {
+  const daf = d.areas.includes("DaF"), asks = name => d.requirements.includes(name), out = []
+  if (isMaster(d) && P.deg !== "ma") out.push("Master/Staatsexamen")
+  if (degreeOf(d)[0] === "other" && !daf) out.push("anderes Studium")
+  for (const h of d.hurdles)
+    if (h === "Promotion" || h === "Lehramt/Lehrbefähigung" || h.startsWith("Arbeitserlaubnis") || (h === "Einschreibung nötig" && !P.enrolled)) out.push(h)
+  out.push(...d.need.filter(l => !spoken().includes(l)))
+  if (yearsAsked(d) > YEARS_REACH[P.exp]) out.push(`${yearsAsked(d)} Jahre Erfahrung`)
+  if (asks("mehrjährige Erfahrung") && !P.exp) out.push("mehrjährige Erfahrung")
+  if (asks("DaF/DaZ-Qualifikation") && daf && !P.daf) out.push("DaF/DaZ-Qualifikation")
+  if (asks("BAMF-Zulassung") && !P.bamf) out.push("BAMF-Zulassung")
+  return out
 }
 
 function rateFit(d) {
   // Eine Summer School ist ein Kurs und keine Stelle: weder oben noch unten
   if (d.areas.length && d.areas.every(a => a === "Summer Schools"))
-    return { score: FIT_OK, level: "ok", plus: ["Kurs für Studierende und Promovierende, keine Stelle"], minus: [] }
+    return { score: FIT_OK, level: "ok", plus: ["Kurs für Studierende und Promovierende, keine Stelle"], minus: [], lacks: [] }
   let points = 50
   const plus = [], minus = []
   const add = (n, text) => { points += n; if (text) (n > 0 ? plus : minus).push([Math.abs(n), text]) }
   const asks = name => d.requirements.includes(name)
   const daf = d.areas.includes("DaF")
 
-  // Fach: Bereich, eigene Wünsche und das verlangte Studium
+  // Fach: Bereich und das verlangte Studium
   const best = d.areas.reduce((a, b) => (AREA_POINTS[b] ?? 0) > (AREA_POINTS[a] ?? 0) ? b : a, d.areas[0])
   const area = AREA_POINTS[best] ?? 0
   const chosen = F.areas.length > 0 && d.areas.some(a => F.areas.includes(a))  // der Bereich ist im Filter gewählt
   if (area >= 8) add(area, `Bereich ${best}`)
   else if (area >= 0 || !chosen) add(area, area < 0 ? `Bereich ${best}` : "")
-  const liked = d.areas.filter(a => P.like[a] > 0)
-  if (liked.length) add(14, `Wunschbereich ${liked[0]}`)
-  else if (d.areas.length && d.areas.every(a => P.like[a] < 0)) add(-30, `${best} willst du lieber nicht`)
   const kind = degreeOf(d)[0]
   if (kind === "own") add(22, DEGREE_TEXT.own)
   else if (kind === "near") add(16, DEGREE_TEXT.near)
@@ -76,7 +85,7 @@ function rateFit(d) {
   if (d.hurdles.includes("Promotion")) add(-40, "Promotion verlangt")
 
   // Erfahrung: fehlende Jahre zählen, nicht verlangte
-  const years = Math.max(0, ...d.requirements.map(r => { const m = /^(\d+) Jahre? Erfahrung$/.exec(r); return m ? +m[1] : 0 }))
+  const years = yearsAsked(d)
   const starter = d.hints.includes("Einstieg möglich") || d.lv === "junior"
   if (years) {
     const missing = P.exp >= 3 ? years - 5 : years - P.exp
@@ -108,13 +117,12 @@ function rateFit(d) {
   // Ort und Arbeitserlaubnis
   const free = !d.cc || FREE_MOVEMENT.includes(d.cc), home = d.cc === "DE" || !d.cc
   const near = nearHome(d), km = near ? near.km : null
-  if (km !== null && km <= NEAR_KM) add(km <= 30 ? 14 : 9, `${Math.max(1, Math.round(km))} km von ${P.home.label}`)
+  if (km !== null && km <= NEAR_KM) add(km <= 30 ? 14 : 9, `${Math.max(1, Math.round(km))} km von ${whereText(homePlace())}`)
   else if (d.remote && home) add(9, "ortsunabhängig")
   else if (d.remote && free) add(2, "ortsunabhängig")
-  if (!home && P.abroad === "no") add(-32, `in ${d.country}`)
-  else if (!free) {
-    if (daf && P.abroad === "world") add(-12, `außerhalb der EU (${d.country})`)
-    else add(daf ? -24 : -34, `Arbeitserlaubnis für ${d.country} nötig`)
+  if (!free) {
+    if (daf) add(-12, `außerhalb der EU (${d.country})`)
+    else add(-34, `Arbeitserlaubnis für ${d.country} nötig`)
     if (d.hurdles.some(h => h.startsWith("Arbeitserlaubnis"))) add(-14, "nur mit bestehender Arbeitserlaubnis")
   } else if (!home && !d.remote) add(-3, "")
   if (!home && asks("Wohnsitz im Land nötig")) add(-10, "Wohnsitz im Land nötig")
@@ -125,15 +133,17 @@ function rateFit(d) {
   if (d.warn && d.warn.length) add(-8, d.warn[0])
   if (!d.read) add(-4, "Anzeige nicht gelesen")
 
-  const score = Math.max(0, Math.min(100, Math.round(points)))
+  // Fehlt etwas Verlangtes, passt die Stelle höchstens teilweise, auch wenn alles andere dafür spricht
+  const lacks = lacksOf(d)
+  const score = Math.max(0, Math.min(lacks.length ? FIT_GOOD - 1 : 100, Math.round(points)))
   const sorted = list => list.sort((a, b) => b[0] - a[0]).map(x => x[1])
-  return { score, level: score >= FIT_GOOD ? "good" : score >= FIT_OK ? "ok" : "poor", plus: sorted(plus), minus: sorted(minus) }
+  return { score, level: score >= FIT_GOOD ? "good" : score >= FIT_OK ? "ok" : "poor", plus: sorted(plus), minus: sorted(minus), lacks }
 }
-// Gemerkt je Stelle, bis sich Profil, Sprachen oder gewählte Bereiche ändern
+// Gemerkt je Stelle, bis sich ändert, was man mitbringt, der Ort oder die gewählten Bereiche
 let fitVersion = ""
 const fitCache = new Map()
 function fitOf(d) {
-  const version = JSON.stringify([P, F.langs, F.areas])
+  const version = JSON.stringify([P, F.where, F.areas])
   if (version !== fitVersion) { fitVersion = version; fitCache.clear() }
   if (!fitCache.has(d)) fitCache.set(d, rateFit(d))
   return fitCache.get(d)

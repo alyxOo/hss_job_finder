@@ -8,14 +8,14 @@ function fits(d, f = F, ws = words()) {
   if (!showHidden) {
     if (onlyFresh && !isNewForMe(d)) return false
     if (f.areas.length && !d.areas.some(a => f.areas.includes(a))) return false
+    if (f.without.length && d.areas.some(a => f.without.includes(a))) return false
     if (f.where.length && !f.where.some(w => whereFits(d, w))) return false
-    if (f.deg.length && !f.deg.includes(isMaster(d) ? "ma" : "ba")) return false
+    if (!abroadFits(d, f)) return false
     for (const pair of WORK_GROUPS) {
       const wanted = pair.filter(w => f.work.includes(w))
       if (wanted.length && !wanted.some(w => d.work.includes(w))) return false
     }
-    if (f.langs.length && d.need.some(l => !f.langs.includes(l))) return false
-    if (f.nohurdle && otherHurdle(d)) return false
+    if (f.enough && fitOf(d).lacks.length) return false
     if (f.entry && !d.hints.includes("Einstieg möglich")) return false
     if (f.notemp && d.work.includes("Zeitarbeit")) return false
     if (f.goodpay && !d.goodpay) return false
@@ -31,9 +31,12 @@ function fits(d, f = F, ws = words()) {
   return ws.every(w => wordFits(text, w))
 }
 
-// Ist noch gar nichts gewählt (kein Haken, kein Ort, keine Suche)?
+// Ist noch gar nichts gewählt (kein Haken, kein Umkreis, keine Suche)? Dauerhafte Angaben wie "Ort zuerst", Ausland,
+// "ohne diesen Bereich" und "nur Stellen, für die das reicht" zählen nicht: Sonst stünden an den Haken nur noch Differenzen.
+const STANDING = ["v", "where", "abroad", "without", "enough"]
 function nothingChosen() {
-  return !words().length && Object.keys(DEFAULT).every(k => k === "v" || JSON.stringify(F[k]) === JSON.stringify(DEFAULT[k]))
+  return !words().length && F.where.every(w => w.km === "first")
+    && Object.keys(DEFAULT).every(k => STANDING.includes(k) || JSON.stringify(F[k]) === JSON.stringify(DEFAULT[k]))
 }
 
 // Zahl am Haken. Ist noch nichts gewählt, steht dort ohne Vorzeichen, wie viele Stellen dieser Haken zeigt. Sonst, wie
@@ -46,7 +49,8 @@ function updateCounts(now) {
     if (!n) return
     const key = i.dataset.f, f = { ...F }
     if (Array.isArray(F[key])) f[key] = F[key].includes(i.value) ? F[key].filter(v => v !== i.value) : [...F[key], i.value]
-    else f[key] = !F[key]
+    else f[key] = !F[key] || (start && key === "enough")
+    if (key === "areas") f.without = F.without.filter(v => v !== i.value)  // der Haken löst das Minus ab
     const count = others.filter(d => fits(d, f)).length
     if (start) {
       n.textContent = String(count)

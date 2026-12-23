@@ -1,6 +1,6 @@
 // Tabelle: Zeilen, Details, Sortierung, Neuaufbau
 function rowHtml(d, i) {
-  // Mehrere Orte: gezeigt und verlinkt wird die Anzeige, die am nächsten an "Mein Ort" liegt
+  // Mehrere Orte: gezeigt und verlinkt wird die Anzeige, die am nächsten am Ort aus "Wo?" liegt
   const near = d.others.length ? nearHome(d) : null
   const city = near && near.city ? near.city : d.remote ? "Ortsunabhängig" : d.district || d.city
   const more = (d.cities || []).filter(c => c !== city && c !== d.district)
@@ -166,7 +166,7 @@ function render(resetPaging = true) {
   $("more").hidden = left <= 0
   $("more").textContent = `Weitere ${Math.min(PAGE_SIZE, left)} zeigen (noch ${left})`
   $("count").innerHTML = showMine ? `<b>${list.length}</b> gemerkte Stellen` : showHidden ? `<b>${list.length}</b> aussortierte Stellen` : `<b>${listed.length}</b> von ${jobs.length - hidden.size} Stellen<span class="fit-count">, ${groups.good.length} passen gut, ${groups.ok.length} teilweise</span>`
-  const changed = ui.search.value.trim() || JSON.stringify(F) !== JSON.stringify(DEFAULT)
+  const changed = ui.search.value.trim() || appliedFilters().length
   appliedNow = !showHidden && !showMine ? appliedFilters() : []
   $("active").innerHTML = (appliedNow.length ? `<span class="applied">${appliedNow.map((a, i) =>
     `<button type="button" data-applied="${i}" title="Filter entfernen"><span class="kind">${esc(a.kind)}</span>${esc(a.label)}</button>`).join("")}</span> ` : "")
@@ -181,13 +181,12 @@ function render(resetPaging = true) {
     b.dataset.dir = on && sort.key ? (sort.dir > 0 ? "▲" : "▼") : ""
   })
   // Auf dem Handy: Zahl der gesetzten Filter am Filterknopf, Zahl der Treffer unten in der Filterebene
-  const set = F.where.length + F.areas.length + F.deg.length + F.work.length + F.langs.length + (F.nohurdle ? 1 : 0) + (F.entry ? 1 : 0)
-    + (F.notemp ? 1 : 0) + (F.days ? 1 : 0) + (F.startby ? 1 : 0) + (F.termto ? 1 : 0)
+  const set = appliedFilters().length
   $("filter-count").textContent = set ? String(set) : ""
   $("filter-count").title = set ? `${set} Filter gesetzt` : ""
   $("show-results").textContent = `${listed.length} ${listed.length === 1 ? "Stelle" : "Stellen"} zeigen`
   if (!showHidden && !showMine) updateCounts(listed.length)
-  drawTools(); writeLink()
+  profileLine(); drawTools(); writeLink()
 }
 // Geht die Seite zwischen Handy- und Bildschirmbreite hin und her: Filter auf dem Bildschirm immer offen,
 // auf dem Handy geschlossen (das Schließen beim Laden steht gleich hinter dem Filter in page.html)

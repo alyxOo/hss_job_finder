@@ -29,9 +29,9 @@ function closeFilters() {
 $("show-results").addEventListener("click", closeFilters)
 if (ui.filterBox.open) ui.filterBox.dispatchEvent(new Event("toggle"))
 function resetAll() {
-  F = { ...DEFAULT, where: [], areas: [], deg: [], work: [], langs: [] }
+  F = { ...DEFAULT }  // "Das bringe ich mit" bleibt stehen
   onlyFresh = false
-  ui.search.value = ""; drawWhere(); langSummary()
+  ui.search.value = ""; drawWhere()
   syncBoxes(); saveState(); render()
 }
 
@@ -46,6 +46,13 @@ document.addEventListener("click", e => {
     if (["csv", "backup", "profile"].includes(act.dataset.act)) return
     if (act.dataset.act === "restore") { hidden.clear(); showHidden = false; saveState() }
     return render()
+  }
+  const minus = e.target.closest("[data-without]")
+  if (minus) {
+    const area = minus.dataset.without, off = F.without.includes(area)
+    F.without = off ? F.without.filter(a => a !== area) : [...F.without, area]
+    F.areas = F.areas.filter(a => a !== area)
+    syncBoxes(); saveState(); return render()
   }
   const star = e.target.closest("[data-star]")
   if (star) { toggleMine(visible[+star.dataset.star]); return render(false) }
@@ -82,8 +89,10 @@ document.addEventListener("change", e => {
   const key = i.dataset.f
   if (Array.isArray(F[key])) F[key] = i.checked ? [...new Set([...F[key], i.value])] : F[key].filter(v => v !== i.value)
   else F[key] = i.checked
+  if (key === "areas" && i.checked && F.without.includes(i.value)) { F.without = F.without.filter(v => v !== i.value); syncBoxes() }
   saveState(); render()
 })
+$("f-abroad").addEventListener("change", e => { F.abroad = e.target.value; saveState(); render() })
 ui.days.addEventListener("input", () => { const n = parseInt(ui.days.value, 10); F.days = n > 0 ? n : ""; saveState(); render() })
 // Datumsfelder: Der Filter greift erst bei einem vollständigen, gültigen Datum. Bis dahin ist das Feld markiert.
 for (const key of ["startby", "termto"]) {

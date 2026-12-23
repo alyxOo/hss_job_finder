@@ -46,20 +46,17 @@ function formatDate(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "")
 function daysUntil(iso) { return Math.round((new Date(iso) - new Date(TODAY)) / 86400000) }
 
 // Voraussetzungen einer Stelle, jede nur einmal: Anforderungen, Pflichtsprachen und erkannte Hürden.
-// Was dem Profil nach fehlt, steht rot, "Einstieg möglich" grün.
+// Was einem fehlt ("Das bringe ich mit"), steht rot, "Einstieg möglich" grün.
 function reqItems(d) {
-  const items = []
+  const items = [], lacks = fitOf(d).lacks
   const add = (text, kind, proof = "") => { if (!items.some(x => x[0] === text)) items.push([text, kind, proof]) }
   // Die Textstelle der Anzeige, aus der das Schlagwort stammt, steht als Hinweis am Schlagwort
-  d.requirements.forEach(x => add(x, d.hurdles.includes(x) ? "warn" : "", (d.evidence || {})[x] ? "Anzeige: „…" + d.evidence[x] + "…“" : ""))
+  d.requirements.forEach(x => add(x, lacks.includes(x) ? "warn" : "", (d.evidence || {})[x] ? "Anzeige: „…" + d.evidence[x] + "…“" : ""))
   d.languages.filter(x => x.includes("Pflicht")).forEach(x => {
     const name = x.split(" ")[0]
-    add(x.replace(", Pflicht", "").replace(" (Pflicht)", "").replace("Pflicht", "").replace(/\s+\)/, ")").trim(), d.hurdles.includes(name + " Pflicht") ? "warn" : "")
+    add(x.replace(", Pflicht", "").replace(" (Pflicht)", "").replace("Pflicht", "").replace(/\s+\)/, ")").trim(), lacks.includes(name) ? "warn" : "")
   })
-  d.hurdles.filter(x => !x.endsWith(" Pflicht")).forEach(x => {
-    const old = items.find(y => y[0] === x)
-    old ? (old[1] = "warn") : add(x, "warn")
-  })
+  d.hurdles.filter(x => !x.endsWith(" Pflicht")).forEach(x => add(x, lacks.includes(x) ? "warn" : ""))
   if (d.hints.includes("Einstieg möglich")) add("für Berufseinsteiger", "good")
   const degree = degreeFlag(d)
   if (degree) items.unshift(degree)

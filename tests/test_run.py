@@ -417,6 +417,27 @@ def test_job_posting_telecommute_is_remote():
     assert facts["remote"] and facts["work"] == ["Homeoffice"]
 
 
+def test_employer_name_has_no_character_codes():
+    # Börsenblatt medien.jobs (12/2026): In den Daten der Seite steht der Name kodiert, "GmbH &amp; Co. KG"
+    found = details.page_facts({"@type": "JobPosting", "title": "Lektor:in (m/w/d)",
+                                "hiringOrganization": {"name": "Verlag C.H.BECK GmbH &amp; Co. KG"}})
+    assert found["employer"] == "Verlag C.H.BECK GmbH & Co. KG"
+
+
+def test_old_windows_characters_in_titles():
+    # Titel vom 23.12.2026: Anführungszeichen und Striche aus einer alten Windows-Kodierung
+    s = Job(source="x", title="Lehrkraft im Bereich \x84Deutsch als Fremdsprache\x93 \x96 Teilzeit", url="u")
+    assert s.title == "Lehrkraft im Bereich „Deutsch als Fremdsprache“ – Teilzeit"
+    assert Job(source="x", title="Deutschlehrer*in für die Schulstufen 7¿9", url="u").title == "Deutschlehrer*in für die Schulstufen 7–9"
+
+
+def test_stored_employer_name_has_no_character_codes():
+    # Früher gemerkte Namen gelten weiter, bis die Anzeige neu gelesen wird
+    s = Job(source="x", title="Lektor:in (m/w/d)", url="https://example.org/1")
+    facts.from_cache(s, {"read": True, "em": "Verlag C.H.BECK GmbH &amp; Co. KG"})
+    assert s.employer == "Verlag C.H.BECK GmbH & Co. KG"
+
+
 def test_job_posting_teaser_keeps_page_text():
     # Manche Seiten tragen in die Daten nur einen Anriss ein: dann zählt der Text der Seite
     ld = {"@context": "https://schema.org", "@type": "JobPosting", "title": "Redakteur (m/w/d)", "description": "<p>Kurzer Anriss.</p>",

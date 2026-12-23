@@ -51,11 +51,12 @@ if (visit.last !== TODAY) { visit.before = visit.last || ""; visit.last = TODAY;
 const isNewForMe = d => visit.before ? (d.since || "") > visit.before : !!d.new
 
 // ---------- Filter im Link ----------
-// Fachgebiet, Filter, Suche und Sortierung stehen hinter dem # der Adresse. Ein Standort aus "Mein Standort" nie.
+// Fachgebiet, Filter, Suche und Sortierung stehen hinter dem # der Adresse. Ein Standort aus "Mein Standort" und ein Ort, der
+// nur die Reihenfolge bestimmt, stehen dort nie: Das ist meist der eigene Wohnort.
 function linkText() {
   const p = new URLSearchParams()
   p.set("field", FIELD)
-  const f = { ...F, where: F.where.filter(w => !w.own) }
+  const f = { ...F, where: F.where.filter(w => !w.own && w.km !== "first") }
   if (JSON.stringify(f) !== JSON.stringify(DEFAULT)) p.set("f", JSON.stringify(f))
   if (ui.search.value.trim()) p.set("q", ui.search.value.trim())
   if (sort.key) p.set("sort", `${sort.key},${sort.dir}`)
@@ -77,8 +78,8 @@ const saveSearches = () => store.set(SEARCH_KEY, JSON.stringify(searches))
 function matchesOf(s) {
   const keep = [showMine, showHidden, onlyFresh]
   showMine = false; showHidden = false; onlyFresh = false
-  const ws = (s.q || "").toLowerCase().split(/\s+/).filter(Boolean)
-  const out = jobs.filter(d => !hidden.has(d.url) && fits(d, { ...DEFAULT, ...s.f }, ws)).map(d => d.url)
+  const ws = (s.q || "").toLowerCase().split(/\s+/).filter(Boolean), f = upgrade(s.f)
+  const out = jobs.filter(d => !hidden.has(d.url) && fits(d, f, ws)).map(d => d.url)
   ;[showMine, showHidden, onlyFresh] = keep
   return out
 }
@@ -90,12 +91,12 @@ function saveSearch(name) {
   saveSearches()
 }
 function openSearch(s) {
-  F = { ...DEFAULT, ...JSON.parse(JSON.stringify(s.f)), v: FILTER_VERSION }
+  F = upgrade(JSON.parse(JSON.stringify(s.f)))
   ui.search.value = s.q || ""
   sort.key = (s.sort && s.sort.key) || ""; sort.dir = (s.sort && s.sort.dir) || 1
   showMine = false; showHidden = false; onlyFresh = false
   s.seen = matchesOf(s); saveSearches()
-  drawWhere(); langSummary(); syncBoxes(); saveState(); render()
+  drawWhere(); syncBoxes(); saveState(); render()
 }
 
 // ---------- Werkzeugleiste: Meine Stellen, gespeicherte Suchen ----------

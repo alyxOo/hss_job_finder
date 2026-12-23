@@ -2,13 +2,21 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import re
 from dataclasses import dataclass, field
 
 
+# Zeichen aus der alten Windows-Kodierung, die als Steuerzeichen ankommen: \x84 ist „, \x96 ist –
+WINDOWS_CHARACTERS = {i: bytes([i]).decode("cp1252", "ignore") or None for i in range(0x80, 0xa0)}
+CHARACTER_CODE = re.compile(r"&(?:#\d{1,7}|#x[0-9a-fA-F]{1,6}|[a-zA-Z]{2,8});")
+
+
 def normalize_text(text: str) -> str:
     """Leerraum zusammenfassen und Ränder abschneiden."""
-    text = re.sub(r"[\u00ad\u200b\u200c\u200d\u2060\ufeff]", "", text or "")  # auch weiche Trennstriche
+    text = CHARACTER_CODE.sub(lambda m: html.unescape(m[0]), text or "")  # "GmbH &amp; Co. KG" aus doppelt kodierten Seiten
+    text = re.sub(r"[\u00ad\u200b\u200c\u200d\u2060\ufeff]", "", text)  # auch weiche Trennstriche
+    text = re.sub(r"(?<=\d)¿(?=\d)", "–", text.translate(WINDOWS_CHARACTERS))  # auch "Schulstufen 7¿9"
     text = text.replace("\u2217", "*")  # "Mitarbeiter∗in" mit dem Rechenzeichen
     return re.sub(r"\s+", " ", text).strip()
 

@@ -12,7 +12,9 @@ const normPlace = t => String(t || "").toLowerCase().replace(/\(.*?\)/g, " ").re
 const COUNTRY_LIST = (window.COUNTRIES || []).map(([cc, name, names]) => ({ cc, name, keys: [name, ...names].map(normPlace) }))
 const countryName = cc => (COUNTRY_LIST.find(c => c.cc === cc) || { name: cc }).name
 const PREFERRED_COUNTRIES = ["DE", "AT", "CH", "LI", "LU"]
-const KM_CHOICES = [0, 10, 25, 50, 100, 250, 500]
+// "zuerst" blendet nichts aus: Nahe Stellen stehen nur weiter oben (nearHome in 05b-fit.js)
+const KM_CHOICES = ["first", 0, 10, 25, 50, 100, 250, 500]
+const kmText = k => k === "first" ? "zuerst" : k ? `+${k} km` : "nur der Ort"
 function distanceKm(a, b) {
   const rad = x => x * Math.PI / 180
   const dLat = rad(b[0] - a.lat), dLon = rad(b[1] - a.lon)
@@ -31,7 +33,17 @@ function nearestSpot(d, from) {
   for (const s of spotsOf(d)) { const km = distanceKm(from, s.geo); if (!best || km < best.km) best = { ...s, km } }
   return best
 }
+// Ausland: gilt für alle Stellen. Wer selbst ein Land, einen Kontinent oder einen Ort im Ausland aussucht, meint diesen.
+function abroadCounts(f) {
+  const w = f.where[0]
+  return !w || w.t === "remote" || (w.t === "place" && (!w.cc || w.cc === "DE"))
+}
+function abroadFits(d, f) {
+  if (f.abroad === "world" || !d.cc || d.cc === "DE" || !abroadCounts(f)) return true
+  return f.abroad === "eu" && FREE_MOVEMENT.includes(d.cc)
+}
 function whereFits(d, w) {
+  if (w.km === "first") return true
   if (w.t === "remote") return d.remote
   // Ortsunabhängig heißt meist: Wohnsitz im selben Land. Ein Ort zeigt daher die Remote-Stellen seines Landes.
   if (w.t === "place" && d.remote) return !!w.cc && d.cc === w.cc
@@ -109,7 +121,7 @@ function clearWhere() {
   drawWhere(); saveState(); render()
 }
 // Im Feld steht der Ort ohne Länderkürzel wie bei StepStone ("Gerlingen"), das Kürzel zeigt der Tooltip
-const whereText = w => w ? (w.t === "remote" ? "Remote" : w.t === "place" ? w.label.replace(/\s*\([A-Z]{2}\)$/, "") : w.label) : ""
+function whereText(w) { return w ? (w.t === "remote" ? "Remote" : w.t === "place" ? w.label.replace(/\s*\([A-Z]{2}\)$/, "") : w.label) : "" }
 function drawWhere() {
   const w = F.where[0]
   ui.where.value = whereText(w)
@@ -117,8 +129,9 @@ function drawWhere() {
   ui.clear.hidden = !ui.where.value
   ui.km.hidden = !(w && w.t === "place")
   if (w && w.t === "place")
-    ui.km.innerHTML = KM_CHOICES.map(k => `<option value="${k}"${k === w.km ? " selected" : ""}>${k ? `+${k} km` : "nur der Ort"}</option>`).join("")
+    ui.km.innerHTML = KM_CHOICES.map(k => `<option value="${k}"${k === w.km ? " selected" : ""}>${kmText(k)}</option>`).join("")
   fitKm()
+  $("abroad-row").hidden = !abroadCounts(F)
 }
 // Die Auswahl ist so breit wie der gewählte Umkreis, nicht wie die längste Stufe: mehr Platz für den Ortsnamen
 function fitKm() {
@@ -153,7 +166,7 @@ ui.where.addEventListener("blur", () => setTimeout(() => {
 }, 150))
 ui.clear.addEventListener("click", () => { clearWhere(); ui.where.focus() })
 ui.km.addEventListener("change", () => {
-  if (F.where[0]) { F.where[0].km = Number(ui.km.value); fitKm(); saveState(); render() }
+  if (F.where[0]) { F.where[0].km = ui.km.value === "first" ? "first" : Number(ui.km.value); fitKm(); saveState(); render() }
 })
 // Klick auf eine freie Stelle im Rahmen setzt den Cursor ins Eingabefeld
 $("where-field").addEventListener("mousedown", e => {

@@ -1,0 +1,175 @@
+"""Die Leiste links: jede Angabe steht nur einmal da (js/02-boxes.js, js/08-where.js, js/10b-profile.js).
+
+"Das bringe ich mit" und "Ort zuerst" bestimmen die Reihenfolge, alles andere blendet aus."""
+import json
+
+import pytest
+from test_fit import job, open_page, score  # noqa: F401
+
+STUTTGART = {"t": "place", "cc": "DE", "name": "stuttgart", "label": "Stuttgart (DE)", "lat": 48.78, "lon": 9.18}
+
+
+def titles(page):
+    return sorted(page.locator("tr.job a.title").all_inner_texts())
+
+
+def stored(**keys):
+    return "".join(f"localStorage.setItem('hss_job_finder-{k}', {json.dumps(json.dumps(v))}); " for k, v in keys.items())
+
+
+OPEN = "localStorage.setItem('hss_job_finder-poor', '1');"
+
+
+def places_jobs():
+    near = job("Lektor nah", areas=["editorial"], country="Deutschland", place="Esslingen")
+    far = job("Lektor fern", areas=["editorial"], country="Deutschland", place="Kiel")
+    near.geo, far.geo = (48.74, 9.31), (54.32, 10.13)
+    return [near, far]
+
+
+def test_every_setting_is_there_once(open_page):
+    page = open_page([job("Lektor", areas=["editorial"], country="Deutschland")])
+    text = page.locator("#sidebar").inner_text()
+    assert "Das bringe ich mit" in text and "Mein Profil" not in text and "Meine Sprachen" not in text
+    for once in ("Abschluss", "Erfahrung", "Nachweise", "Sprachen", "Ausland", "Bereich"):
+        assert text.count(once) == 1, once
+    assert page.locator("#f-deg, #p-home, [data-wish], #lang-box, [data-f='langs'], [data-f='nohurdle']").count() == 0
+
+
+def test_a_place_first_sorts_and_hides_nothing(open_page):
+    page = open_page(places_jobs(), before=OPEN + stored(filter={"v": 3, "where": [{**STUTTGART, "km": 25}]}))
+    assert titles(page) == ["Lektor nah"]
+    page.select_option("#where-km", "first")
+    assert titles(page) == ["Lektor fern", "Lektor nah"]
+    assert score(page, "Lektor nah")["score"] > score(page, "Lektor fern")["score"]
+    assert any("km von Stuttgart" in x for x in score(page, "Lektor nah")["plus"])
+    assert "Stuttgart" not in page.url and "stuttgart" not in page.url  # der eigene Ort steht nicht im Link
+    page.reload()
+    assert page.input_value("#where") == "Stuttgart" and page.evaluate("ui.km.selectedOptions[0].text") == "zuerst"
+
+
+def abroad_jobs():
+    return [job(f"Teacher {c}", "Studium DaF.", areas=["daf"], country=c) for c in ("Deutschland", "Spain", "Mexico")]
+
+
+def test_abroad_hides_jobs_abroad(open_page):
+    page = open_page(abroad_jobs(), before=OPEN)
+    assert len(titles(page)) == 3
+    page.locator('#f-abroad input[value="eu"]').check(force=True)
+    assert titles(page) == ["Teacher Deutschland", "Teacher Spain"]
+    page.locator('#f-abroad input[value="no"]').check(force=True)
+    assert titles(page) == ["Teacher Deutschland"]
+    assert "nur Deutschland" in page.locator("#active").inner_text()
+    # Wer selbst ein Land aussucht, meint dieses Land
+    page.evaluate("pick({t: 'country', cc: 'MX', label: 'Mexiko'})")
+    assert titles(page) == ["Teacher Mexico"] and page.locator("#f-abroad").is_hidden()
+    page.click("#where-clear")
+    assert titles(page) == ["Teacher Deutschland"] and page.locator("#f-abroad").is_visible()
+
+
+def test_only_jobs_i_qualify_for(open_page):
+    jobs = [job("Bachelor", "Abgeschlossenes Studium der Germanistik.", country="Deutschland"),
+            job("Master", "Abgeschlossenes Hochschulstudium (Master) der Germanistik.", country="Deutschland"),
+            job("Jahre", "Mindestens 4 Jahre Berufserfahrung.", country="Deutschland"),
+            job("Immatrikuliert", "Du bist an einer Hochschule immatrikuliert.", country="Deutschland"),
+            job("BWL", "Abgeschlossenes Studium der Betriebswirtschaft.", country="Deutschland"),
+            job("BAMF", "Zulassung für Integrationskurse durch das BAMF nötig.", areas=["daf"], country="Deutschland")]
+    page = open_page(jobs, before=OPEN)
+    box = page.locator('[data-f="enough"]')
+    assert len(titles(page)) == 6  # ohne den Haken stehen sie nur weiter unten
+    box.check()
+    assert titles(page) == ["Bachelor"]
+    assert "reicht" in page.locator("#active").inner_text()
+    page.locator('#profile input[data-p="deg"][value="ma"]').check(force=True)
+    assert titles(page) == ["Bachelor", "Master"]
+    page.locator('#profile input[data-p="bamf"]').check(force=True)
+    page.locator('#profile input[data-p="enrolled"]').check(force=True)
+    assert titles(page) == ["BAMF", "Bachelor", "Immatrikuliert", "Master"]
+    page.locator('#profile input[data-p="exp"][value="3"]').check(force=True)
+    assert "Jahre" in titles(page)
+
+
+def test_a_job_that_asks_for_more_is_never_a_good_fit(open_page):
+    """Eine Dozentenstelle mit Masterpflicht stand am 23.12.2026 mit 70 Punkten unter "Passt gut"."""
+    s = job("Dozent für Deutsch (m/w/d)", "Hochschulstudium (Master) DaF oder Germanistik. Berufseinsteiger willkommen.", areas=["daf"], country="Deutschland", place="Stuttgart")
+    s.geo = (48.78, 9.18)
+    page = open_page([s], before=stored(filter={"v": 3, "where": [{**STUTTGART, "km": "first"}]}))
+    assert score(page, s.title)["lacks"] == ["Master/Staatsexamen"] and score(page, s.title)["level"] == "ok"
+    page.locator('#profile input[data-p="deg"][value="ma"]').check(force=True)
+    assert score(page, s.title)["level"] == "good"
+
+
+def test_languages_sort_and_only_the_switch_hides(open_page):
+    text = "Nous recherchons une personne pour la rédaction de contenus en français. Vous avez le goût des mots et des textes, et vous aimez travailler en équipe."
+    page = open_page([job("Rédacteur", text, areas=["editorial"], country="France", ad_language="fr")], before=OPEN)
+    assert titles(page) == ["Rédacteur"] and "Französisch verlangt" in score(page, "Rédacteur")["minus"]
+    page.locator('[data-f="enough"]').check()
+    assert titles(page) == []
+    page.locator('#profile input[data-p="langs"][value="Französisch"]').check(force=True)
+    assert titles(page) == ["Rédacteur"] and "Französisch verlangt" not in score(page, "Rédacteur")["minus"]
+    page.reload()
+    assert page.locator('#profile input[data-p="langs"][value="Französisch"]').is_checked()
+    assert "Franz" not in page.url  # was man mitbringt, steht nicht im Link
+
+
+def test_minus_leaves_an_area_out(open_page):
+    both = job("Pressereferent", areas=["humanities", "marketing"], country="Deutschland")
+    page = open_page([job("Texter", areas=["marketing"], country="Deutschland"), both, job("Lektor", areas=["editorial"], country="Deutschland")], before=OPEN)
+    minus = page.locator('[data-without="Marketing & Kommunikation"]')
+    number = lambda area: page.locator(f'#f-area input[value="{area}"]').locator("xpath=..").locator(".n").inner_text()
+    minus.click()
+    assert titles(page) == ["Lektor"] and minus.get_attribute("aria-pressed") == "true"
+    assert " ".join(page.locator("#active [data-applied]").inner_text().split()) == "ohne Marketing & Kommunikation"
+    # Eine dauerhafte Angabe macht aus den Zahlen keine Differenzen
+    assert number("Marketing & Kommunikation") == "2" and number("Redaktion & Lektorat") == "1"
+    page.locator('#f-area input[value="Marketing & Kommunikation"]').check()  # der Haken löst das Minus ab
+    assert titles(page) == ["Pressereferent", "Texter"] and minus.get_attribute("aria-pressed") == "false"
+    minus.click()
+    assert not page.locator('#f-area input[value="Marketing & Kommunikation"]').is_checked() and titles(page) == ["Lektor"]
+    minus.click()
+    assert len(titles(page)) == 3
+
+
+def test_settings_from_before_the_merge_are_taken_over(open_page):
+    """Bis 23.12.2026: Ort, Ausland und Wunschbereiche im Profil, Sprachen, Abschluss und Hürden im Filter."""
+    before = OPEN + stored(filter={"v": 2, "where": [], "areas": [], "deg": ["ba"], "work": ["Honorar"], "langs": ["Deutsch", "Französisch"], "nohurdle": True},
+                           profile={"deg": "ma", "exp": 2, "daf": True, "bamf": True, "enrolled": False, "abroad": "eu",
+                                    "home": {"label": "Stuttgart", "lat": 48.78, "lon": 9.18, "cc": "DE"}, "like": {"Marketing & Kommunikation": -1, "DaF": 1}})
+    page = open_page([job("Texter", areas=["marketing"]), job("DaF", areas=["daf"])], before=before)
+    f, p = page.evaluate("F"), page.evaluate("P")
+    assert (f["abroad"], f["without"], f["areas"], f["enough"], f["work"]) == ("eu", ["Marketing & Kommunikation"], [], True, ["Honorar"])
+    assert f["where"][0]["km"] == "first" and page.input_value("#where") == "Stuttgart"
+    assert (p["deg"], p["exp"], p["bamf"], p["langs"]) == ("ma", 2, True, ["Deutsch", "Französisch"])
+    assert not {"deg", "langs", "nohurdle"} & set(f) and not {"home", "abroad", "like"} & set(p)
+    page.locator('[data-without="Marketing & Kommunikation"]').click()
+    page.reload()
+    assert page.evaluate("F.without") == []  # der Umzug läuft nur einmal
+
+
+def test_old_links_and_saved_searches_still_open(open_page):
+    jobs = [job("DaF A", areas=["daf"], country="Deutschland"), job("Lektor", areas=["editorial"], country="Deutschland")]
+    old = {"v": 2, "where": [], "areas": ["DaF"], "deg": ["ba"], "work": [], "langs": ["Deutsch"], "nohurdle": False, "entry": False}
+    page = open_page(jobs, "#field=ling&f=" + json.dumps(old).replace(" ", ""), before=OPEN)
+    assert titles(page) == ["DaF A"] and page.evaluate("P.langs") == ["Deutsch", "Englisch"]  # ein Link ändert nicht, was man mitbringt
+    page = open_page(jobs, before=OPEN + stored(**{"searches-ling": [{"name": "alt", "f": old, "q": "", "seen": []}]}))
+    page.click("[data-saved='0']")
+    assert titles(page) == ["DaF A"]
+
+
+def test_reset_shows_everything_and_keeps_what_i_bring(open_page):
+    page = open_page(abroad_jobs(), before=OPEN)
+    page.locator('#profile input[data-p="deg"][value="ma"]').check(force=True)
+    page.locator('#f-abroad input[value="no"]').check(force=True)
+    page.locator('.sheet-foot [data-act="reset"]').click()
+    assert len(titles(page)) == 3 and page.locator('#f-abroad input[value="world"]').is_checked()
+    assert page.locator('#profile input[data-p="deg"][value="ma"]').is_checked()
+
+
+@pytest.mark.parametrize("width", [390, 1000, 1400])
+def test_the_panel_fits_its_width(open_page, width):
+    jobs = [job(f"Stelle {a}", areas=[a], country="Deutschland") for a in ("marketing", "language_services", "humanities", "daf", "tech_writing")]
+    page = open_page(jobs, width=width)
+    page.evaluate("document.getElementById('filter-box').open = true")
+    cut = page.evaluate("""[...document.querySelectorAll('.filters *')].filter(e => e.offsetParent && e.getBoundingClientRect().right >
+        document.querySelector('.filters').getBoundingClientRect().right + 1).map(e => e.className || e.tagName)""")
+    assert cut == []

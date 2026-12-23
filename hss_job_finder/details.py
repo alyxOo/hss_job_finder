@@ -108,7 +108,7 @@ def _name(value) -> str:
     value = _first(value)
     if isinstance(value, dict):
         value = value.get("name") or ""
-    return value.strip() if isinstance(value, str) else ""
+    return normalize_text(value) if isinstance(value, str) else ""
 
 
 def page_facts(item: dict) -> dict:

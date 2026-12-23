@@ -38,24 +38,52 @@ const store = {
   set(key, value) { try { localStorage.setItem(key, value) } catch (e) {} },
 }
 const ui = { search: $("search"), currency: $("currency"), days: $("days"), startby: $("startby"), termto: $("termto"),
-             where: $("where"), whereList: $("where-list"), km: $("where-km"), clear: $("where-clear"), langSummary: $("lang-summary"),
+             where: $("where"), whereList: $("where-list"), km: $("where-km"), clear: $("where-clear"),
              filterBox: $("filter-box") }
 // Handy: der Filter ist eine eigene Ebene über der Seite (siehe page.css)
 const phone = window.matchMedia("(max-width: 760px)")
 // Filter und aussortierte Anzeigen merkt sich der Browser (localStorage), nichts davon verlässt das Gerät
 function load(key, fallback) { try { return JSON.parse(store.get(key)) ?? fallback } catch (e) { return fallback } }
-// Anfangs ist kein Filter gesetzt, alle Stellen sind zu sehen. Bis 12/2026 war "Bachelor" vorgewählt und Stellen mit
-// weiteren Hürden waren ausgeblendet: gespeicherte Einstellungen ohne Versionsnummer verlieren diese beiden Werte.
-const FILTER_VERSION = 2
-const DEFAULT = { v: FILTER_VERSION, where: [], areas: [], deg: [], work: [], langs: [], nohurdle: false, entry: false, notemp: false, goodpay: false,
+// Anfangs ist kein Filter gesetzt, alle Stellen sind zu sehen.
+// where: ein Ort, Land, Kontinent oder Remote. Bei einem Ort steht in km der Umkreis oder "first": Dann stehen nahe
+// Stellen nur weiter oben. abroad: no | eu | world. areas: nur diese Bereiche. without: ohne diese Bereiche.
+// enough: nur Stellen, für die reicht, was man mitbringt.
+const FILTER_VERSION = 3
+const DEFAULT = { v: FILTER_VERSION, where: [], abroad: "world", areas: [], without: [], enough: false, entry: false, work: [], notemp: false, goodpay: false,
                   startby: "", termto: "", days: "" }
+// Bis zum 23.12.2026 standen Abschluss, Hürden und Sprachen zweimal auf der Seite, im Profil und als Filter. Alte
+// gespeicherte Filter, Links und Suchen gelten weiter: Aus "Bachelor" und "ohne weitere Hürden" wird "nur Stellen, für
+// die das reicht". Filter ohne Versionsnummer (vor 12/2026) hatten beides vorgewählt, dort zählt es nicht.
+function upgrade(old) {
+  const f = old && typeof old === "object" ? old : {}
+  const out = { ...DEFAULT }
+  for (const k of Object.keys(DEFAULT)) if (k !== "v" && f[k] != null && Array.isArray(f[k]) === Array.isArray(DEFAULT[k])) out[k] = f[k]
+  if (f.v === 2 && (f.nohurdle || (Array.isArray(f.deg) && f.deg.join() === "ba"))) out.enough = true
+  return out
+}
 // Jedes Fachgebiet hat eigene Filter, die Linguistik behält den bisherigen Speicherplatz
 const FILTER_KEY = FIELD === "geo" ? "hss_job_finder-filter-geo" : "hss_job_finder-filter"
 const saved = load(FILTER_KEY, {})
-if (saved.v !== FILTER_VERSION) { delete saved.deg; delete saved.other }
-let F = { ...DEFAULT, ...saved, v: FILTER_VERSION }
-// Filter aus dem Link gehen vor den gespeicherten. Ein eigener Standort steht nie im Link (siehe linkText).
-if (LINK.has("f")) { try { F = { ...DEFAULT, ...JSON.parse(LINK.get("f")), v: FILTER_VERSION } } catch (e) {} }
+let F = upgrade(saved)
+// "Das bringe ich mit" bestimmt die Reihenfolge (05b-fit.js) und steht nie im Link.
+// deg: ba | ma. exp: Jahre Erfahrung, die man vorweisen kann (0, 2, 3 = ab 3).
+const PROFILE_KEY = FIELD === "geo" ? "hss_job_finder-profile-geo" : "hss_job_finder-profile"
+const PROFILE_DEFAULT = { deg: "ba", exp: 0, daf: true, bamf: false, enrolled: false, langs: ["Deutsch", "Englisch"] }
+const savedProfile = load(PROFILE_KEY, {})
+let P = { ...PROFILE_DEFAULT }
+for (const k of Object.keys(P)) if (savedProfile[k] != null) P[k] = savedProfile[k]
+const saveProfile = () => store.set(PROFILE_KEY, JSON.stringify(P))
+// Umzug, einmal: Sprachen vom Filter hierher, Ort, Ausland und "lieber nicht" vom früheren Profil in den Filter
+if (["home", "abroad", "like"].some(k => k in savedProfile) || (Array.isArray(saved.langs) && saved.langs.length)) {
+  if (!savedProfile.langs && Array.isArray(saved.langs) && saved.langs.length) P.langs = saved.langs
+  const home = savedProfile.home
+  if (home && !F.where.length) F.where = [{ t: "place", label: home.label, name: String(home.label).toLowerCase(), lat: home.lat, lon: home.lon, cc: home.cc, km: "first" }]
+  if (["no", "eu"].includes(savedProfile.abroad)) F.abroad = savedProfile.abroad
+  F.without = Object.keys(savedProfile.like || {}).filter(a => savedProfile.like[a] < 0 && !F.areas.includes(a))
+  store.set(FILTER_KEY, JSON.stringify(F)); saveProfile()
+}
+// Filter aus dem Link gehen vor den gespeicherten. Der eigene Ort steht nie im Link (siehe linkText).
+if (LINK.has("f")) { try { F = upgrade(JSON.parse(LINK.get("f"))) } catch (e) {} }
 const hidden = new Set(load("hss_job_finder-hidden", []))
 let showHidden = false
 let showMine = false  // Ansicht "Meine Stellen"

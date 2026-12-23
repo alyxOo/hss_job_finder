@@ -13,7 +13,7 @@ from . import filters as job_filter, places, requirements as req
 from .filters.degrees import degree_match
 from .filters.geography import GEO_AREAS, fitting_degree, geo_degree_mismatch
 from . import highlights
-from .model import Job
+from .model import Job, normalize_text
 
 # Feld am Job -> Kurzname im Merkzettel. Diese Felder werden ohne Sonderregel gemerkt und zurückgeholt.
 CACHE = {"requirements": "a", "languages": "s", "evidence": "bel", "work": "wk", "level": "n", "any_degree": "any",
@@ -106,7 +106,7 @@ def from_cache(s: Job, old: dict) -> None:
     s.address = s.address or old.get("adr") or places.address_from_text(s.context)
     s.hum_q = old.get("hq")
     s.place = s.place or old.get("pl", "")
-    s.employer = s.employer or old.get("em", "")
+    s.employer = s.employer or normalize_text(old.get("em", ""))
     if old.get("co") and s.country.strip().lower() in ("", "ort offen"):
         s.country = old["co"]
     s.remote = s.remote or bool(old.get("rm"))

@@ -29,8 +29,12 @@ def open_page(tmp_path_factory):
             report.write_html(jobs, [], out)
             page = browser.new_context(viewport={"width": width, "height": 900}).new_page()
             page.route("**/*", lambda r: r.continue_() if r.request.url.startswith("file:") else r.abort())
-            if before:
-                page.add_init_script(before)
+            if before:  # Speicher vorher füllen, auf einer leeren Seite. Mit add_init_script ist er nach dem Neuladen manchmal leer.
+                empty = folder / "leer.html"
+                empty.write_text("<!DOCTYPE html><title>leer</title>")
+                page.goto(empty.as_uri())
+                page.evaluate("() => { " + before + " }")
+            page.set_default_timeout(5000)
             page.goto(out.as_uri() + hash_)
             return page
         yield open_
@@ -113,30 +117,21 @@ def test_profile_changes_the_order_and_stays_in_the_browser(open_page):
     page.locator('#profile input[data-p="deg"][value="ma"]').check(force=True)
     assert score(page, "Mit Master")["score"] > before + 25
     assert "Master" in page.locator("#profile-line").inner_text()
-    assert "profile" not in page.url and "%22ma%22" not in page.url  # das Profil steht nicht im Link
+    assert "profile" not in page.url and "%22ma%22" not in page.url  # was man mitbringt, steht nicht im Link
     page.reload()
     assert page.locator('#profile input[data-p="deg"][value="ma"]').is_checked()
-
-
-def test_wished_areas(open_page):
-    page = open_page([job("Texter A", areas=["marketing"], country="Deutschland"), job("Lektor B", areas=["editorial"], country="Deutschland")])
-    low = score(page, "Texter A")["score"]
-    wish = page.locator('[data-wish="Marketing & Kommunikation"]')
-    wish.click()
-    assert wish.get_attribute("data-state") == "1" and score(page, "Texter A")["score"] == low + 14
-    wish.click()
-    assert wish.get_attribute("data-state") == "-1" and score(page, "Texter A")["score"] < low
-    wish.click()
-    assert wish.get_attribute("data-state") == "0" and score(page, "Texter A")["score"] == low
 
 
 def test_home_place_brings_near_jobs_up(open_page):
     near, far = job("Lektor nah", country="Deutschland", place="Esslingen"), job("Lektor fern", country="Deutschland", place="Kiel")
     near.geo, far.geo = (48.74, 9.31), (54.32, 10.13)
-    stored = """localStorage.setItem("hss_job_finder-profile", JSON.stringify({home: {label: "Stuttgart", lat: 48.78, lon: 9.18, cc: "DE"}}))"""
+    stored = """localStorage.setItem("hss_job_finder-filter", JSON.stringify({v: 3, where: [{t: "place", label: "Stuttgart (DE)", lat: 48.78, lon: 9.18, cc: "DE", km: "first"}]}))"""
     page = open_page([near, far], before=stored)
     assert score(page, "Lektor nah")["score"] > score(page, "Lektor fern")["score"]
     assert any("km von Stuttgart" in x for x in score(page, "Lektor nah")["plus"])
+
+
+FRENCH = """localStorage.setItem("hss_job_finder-profile", JSON.stringify({langs: ["Deutsch", "Englisch", "Französisch"]}))"""
 
 
 def test_languages_follow_my_languages(open_page):
@@ -144,7 +139,7 @@ def test_languages_follow_my_languages(open_page):
     jobs = [job("Rédacteur web", text, areas=["editorial"], country="France", ad_language="fr")]
     page = open_page(jobs)
     assert "Französisch verlangt" in score(page, "Rédacteur web")["minus"]
-    page = open_page(jobs, "#field=ling&f=" + '{"langs":["Deutsch","Englisch","Französisch"]}')
+    page = open_page(jobs, before=FRENCH)
     assert "Französisch verlangt" not in score(page, "Rédacteur web")["minus"]
 
 
@@ -155,7 +150,7 @@ def test_writing_in_a_foreign_language_is_a_hurdle_teaching_is_not(open_page):
     jobs = [job("Correcteur de textes", text, areas=["editorial"], country="France", ad_language="fr"),
             job("Professeur d'allemand", text, areas=["daf"], country="France", ad_language="fr"),
             job("Lektor", "Sehr gute Englischkenntnisse.", areas=["editorial"], country="Deutschland")]
-    page = open_page(jobs, "#field=ling&f=" + '{"langs":["Deutsch","Englisch","Französisch"]}')
+    page = open_page(jobs, before=FRENCH)
     assert any(m.startswith("Texte auf Französisch") for m in score(page, "Correcteur de textes")["minus"])
     assert not any("Texte auf" in m for t in ("Professeur d'allemand", "Lektor") for m in score(page, t)["minus"])
 
@@ -237,7 +232,7 @@ def test_a_job_in_several_cities_counts_where_you_live(open_page):
     assert page.evaluate("w => whereFits(jobs[0], w)", here) and page.evaluate("w => whereFits(jobs[0], {...w, km: 0})", here)
     assert not page.evaluate("w => whereFits(jobs[0], {...w, lat: 54.3, lon: 10.1, name: 'kiel'})", here)
     before = score(page, s.title)["score"]
-    page = open_page([s], before="""localStorage.setItem("hss_job_finder-profile", JSON.stringify({home: {label: "Stuttgart", lat: 48.78, lon: 9.18, cc: "DE"}}))""")
+    page = open_page([s], before="""localStorage.setItem("hss_job_finder-filter", JSON.stringify({v: 3, where: [{t: "place", label: "Stuttgart (DE)", lat: 48.78, lon: 9.18, cc: "DE", km: "first"}]}))""")
     row = page.locator("tr.job")
     assert score(page, s.title)["score"] == before + 14 and "1 km von Stuttgart" in score(page, s.title)["plus"]
     assert row.locator(".c-place").inner_text().startswith("Stuttgart")

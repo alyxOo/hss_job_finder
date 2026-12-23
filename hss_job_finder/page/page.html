@@ -29,10 +29,6 @@
     <summary><i class="ph ph-sliders-horizontal" aria-hidden="true"></i>Filter <span id="filter-count"></span></summary>
     <div class="filter-panel">
     <div class="filters">
-      <details class="profile" id="profile">
-        <summary><span class="group-name">Mein Profil</span><span class="small">bestimmt die Reihenfolge</span></summary>
-        <div class="profile-body" id="profile-body"></div>
-      </details>
       <div class="group where"><label class="group-name" for="where">Wo?</label>
         <div class="where-box">
           <div class="where-row">
@@ -49,19 +45,21 @@
           <div class="help" id="where-help" hidden>
             <p>Beim Klick ins Feld stehen schon Vorschläge da. Tippe für mehr: eine Postleitzahl, einen Ort, ein Land, einen
               Kontinent oder „Remote“.</p>
-            <p>Bei Ort und Postleitzahl wählst du rechts im Feld den Umkreis,
-              „nur der Ort“ zeigt nur den Ort selbst. Ortsunabhängige Stellen zählen beim Land, in dem sie ausgeschrieben sind.</p>
+            <p>Bei Ort und Postleitzahl wählst du rechts im Feld den Umkreis. „zuerst“ blendet nichts aus: Stellen bis 60 km
+              stehen dann weiter oben. „nur der Ort“ zeigt nur den Ort selbst. Ortsunabhängige Stellen zählen beim Land, in dem sie ausgeschrieben sind.</p>
             <p>Das Fadenkreuz trägt deinen Standort aus dem Browser mit 25 km Umkreis ein. Er bleibt auf diesem Gerät.</p>
             <p>Postleitzahlen gibt es für Deutschland, Österreich, die Schweiz, Liechtenstein und Luxemburg.</p>
           </div>
+          <div class="set-row" id="abroad-row" role="radiogroup" aria-label="Ausland"><span class="set-name">Ausland</span><span class="seg" id="f-abroad">
+            <label title="Nur Stellen in Deutschland"><input type="radio" name="f-abroad" value="no"><span>nein</span></label>
+            <label title="EU, EWR und Schweiz: Dort brauchst du keine Arbeitserlaubnis"><input type="radio" name="f-abroad" value="eu"><span>EU</span></label>
+            <label title="Alle Länder. Außerhalb der EU brauchst du fast immer eine Arbeitserlaubnis, diese Stellen stehen weiter unten."><input type="radio" name="f-abroad" value="world"><span>weltweit</span></label></span></div>
         </div></div>
-      <div class="group"><span class="group-name">Bereich</span><span class="boxes" id="f-area"></span></div>
-      <div class="group"><span class="group-name">Abschluss</span><span class="boxes" id="f-deg"></span></div>
+      <div class="group mine" id="profile"><span class="group-name">Das bringe ich mit<span class="group-note">Bestimmt die Reihenfolge.</span></span>
+        <div><div class="profile-body" id="profile-body"></div><span class="boxes" id="f-enough"></span></div></div>
+      <div class="group areas"><span class="group-name">Bereich<span class="group-note">Haken: nur diese. Minus: ohne diese.</span></span><span class="boxes" id="f-area"></span></div>
       <div class="group"><span class="group-name">Vertrag</span><span class="boxes" id="f-contract"></span></div>
       <div class="group"><span class="group-name">Arbeitsform</span><span class="boxes" id="f-work"></span></div>
-      <div class="group"><span class="group-name">Meine Sprachen</span>
-        <details class="dropdown" id="lang-box"><summary id="lang-summary" title="Angehakt = diese Sprache sprichst du. Stellen, die eine andere Sprache verlangen oder in einer anderen Sprache ausgeschrieben sind, verschwinden. DaF-Stellen zählen als Deutsch.">alle Stellen</summary>
-          <span class="boxes" id="f-lang"></span></details></div>
       <div class="group"><span class="group-name">Zeitraum</span>
         <span class="boxes plain dates"><label class="date-field"><span>Beginn am</span> <input class="control date" type="text" id="startby" inputmode="numeric" maxlength="10" placeholder="TT.MM.JJJJ" title="Zeigt nur Stellen, die an diesem Tag oder früher beginnen. Stellen ab sofort und ohne Angabe bleiben."></label>
           <label class="date-field"><span>Befristung bis</span> <input class="control date" type="text" id="termto" inputmode="numeric" maxlength="10" placeholder="TT.MM.JJJJ" title="Blendet befristete Stellen aus, die vor diesem Tag enden. Nennt die Anzeige nur eine Dauer und keinen Beginn, zählt sie ab heute. Unbefristete Stellen und Stellen ohne Angabe bleiben."></label></span></div>
@@ -69,7 +67,7 @@
         <span class="boxes plain"><input class="control days" type="number" id="days" min="1" step="1" inputmode="numeric" placeholder="alle"> <span>Tagen oder weniger</span></span></div>
     </div>
     <div class="sheet-foot">
-      <button type="button" class="secondary" data-act="reset" title="Alle Filter, Orte und Sprachen zurücksetzen. Deine Einstellungen speichert der Browser auf diesem Gerät von selbst.">Zurücksetzen</button>
+      <button type="button" class="secondary" data-act="reset" title="Alle Filter zurücksetzen. Was du mitbringst, bleibt stehen. Deine Einstellungen speichert der Browser auf diesem Gerät von selbst.">Zurücksetzen</button>
       <button type="button" class="primary" id="show-results">Stellen zeigen</button>
     </div>
     </div>
@@ -161,16 +159,16 @@
   </div>
   <button class="more" id="more" type="button" hidden></button>
   <footer>
-    <p>Die Balken vor dem Titel zeigen, wie gut eine Stelle zu deinem Profil passt. Gezählt wird, ob die Anzeige dein Fach
+    <p>Die Balken vor dem Titel zeigen, wie gut eine Stelle zu dem passt, was du mitbringst. Gezählt wird, ob die Anzeige dein Fach
       nennt, welchen Abschluss, wie viel Erfahrung und welche Sprachen sie verlangt, und ob du dort ohne Arbeitserlaubnis arbeiten darfst.
       Die Gründe stehen in den Details. Die Rechnung folgt festen Regeln und ersetzt nicht das Lesen der Anzeige.
       In der Suche schließt ein Minus Wörter aus, zum Beispiel „redakteur -praktikum“.</p>
     <p>Roter Punkt: neu seit deinem letzten Besuch (beim ersten Besuch: neu seit dem letzten Lauf). Mit dem Stern merkst du dir eine Stelle,
       in den Details stehen dann Stand, Notiz und bei einer Frist „Frist in den Kalender“. Filter und Suche stehen in der Adresse der Seite,
-      als Lesezeichen oder zum Weitergeben. Ein Standort aus „Mein Standort“ kommt nicht in die Adresse.
+      als Lesezeichen oder zum Weitergeben. Was du mitbringst, dein Standort und ein Ort mit „zuerst“ kommen nicht in die Adresse.
       Merkliste, Notizen, gespeicherte Suchen und Einstellungen bleiben nur in deinem Browser auf diesem Gerät. Mit „Sichern“ lädst du sie als Datei herunter, mit „Laden“ holst du sie zurück.</p>
     <p> Ein Klick auf den Titel öffnet die Anzeige, ein Klick auf die Zeile zeigt Details, ein Klick auf einen Spaltenkopf sortiert.
-      Rot markierte Voraussetzungen fehlen dir laut Profil. Mit × sortierst du eine Anzeige aus. Haken und aussortierte Anzeigen merkt sich dein Browser auf diesem Gerät.</p>
+      Rot markierte Voraussetzungen fehlen dir nach deinen Angaben. Mit × sortierst du eine Anzeige aus. Haken und aussortierte Anzeigen merkt sich dein Browser auf diesem Gerät.</p>
     <p>Voraussetzungen, Fristen, Beginn und Befristung sind aus dem Anzeigentext gelesen und können Fehler enthalten.
       Beginn „sofort“ steht auch für einen Termin, der schon vorbei ist. Gehälter stehen so, wie die Anzeige sie nennt,
       umgerechnet in die gewählte Währung mit den Referenzkursen der Europäischen Zentralbank.</p>

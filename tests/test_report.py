@@ -25,7 +25,7 @@ def test_report_has_one_where_field_with_continents():
     from hss_job_finder import report
     src = report.PAGE
     assert 'id="where"' in src and 'id="f-region"' not in src and '"Ozeanien"' in src and '"Naher Osten"' in src
-    assert 'id="f-deg"' in src and "rechts im Feld den Umkreis" in src
+    assert 'id="f-area"' in src and "rechts im Feld den Umkreis" in src
 
 
 def test_rates_parse():
@@ -303,10 +303,10 @@ def test_page_starts_without_any_filter_in_a_browser(tmp_path):
             page = browser.new_page()
             open_all(page, out.as_uri())
             rows = lambda: page.locator("tr.job").count()
-            checked = lambda: page.locator("#filter-box input[type=checkbox]:checked").count()
+            checked = lambda: page.locator("#filter-box input[data-f]:checked").count()
             assert rows() == 3 and checked() == 0
-            page.get_by_label("ohne weitere Hürden").check()
-            assert rows() == 2
+            page.locator('[data-f="enough"]').check()
+            assert rows() == 1  # ohne Master und ohne Lehramt
             page.evaluate('localStorage.setItem("hss_job_finder-filter", JSON.stringify({deg: ["ba"], other: false}))')
             page.reload()
             assert rows() == 3 and checked() == 0
@@ -315,8 +315,8 @@ def test_page_starts_without_any_filter_in_a_browser(tmp_path):
 
 
 def test_page_radius_and_languages(tmp_path):
-    """Umkreis: PLZ oder Ort aus places.json, Entfernung zu den Koordinaten der Stelle. Meine Sprachen: Stellen, die
-    eine nicht angehakte Sprache verlangen, verschwinden, DaF-Stellen bleiben."""
+    """Umkreis: PLZ oder Ort aus places.json, Entfernung zu den Koordinaten der Stelle. Sprachen: Stellen, die eine
+    andere verlangen, verschwinden mit "nur Stellen, für die das reicht", DaF-Stellen bleiben."""
     import functools, http.server, json, shutil, threading
     sync_api = pytest.importorskip("playwright.sync_api")
     chrome = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
@@ -371,13 +371,11 @@ def test_page_radius_and_languages(tmp_path):
             page.fill("#where", "")                        # Text löschen hebt die Wahl auf
             page.locator("#where").blur()
             page.wait_for_function("document.querySelectorAll('tr.job').length === 5")
-            page.click("#lang-summary")
-            page.check('[data-f="langs"][value="Englisch"]')
-            # DaF-Stellen gelten als Deutsch: nur Englisch gewählt, fallen sie weg
-            assert "Marketing Madrid" not in titles(page) and "Profesor de alemán" not in titles(page)
-            assert page.inner_text("#lang-summary") == "Englisch"
-            page.check('[data-f="langs"][value="Deutsch"]')
+            # DaF-Stellen gelten als Deutsch: Wer nur Englisch angibt, hat für sie nicht genug, sobald der Schalter an ist
+            page.locator('[data-f="enough"]').check()
             assert "Profesor de alemán" in titles(page) and "Marketing Madrid" not in titles(page)
+            page.locator('[data-p="langs"][value="Deutsch"]').uncheck(force=True)
+            assert "Marketing Madrid" not in titles(page) and "Profesor de alemán" not in titles(page)
         finally:
             browser.close()
             server.shutdown()
@@ -399,14 +397,14 @@ def test_page_settings_saved_in_browser(tmp_path):
             page = browser.new_page()
             open_all(page, (tmp_path / "seite.html").as_uri())
             assert page.locator("#settings-save, #settings-load").count() == 0
-            page.locator("#f-area").get_by_label("DaF").check()
+            page.locator('#f-area input[value="DaF"]').check()
             assert page.locator("tr.job").count() == 1
             page.reload()
-            assert page.locator("#f-area").get_by_label("DaF").is_checked() and page.locator("tr.job").count() == 1
+            assert page.locator('#f-area input[value="DaF"]').is_checked() and page.locator("tr.job").count() == 1
             page.locator('.sheet-foot [data-act="reset"]').click()
             assert page.locator("tr.job").count() == 2
             page.reload()
-            assert not page.locator("#f-area").get_by_label("DaF").is_checked()
+            assert not page.locator('#f-area input[value="DaF"]').is_checked()
         finally:
             browser.close()
 
@@ -428,17 +426,16 @@ def test_page_sidebar_on_wide_screens(tmp_path):
             page = browser.new_page(viewport={"width": 1366, "height": 800})
             open_all(page, (tmp_path / "seite.html").as_uri())
             assert page.locator("#sidebar #where").is_visible() and page.locator("#filter-box").is_hidden()
-            page.locator("#f-area").get_by_label("DaF").check()
+            page.locator('#f-area input[value="DaF"]').check()
             assert page.locator("tr.job").count() == 1
             chip = page.locator("#active [data-applied]")
             assert chip.inner_text().split() == ["Bereich", "DaF"]
             chip.click()
-            assert page.locator("tr.job").count() == 2 and not page.locator("#f-area").get_by_label("DaF").is_checked()
+            assert page.locator("tr.job").count() == 2 and not page.locator('#f-area input[value="DaF"]').is_checked()
             # nichts ist eingeklappt und nichts lässt sich einklappen, auch die Sprachen stehen offen
             assert page.locator("#sidebar .fold, #sidebar .closed").count() == 0
-            for box in ("#f-contract", "#f-work", "#f-lang", "#startby", "#termto", "#days"):
+            for box in ("#f-contract", "#f-work", "#f-enough", "#profile-body", "#startby", "#termto", "#days"):
                 assert page.locator(box).is_visible(), box
-            assert page.locator("#lang-summary").is_hidden()
             # Beginn und Befristung stehen nebeneinander in einer Zeile
             start, term = page.locator("#startby").bounding_box(), page.locator("#termto").bounding_box()
             assert abs(start["y"] - term["y"]) < 4 and term["x"] > start["x"]
@@ -468,7 +465,7 @@ def test_page_box_numbers_show_the_change():
             open_all(page, out.as_uri())
             n = lambda label: page.locator("label.check", has_text=label).locator(".n").inner_text()
             assert n("DaF") == "2" and n("unbefristet") == "2"        # nichts gewählt: so viele Stellen hat die Auswahl, ohne Vorzeichen
-            page.locator("#f-area").get_by_label("DaF").check()
+            page.locator('#f-area input[value="DaF"]').check()
             assert n("DaF") == "+1"                                    # abwählen bringt Marketing zurück
             # Sobald etwas gewählt ist, zählt die echte Änderung, auch in einer Gruppe ohne Haken (18.12.2026: DaF, dann
             # Homeoffice zeigte "+48", obwohl die Liste kürzer wird)
@@ -559,7 +556,8 @@ def test_page_where_field_language_and_labels():
             page.wait_for_selector("#where-list:not([hidden])")
             offered = page.inner_text("#where-list")
             assert "Remote" in offered and "Deutschland" in offered
-            page.locator('input[data-f="langs"][value="Deutsch"]').check()
+            page.locator('[data-p="langs"][value="Englisch"]').uncheck(force=True)
+            page.locator('[data-f="enough"]').check()
             titles = page.locator("tr.job .c-title").all_inner_texts()
             assert any("Redakteur" in t for t in titles) and any("DaF" in t for t in titles) and not any("Editor" == t.strip() for t in titles)
             assert "Anzeige online seit" in page.inner_text("#sidebar")
@@ -840,12 +838,12 @@ def test_page_filters_in_the_link_and_saved_searches(tmp_path):
         try:
             page = browser.new_page()
             open_all(page, out.as_uri())
-            page.locator("#f-area").get_by_label("DaF").check()
+            page.locator('#f-area input[value="DaF"]').check()
             link = page.url
             assert "#" in link
             other = browser.new_context().new_page()
             other.goto(link)
-            assert other.locator("#f-area").get_by_label("DaF").is_checked() and other.locator("tr.job").count() == 1
+            assert other.locator('#f-area input[value="DaF"]').is_checked() and other.locator("tr.job").count() == 1
             page.locator("#search-name").fill("Nur DaF")
             page.locator("#search-save").click()
             assert page.locator("[data-saved]").count() == 1
