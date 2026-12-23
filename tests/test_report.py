@@ -482,13 +482,13 @@ def test_page_box_numbers_fit_the_list():
             page = browser.new_page(viewport={"width": 1366, "height": 900})
             open_all(page, out.as_uri())
             n = lambda label: page.locator("label.check", has_text=label).locator(".n").inner_text()
-            assert n("DaF") == "2" and n("unbefristet") == "2"
-            only_area(page, "DaF")
+            assert n("DaF/DaZ") == "2" and n("unbefristet") == "2"
+            only_area(page, "DaF/DaZ")
             # Ein Haken zeigt danach genau so viele Stellen (18.12.2026: Homeoffice zeigte "+48", obwohl die Liste kürzer wird)
-            assert n("DaF") == "2" and n("Marketing") == "1" and n("unbefristet") == "1" and n("Honorar") == "1"
+            assert n("DaF/DaZ") == "2" and n("Marketing") == "1" and n("unbefristet") == "1" and n("Honorar") == "1"
             page.locator('input[value="unbefristet"]').check()
             assert page.locator(".job").count() == 1 and n("Honorar") == "1"  # der andere Haken der Gruppe zählt nicht mit
-            assert n("DaF") == "1" and n("Marketing") == "1"
+            assert n("DaF/DaZ") == "1" and n("Marketing") == "1"
         finally:
             browser.close()
 
@@ -757,14 +757,14 @@ def test_rows_know_their_field_and_berlin_district(tmp_path):
 
 def test_page_has_field_switch_and_geo_career_notes():
     page = report.PAGE
-    assert 'id="field-switch"' in page and "Linguistik &amp; DaF" in page and "Kulturgeographie" in page
+    assert 'id="field-switch"' in page and "Linguistik &amp; DaF/DaZ" in page and "Kulturgeographie" in page
     assert "hss_job_finder-field" in page and 'id="geo-info"' in page
     # Berufsaussichten mit Quellen, nur für die Kulturgeographie
     assert "geo-hu.pages.cms.hu-berlin.de" in page and "geographie.nat.fau.de" in page
 
 
 def test_field_switch_shows_one_field_at_a_time(tmp_path):
-    """Der Knopf im Kopf schaltet zwischen Linguistik & DaF und Kulturgeographie. Liste, Bereichshaken und Zahlen zeigen
+    """Der Knopf im Kopf schaltet zwischen Linguistik & DaF/DaZ und Kulturgeographie. Liste, Bereichshaken und Zahlen zeigen
     nur das gewählte Fachgebiet, die Wahl und die Filter bleiben im Browser, die Berufsaussichten nur bei Geographie."""
     import shutil
     sync_api = pytest.importorskip("playwright.sync_api")
@@ -790,7 +790,7 @@ def test_field_switch_shows_one_field_at_a_time(tmp_path):
             assert page.locator("#geo-info").is_hidden()
             areas = page.locator("#f-area label").all_inner_texts()
             assert not any("Stadt-" in a for a in areas)
-            only_area(page, "DaF")
+            only_area(page, "DaF/DaZ")
             page.click('#field-switch [data-field="geo"]')
             page.wait_for_load_state()
             assert titles() == ["Quartiersmanager*in", "Referent*in Öffentlichkeitsarbeit Stadtentwicklung"]
@@ -863,7 +863,7 @@ def test_page_filters_in_the_link_and_saved_searches(tmp_path):
         try:
             page = browser.new_page()
             open_all(page, out.as_uri())
-            only_area(page, "DaF")
+            only_area(page, "DaF/DaZ")
             link = page.url
             assert "#" in link
             other = browser.new_context().new_page()

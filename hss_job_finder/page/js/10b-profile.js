@@ -11,7 +11,7 @@ function drawProfile() {
     segment("deg", "Abschluss", [["ba", "Bachelor", "Stellen, die einen Master verlangen, stehen weiter unten"], ["ma", "Master", "Stellen mit Master zählen als passend"]])
     + segment("exp", "Erfahrung", [[0, "keine", "Einstiegsstellen stehen oben, verlangte Berufsjahre ziehen ab"], [2, "1–2 Jahre", "Verlangte Erfahrung bis zwei Jahre passt"], [3, "ab 3", "Verlangte Erfahrung bis fünf Jahre passt"]])
     + chips("Nachweise", [
-      ...(FIELD === "geo" ? [] : [chip("daf", "", P.daf, "DaF-Zertifikat", "Zertifikat oder Studium für Deutsch als Fremd- oder Zweitsprache"),
+      ...(FIELD === "geo" ? [] : [chip("daf", "", P.daf, "DaF/DaZ-Zertifikat", "Zertifikat oder Studium für Deutsch als Fremd- oder Zweitsprache"),
         chip("bamf", "", P.bamf, "BAMF-Zulassung", "Zulassung als Lehrkraft in Integrationskursen")]),
       chip("enrolled", "", P.enrolled, "immatrikuliert", "An einer Hochschule eingeschrieben. Sonst stehen Werkstudentenstellen und Pflichtpraktika unten.")])
     + chips("Sprachen", LANGUAGES.map(l => chip("langs", l, spoken().includes(l), l, `${l} sprichst du: Stellen, die ${l} verlangen oder auf ${l} ausgeschrieben sind, passen`)))

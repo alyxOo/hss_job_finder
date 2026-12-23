@@ -1,5 +1,5 @@
 // Daten, gespeicherte Einstellungen und Kontinente
-// Fachgebiet: Linguistik & DaF oder Kulturgeographie, umschaltbar im Kopf. Die Wahl merkt sich der Browser.
+// Fachgebiet: Linguistik & DaF/DaZ oder Kulturgeographie, umschaltbar im Kopf. Die Wahl merkt sich der Browser.
 // Gezeigt werden nur die Stellen des Fachgebiets, jede mit den Bereichen dieses Fachgebiets.
 // Ein Link mit Filtern (#field=geo&f=…) bestimmt das Fachgebiet selbst, sonst gilt die gespeicherte Wahl.
 // Beim Neuladen gilt der gespeicherte Stand (er steht ohnehin auch im Link), nur ein geöffneter Link bringt seine Filter mit.
@@ -24,7 +24,8 @@ const jobs = window.JOBS.filter(d => fieldsOf(d)[FIELD]).map(d => ({ ...d, areas
 const PAGE_SIZE = 100
 const SOON_DAYS = 14
 const TODAY = new Date().toISOString().slice(0, 10)
-const AREA_CLASS = { "DaF": "a-daf", "Linguistik": "a-ling", "Forensische Linguistik": "a-for", "Geisteswissenschaften": "a-hum", "Technische Redaktion": "a-tech", "KI-Annotation": "a-ann", "Marketing & Kommunikation": "a-mkt",
+const DAF = "DaF/DaZ"  // Bereichsname, wie ihn filters/base.py schreibt
+const AREA_CLASS = { [DAF]: "a-daf", "Linguistik": "a-ling", "Forensische Linguistik": "a-for", "Geisteswissenschaften": "a-hum", "Technische Redaktion": "a-tech", "KI-Annotation": "a-ann", "Marketing & Kommunikation": "a-mkt",
                     "Redaktion & Lektorat": "a-edit", "Sprachdienste & UX-Writing": "a-lang",
                     "Bildung & Hochschule": "a-edu", "Summer Schools": "a-school",
                     "Stadt- & Regionalentwicklung": "a-stadt", "Mobilität & Verkehr": "a-mob", "Geodaten & GIS": "a-gis",
@@ -57,11 +58,14 @@ const DEFAULT = { v: FILTER_VERSION, where: [], abroad: "world", without: [], en
 // die das reicht". Filter ohne Versionsnummer (vor 12/2026) hatten beides vorgewählt, dort zählt es nicht.
 // Ein Haken bei einem Bereich (areas) hieß bis dahin "nur diese": Dann verlieren die übrigen ihren Haken.
 const ALL_AREAS = [...new Set(jobs.flatMap(d => d.areas))].sort(de)
+// Umbenannte Bereiche: Gespeicherte Filter und Suchen und alte Links nennen noch den früheren Namen
+const areaNow = a => ({ "DaF": DAF })[a] || a
 function upgrade(old) {
   const f = old && typeof old === "object" ? old : {}
   const out = { ...DEFAULT }
   for (const k of Object.keys(DEFAULT)) if (k !== "v" && f[k] != null && Array.isArray(f[k]) === Array.isArray(DEFAULT[k])) out[k] = f[k]
-  const only = Array.isArray(f.areas) ? f.areas.filter(a => ALL_AREAS.includes(a)) : []
+  out.without = out.without.map(areaNow)
+  const only = Array.isArray(f.areas) ? f.areas.map(areaNow).filter(a => ALL_AREAS.includes(a)) : []
   if (only.length) out.without = ALL_AREAS.filter(a => !only.includes(a))
   if (f.v === 2 && (f.nohurdle || (Array.isArray(f.deg) && f.deg.join() === "ba"))) out.enough = true
   return out
@@ -84,7 +88,7 @@ if (["home", "abroad", "like"].some(k => k in savedProfile) || (Array.isArray(sa
   const home = savedProfile.home
   if (home && !F.where.length) F.where = [{ t: "place", label: home.label, name: String(home.label).toLowerCase(), lat: home.lat, lon: home.lon, cc: home.cc, km: "first" }]
   if (["no", "eu"].includes(savedProfile.abroad)) F.abroad = savedProfile.abroad
-  if (!F.without.length) F.without = Object.keys(savedProfile.like || {}).filter(a => savedProfile.like[a] < 0)
+  if (!F.without.length) F.without = Object.keys(savedProfile.like || {}).filter(a => savedProfile.like[a] < 0).map(areaNow)
   store.set(FILTER_KEY, JSON.stringify(F)); saveProfile()
 }
 // Filter aus einem Link oder einer gespeicherten Suche. Nennen sie keinen Ort, bleibt der eigene mit "zuerst": Er steht nie

@@ -155,9 +155,9 @@ def test_only_one_area_takes_two_clicks(open_page):
     page = open_page(area_jobs(), before=OPEN)
     page.click('[data-areas="none"]')
     assert titles(page) == [] and "Kein Bereich ist angehakt" in page.locator("#rows").inner_text()
-    area(page, "DaF").check()
+    area(page, "DaF/DaZ").check()
     assert titles(page) == ["Kursleitung"]  # auch wenn sie noch einen anderen Bereich hat
-    assert " ".join(page.locator("#active [data-applied]").inner_text().split()) == "Bereich nur DaF"
+    assert " ".join(page.locator("#active [data-applied]").inner_text().split()) == "Bereich nur DaF/DaZ"
     page.click('[data-areas="all"]')
     assert len(titles(page)) == 4 and page.locator("#active [data-applied]").count() == 0
 
@@ -170,7 +170,7 @@ def test_numbers_are_plain_counts(open_page):
     page.locator(marketing).uncheck()
     assert number(page, marketing) == "2" and number(page, '[data-f="notemp"]') == "3"  # der eigene Haken ändert die Zahl nicht
     page.locator(honorar).check()
-    assert number(page, '#f-area input[value="DaF"]') == "1" and number(page, marketing) == "0" and number(page, honorar) == "1"
+    assert number(page, '#f-area input[value="DaF/DaZ"]') == "1" and number(page, marketing) == "0" and number(page, honorar) == "1"
     assert all(n.isdigit() for n in page.locator("#sidebar .check .n").all_inner_texts())
 
 
@@ -198,6 +198,23 @@ def test_old_links_and_saved_searches_still_open(open_page):
     page = open_page(jobs, before=OPEN + stored(**{"searches-ling": [{"name": "alt", "f": old, "q": "", "seen": []}]}))
     page.click("[data-saved='0']")
     assert titles(page) == ["DaF A"]
+
+
+def test_the_renamed_area_keeps_saved_filters_links_and_searches(open_page):
+    """Der Bereich DaF heißt seit dem 23.12.2026 DaF/DaZ. Wer ihn abgewählt oder verschickt hatte, merkt davon nichts."""
+    jobs = [job("Kurs A", areas=["daf"], country="Deutschland"), job("Lektor", areas=["editorial"], country="Deutschland")]
+    without = {"v": 4, "without": ["DaF"]}
+    page = open_page(jobs, before=OPEN + stored(filter=without))
+    assert titles(page) == ["Lektor"] and page.evaluate("F.without") == ["DaF/DaZ"] and not area(page, "DaF/DaZ").is_checked()
+    page.click('[data-areas="all"]')
+    assert sorted(titles(page)) == ["Kurs A", "Lektor"]
+    page = open_page(jobs, "#field=ling&f=" + json.dumps(without).replace(" ", ""), before=OPEN)
+    assert titles(page) == ["Lektor"]
+    page = open_page(jobs, before=OPEN + stored(**{"searches-ling": [{"name": "s", "f": without, "q": "", "seen": []}]}))
+    page.click("[data-saved='0']")
+    assert titles(page) == ["Lektor"]
+    page = open_page(jobs, before=OPEN + stored(profile={"deg": "ba", "like": {"DaF": -1}}))
+    assert page.evaluate("F.without") == ["DaF/DaZ"]
 
 
 def test_the_sorting_place_survives_links_and_saved_searches(open_page):

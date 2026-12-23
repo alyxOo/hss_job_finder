@@ -8,7 +8,7 @@ The result is published as a web page (in German):
 
 ## Fields
 
-- **Linguistics and German as a foreign language (DaF):** teaching, linguistics, technical writing, editing,
+- **Linguistics and German as a foreign or second language (DaF/DaZ):** teaching, linguistics, technical writing, editing,
   language services, communication and related jobs, in Germany and abroad.
 - **Cultural geography:** urban and regional development, mobility, geodata, climate, migration and other jobs
   that a degree in cultural geography qualifies for, with a focus on Berlin.

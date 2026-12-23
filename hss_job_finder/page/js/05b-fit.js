@@ -13,7 +13,7 @@ const WRITING_AREAS = ["Redaktion & Lektorat", "Marketing & Kommunikation", "Tec
 const GERMAN_SPEAKING = ["DE", "AT", "LI", "CH", "LU"]
 // Wie nah ein Bereich am Fach liegt. Marketing hat mit Abstand die meisten Stellen und verlangt meist ein anderes Studium.
 const AREA_POINTS = {
-  "DaF": 14, "Linguistik": 16, "Forensische Linguistik": 12, "Sprachdienste & UX-Writing": 12, "KI-Annotation": 10,
+  [DAF]: 14, "Linguistik": 16, "Forensische Linguistik": 12, "Sprachdienste & UX-Writing": 12, "KI-Annotation": 10,
   "Redaktion & Lektorat": 6, "Geisteswissenschaften": 4, "Technische Redaktion": 2, "Bildung & Hochschule": 4,
   "Summer Schools": 0, "Marketing & Kommunikation": -14,
   "Geographie & Raumforschung": 16, "Stadt- & Regionalentwicklung": 14, "Migration & Integration": 10, "Klima & Nachhaltigkeit": 10,
@@ -22,7 +22,7 @@ const AREA_POINTS = {
 }
 const DEGREE_TEXT = FIELD === "geo"
   ? { own: "nennt Geographie als Studium", near: "nennt ein nahes Fach, etwa Planung oder Sozialwissenschaften" }
-  : { own: "nennt Linguistik oder DaF als Studium", near: "nennt ein nahes Fach, etwa Germanistik oder Geisteswissenschaften" }
+  : { own: "nennt Linguistik oder DaF/DaZ als Studium", near: "nennt ein nahes Fach, etwa Germanistik oder Geisteswissenschaften" }
 const FIT_GOOD = 70, FIT_OK = 50
 const FIT_NAMES = { good: "passt gut", ok: "passt teilweise", poor: "passt eher nicht" }
 // Textstelle aus der Anzeige: mit Auslassung, wenn sie mitten im Satz beginnt oder nach 200 Zeichen abgeschnitten ist
@@ -43,7 +43,7 @@ const yearsAsked = d => d.lv === "intern" ? 0 : Math.max(0, ...d.requirements.ma
 // die das reicht" aus. Ein oder zwei Jahre mehr Erfahrung als vorhanden gelten noch nicht als Hürde.
 const YEARS_REACH = { 0: 2, 2: 3, 3: 5 }
 function lacksOf(d) {
-  const daf = d.areas.includes("DaF"), asks = name => d.requirements.includes(name), out = []
+  const daf = d.areas.includes(DAF), asks = name => d.requirements.includes(name), out = []
   if (isMaster(d) && P.deg !== "ma") out.push("Master/Staatsexamen")
   if (degreeOf(d)[0] === "other" && !daf) out.push("anderes Studium")
   for (const h of d.hurdles)
@@ -64,7 +64,7 @@ function rateFit(d) {
   const plus = [], minus = []
   const add = (n, text) => { points += n; if (text) (n > 0 ? plus : minus).push([Math.abs(n), text]) }
   const asks = name => d.requirements.includes(name)
-  const daf = d.areas.includes("DaF")
+  const daf = d.areas.includes(DAF)
 
   // Fach: Bereich und das verlangte Studium
   const best = d.areas.reduce((a, b) => (AREA_POINTS[b] ?? 0) > (AREA_POINTS[a] ?? 0) ? b : a, d.areas[0])
@@ -100,9 +100,9 @@ function rateFit(d) {
   if (d.lv === "mid" && !P.exp) add(-9, "nicht für den Einstieg ausgeschrieben")
   if (d.lv === "senior") add(P.exp >= 3 ? 4 : -22, P.exp >= 3 ? "Leitung oder Seniorstelle" : "Leitungs- oder Seniorstelle")
 
-  // Einschreibung, DaF-Qualifikation, BAMF-Zulassung
+  // Einschreibung, DaF/DaZ-Qualifikation, BAMF-Zulassung
   if (d.hurdles.includes("Einschreibung nötig")) add(P.enrolled ? 6 : -38, P.enrolled ? "für Studierende" : "nur mit Einschreibung an der Hochschule")
-  if (daf && asks("DaF/DaZ-Qualifikation")) add(P.daf ? 6 : -10, P.daf ? "deine DaF-Qualifikation zählt" : "DaF-Qualifikation verlangt")
+  if (daf && asks("DaF/DaZ-Qualifikation")) add(P.daf ? 6 : -10, P.daf ? "deine DaF/DaZ-Qualifikation zählt" : "DaF/DaZ-Qualifikation verlangt")
   if (asks("BAMF-Zulassung")) add(P.bamf ? 10 : -5, P.bamf ? "deine BAMF-Zulassung zählt" : "BAMF-Zulassung nötig")
 
   // Sprachen. Im Ausland ist Deutsch auf hohem Niveau ein Vorteil.
@@ -164,11 +164,11 @@ function fitBadge(d) {
 }
 // Schlagwort zum verlangten Studium in der Spalte Voraussetzungen, mit der Textstelle als Hinweis
 const DEGREE_FLAG = {
-  own: [FIELD === "geo" ? "Geographie genannt" : "Linguistik/DaF genannt", "good"], near: ["nahes Fach genannt", "good"],
+  own: [FIELD === "geo" ? "Geographie genannt" : "Linguistik oder DaF/DaZ genannt", "good"], near: ["nahes Fach genannt", "good"],
   any: ["Fach egal", ""], other: ["anderes Studium", "warn"],
 }
 function degreeFlag(d) {
   const [kind, proof] = degreeOf(d)
-  if (!DEGREE_FLAG[kind] || (kind === "other" && d.areas.includes("DaF"))) return null
+  if (!DEGREE_FLAG[kind] || (kind === "other" && d.areas.includes(DAF))) return null
   return [...DEGREE_FLAG[kind], proof ? `Anzeige: ${quoted(proof)}` : ""]
 }

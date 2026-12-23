@@ -1,4 +1,4 @@
-// Umschalter Fachgebiet im Kopf: Linguistik & DaF oder Kulturgeographie. Die Wahl bleibt im Browser auf diesem Gerät,
+// Umschalter Fachgebiet im Kopf: Linguistik & DaF/DaZ oder Kulturgeographie. Die Wahl bleibt im Browser auf diesem Gerät,
 // die Seite lädt danach neu, damit Haken, Zahlen und Liste nur noch dieses Fachgebiet zeigen.
 document.querySelectorAll("#field-switch [data-field]").forEach(b => {
   b.setAttribute("aria-pressed", String(b.dataset.field === FIELD))

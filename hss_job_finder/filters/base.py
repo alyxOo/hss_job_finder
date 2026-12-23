@@ -101,7 +101,7 @@ AREAS = ("daf", "linguistics", "forensic", "computational_linguistics", "german_
          # Fachgebiet Kulturgeographie (18.12.2026), Muster in geography.py
          "geo_urban", "geo_mobility", "geo_data", "geo_climate", "geo_migration", "geo_development", "geo_tourism",
          "geography", "geo_degree")
-AREA_NAMES = {"daf": "DaF", "linguistics": "Linguistik", "forensic": "Forensische Linguistik", "computational_linguistics": "Computerlinguistik",
+AREA_NAMES = {"daf": "DaF/DaZ", "linguistics": "Linguistik", "forensic": "Forensische Linguistik", "computational_linguistics": "Computerlinguistik",
                  "german_studies": "Germanistik", "humanities": "Geisteswissenschaften", "summer_schools": "Summer Schools",
                  "techwriting": "Technische Redaktion", "annotation": "KI-Annotation",
                  "marketing": "Marketing & Kommunikation", "editorial": "Redaktion & Lektorat",
@@ -115,7 +115,7 @@ AREA_NAMES = {"daf": "DaF", "linguistics": "Linguistik", "forensic": "Forensisch
 
 # Fachgebiete: Die Seite zeigt immer eines davon, umschaltbar über einen Knopf. "ling" sind alle Bereiche bis
 # 12/2026 (DaF, Linguistik und was Absolventen damit machen), "geo" die Kulturgeographie.
-FIELDS = {"ling": "Linguistik & DaF", "geo": "Kulturgeographie"}
+FIELDS = {"ling": "Linguistik & DaF/DaZ", "geo": "Kulturgeographie"}
 GEO_FIELD_AREAS = ("geo_urban", "geo_mobility", "geo_data", "geo_climate", "geo_migration", "geo_development", "geo_tourism",
                    "geography", "geo_degree")
 

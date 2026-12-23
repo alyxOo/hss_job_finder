@@ -74,7 +74,7 @@ def test_reasons_are_named(open_page):
     page = open_page(sample())
     good, far = score(page, GOOD[0]), score(page, FAR[0])
     assert good["level"] == "good" and far["level"] == "poor" and good["score"] - far["score"] > 60
-    assert "nennt Linguistik oder DaF als Studium" in good["plus"] and "Einstieg möglich" in good["plus"] and not good["minus"]
+    assert "nennt Linguistik oder DaF/DaZ als Studium" in good["plus"] and "Einstieg möglich" in good["plus"] and not good["minus"]
     assert any("Arbeitserlaubnis für Indien" in m for m in far["minus"]) and "5 Jahre Erfahrung verlangt" in far["minus"]
     page.click(".job")
     detail = page.locator(".detail").inner_text()
