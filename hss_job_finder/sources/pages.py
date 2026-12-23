@@ -159,6 +159,7 @@ def jobs_from_links(html: str, url: str, source: str, link_contains: str, truste
                  or END_NOTE.sub("", text))
         title = CARD_DETAILS.sub("", CARD_PREFIX.sub("", title))
         title = READ_MORE.sub("", title)  # telc: title="Mehr erfahren Redakteur Testentwicklung (m/w/d)"
+        text = title if READ_MORE.sub("", text) == title else text  # Zoll: "Externer Link Mitarbeit Zollzahlstelle"
         title = GENDER_NOTE.sub(r"(\1)", title)
         # Jobware: 'Job "Titel" ansehen', Arbeitgeber und Ort stehen daneben in der Karte
         view = VIEW_LINK.match(title)
@@ -205,7 +206,7 @@ def jobs_from_links(html: str, url: str, source: str, link_contains: str, truste
                 date_text = f"20{day.group(3)}-{day.group(2)}-{day.group(1)}"
         if lead and not date_text:
             date_text = f"{lead.group(3)}-{int(lead.group(2)):02d}-{int(lead.group(1)):02d}"
-        if not place and ".personio." in url and text.startswith(title):
+        if not place and re.search(r"\.(?:personio|onlyfy)\.", url) and text.startswith(title):
             m = PERSONIO_PLACE.match(text[len(title):].strip())
             place = m.group(1).strip() if m else ""
         found.append(Job(source=source, title=title[:200], url=target, country=country, preset_area=area, trusted=trusted,
@@ -213,7 +214,7 @@ def jobs_from_links(html: str, url: str, source: str, link_contains: str, truste
     return found
 
 
-# Personio zeigt hinter dem Titel Ort und Vertragsart: "Stuttgart Teilzeit Freelancing", "Frankfurt am Main Vollzeit"
+# Personio und onlyfy zeigen hinter dem Titel Ort und Vertragsart: "Stuttgart Teilzeit Freelancing", "Leiden | Teilzeit Details"
 PERSONIO_PLACE = re.compile(r"^((?:[A-ZÄÖÜ][\wäöüß./()-]*|am|an|der|im|ob)(?:,?\s(?:[A-ZÄÖÜ][\wäöüß./()-]*|am|an|der|im|ob)){0,4}?)\s*[·,|]?\s*"
                             r"(?=Vollzeit|Teilzeit|Voll-|Freelanc|Festanstellung|Praktikum|Werkstudent|Aushilfe|Minijob|Permanent|Full|Part|Befristet)")
 LEADING_DATE = re.compile(r"^(\d{1,2})\.(\d{1,2})\.(20\d\d)\s+(?=\S)")
@@ -227,7 +228,10 @@ VIEW_LINK = re.compile(r'^(?:job|stelle|stellenangebot|stellenanzeige)\s+["„�
 # Linktexte, die nichts über die Stelle sagen. Der Titel steht dann daneben.
 NO_TITLE = re.compile(r"^(?:(?:hier\s+)?mehr(?:\s+(?:lesen|erfahren|infos?|informationen|dazu))?|weiter(?:lesen)?|details?|"
                       r"(?:link\s+)?zu[rm]?\s+(?:stellenausschreibung|stellenanzeige|stellenangebot|ausschreibung|anzeige|stelle|job)|"
-                      r"(?:vollständige\s+)?(?:stellen)?(?:ausschreibung|anzeige)(?:\s+(?:ansehen|lesen|öffnen))?|read\s+more|learn\s+more|view\s+job)"
+                      r"(?:vollständige\s+)?(?:stellen)?(?:ausschreibung|anzeige)(?:\s+(?:ansehen|lesen|öffnen))?|read\s+more|learn\s+more|"
+                      # Polizei Baden-Württemberg "Details ansehen", ISD "Job ansehen"
+                      r"(?:details?|jobs?|stelle|(?:stellen)?(?:angebot|anzeige))\s+(?:ansehen|anschauen|anzeigen|öffnen|lesen)|"
+                      r"view\s+(?:job|details?|vacancy))"
                       r"\s*(?:\(pdf\S*\)|pdf)?\s*[»>→.…]*$", re.I)
 
 
@@ -297,6 +301,7 @@ def jobs_from_addresses(html: str, url: str, source: str, link_contains: str, co
     found: dict[str, Job] = {}
     for path in re.findall(rf"((?:https?://[\w.-]+)?{re.escape(link_contains)}\d+/[a-z0-9-]+)", html.replace("\\/", "/")):
         name = re.sub(r"\s+\d+\s+fte\b.*$", "", " ".join(path.rsplit("/", 1)[1].replace("-", " ").split()))
+        name = re.sub(r"\b(?:duits|engels|frans|spaans|nederlands)\b", lambda m: m[0].capitalize(), name)  # Sprachen groß
         target = urljoin(url, path)
         if len(name) >= 6 and target not in found:
             found[target] = Job(source=source, title=name[0].upper() + name[1:], url=target, country=country, preset_area=area)
@@ -382,7 +387,7 @@ def _card_text(context: str, title: str, link_text: str = "", employer: str = ""
 GENERIC_LINK = re.compile(r"^(?:jetzt\s+|direkt\s+)?(?:bewerben|zur\s+bewerbung|details?|mehr\s+infos?|apply(?:\s+now)?|"
                           r"letzte[rn]?\s+beitrag|neueste[rn]?\s+beitrag|last\s+post)\s*[!.]?$", re.I)
 # Linkbeschriftung vor dem Titel einer Karte
-READ_MORE = re.compile(r"^(?:öffnen\s+der\s+stellenanzeige\s+für|mehr\s+erfahren|weiterlesen|read\s+more|learn\s+more|zur\s+stelle|zum\s+job)\s*[:–-]?\s+", re.I)
+READ_MORE = re.compile(r"^(?:öffnen\s+der\s+stellenanzeige\s+für|externer\s+link|mehr\s+erfahren|weiterlesen|read\s+more|learn\s+more|zur\s+stelle|zum\s+job)\s*[:–-]?\s+", re.I)
 # Datumszeilen am Ende eines Linktexts, etwa beim Börsenverein ("..., Hildesheim Eingestellt am: 11.12.2026")
 END_NOTE = re.compile(r"\s*(?:eingestellt\s+am|veröffentlicht\s+am|online\s+seit):?\s*[\d.]+\s*$", re.I)
 # Verfassungsschutz: "Dozent/-in (m/w/d (männlich/weiblich/divers))"
@@ -495,10 +500,12 @@ def page_text_hash(html: str) -> str:
 
 def fill_from_source(s: Job, entry_cfg: dict) -> None:
     """Arbeitgeber und Ort, die für alle Stellen einer Quelle gelten (Karriereseite eines Arbeitgebers, einer Stadt).
+    context: Fach aller Stellen, wenn die Titel keines nennen (ZAS: Sprachwissenschaft).
     employers: Arbeitgeber je nach Adresse der Anzeige (Polizei: lka.polizei-bw.de ist das Landeskriminalamt).
     place_unless: Stellen mit diesem Wort im Titel sind woanders, ihr Land steht im Titel (telc: Marokko)."""
     by_address = next((name for part, name in (entry_cfg.get("employers") or {}).items() if part in s.url), "")
     s.employer = by_address or entry_cfg.get("employer") or s.employer
+    s.context = " ".join(x for x in (s.context, entry_cfg.get("context", "")) if x)
     if s.place or not entry_cfg.get("place"):
         return
     if entry_cfg.get("place_unless") and re.search(entry_cfg["place_unless"], s.title, re.I):

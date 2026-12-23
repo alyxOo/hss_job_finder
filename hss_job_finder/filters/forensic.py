@@ -51,12 +51,14 @@ SECURITY_CONTEXT = re.compile(r"law\s+enforcement|polic\w*|polizei|politie|secur
 # Sicherheits- und Asylbehörden. Im Titel stehen dort nur Tätigkeiten, das Fach zeigt erst der Arbeitgeber. EU Careers nennt
 # in der Liste keinen Arbeitgeber: Analystenstellen kommen dort von Europol, Frontex oder der Asylagentur.
 AGENCY = re.compile(r"verfassungsschutz|nachrichtendienst|kriminalamt|bundesverwaltungsamt|\b(?:bka|lka|bnd|bamf|zitis|aivd|mivd|nctv)\b|"
-                    r"polizei|\bpolitie\b|marechaussee|zolldirektion|zollkriminal\w*|migration\s+und\s+flüchtlinge|naturalisatiedienst|"
-                    r"europol|eurojust|frontex|border\s+and\s+coast\s+guard|agency\s+for\s+asylum|^eu\s+careers", I)
+                    r"polizei|\bpolitie\b|marechaussee|zolldirektion|zollkriminal\w*|\bzoll\b|migration\s+und\s+flüchtlinge|naturalisatiedienst|"
+                    r"strafgerichtshof|criminal\s+court|europol|eurojust|frontex|border\s+and\s+coast\s+guard|agency\s+for\s+asylum|^eu\s+careers", I)
 AGENCY_ROLE = re.compile(
     r"operative[rn]?\s+analyse|operational\s+analyst|intelligence\s+(?:specialist|officer)|\b(?:analist|analyst|analystin)\b|"
     r"\b(?:auswerter\w*|(?:internet|telekommunikations|medien)?auswertung)\b|informationsgewinnung|internet(?:ermittl|recherch)\w*|"
-    r"language\s+analyst|audiobewerk\w*|"
+    r"language\s+(?:analyst|assistant|specialist)|audiobewerk\w*|transcri(?:ber|ption)\w*|transkri\w*|"
+    # Landeskriminalämter: "Sachbearbeitung Analyse", Meldedienst für politisch motivierte Kriminalität
+    r"sachbearbeit\w*\s+(?:im\s+bereich\s+)?analyse|politisch\s+motiviert\w*|staatsschutz\w*|"
     # Anhörung und Entscheidung im Asylverfahren, in den Niederlanden "hoor- en beslismedewerker"
     r"\bentscheider\w*|hoor\s*-?\s*en\s+beslis\w*|beslismedewerk\w*|"
     r"(?:rechts|links)?extremis\w*|islamis\w*|terroris\w*|spionage\w*", I)
@@ -68,6 +70,14 @@ ONLINE_HATE = re.compile(r"hate\s*-?\s*speech|hassrede|hasskriminalität|hass\s+
                          r"extremismus(?:forsch|monitor|analy)\w*|extremism\s+(?:research|analy)\w*|radikalisierungsforsch\w*|"
                          r"online[-\s]radicali[sz]ation", I)
 
+# Beobachtungsstellen für Hass und Extremismus im Netz (23.12.2026): Gezählt wird, wer dort Inhalte auswertet oder forscht,
+# nicht Verwaltung, Spenden, Öffentlichkeitsarbeit oder IT
+WATCHDOG = re.compile(r"\bcemas\b|hateaid|jugendschutz\.net|amadeu\s+antonio|strategic\s+dialogue", I)
+WATCHDOG_ROLE = re.compile(r"research|analy(?:st|se|tik)|monitoring|recherche|content\s+moderation|extremis|\bhate\b|hassrede|radikalisierung|"
+                           r"desinformation|disinformation|information\s+operations", I)
+WATCHDOG_NOT = re.compile(r"fundrais|spenden|\bit\b|legal|recht|finan[zc]|\bhead\b|leitung|kommunikation|communications|social\s+media|"
+                          r"project\s+manager|developer|entwickl", I)
+
 
 def _forensic(title: str, context: str = "", employer: str = "") -> int | None:
     if FORENSIC_NOT.search(title):
@@ -77,6 +87,8 @@ def _forensic(title: str, context: str = "", employer: str = "") -> int | None:
     if ONLINE_HATE.search(title):
         return 3
     if AGENCY.search(employer) and AGENCY_ROLE.search(title) and not AGENCY_NOT.search(title):
+        return 3
+    if WATCHDOG.search(employer) and WATCHDOG_ROLE.search(title) and not WATCHDOG_NOT.search(title):
         return 3
     # "Threat Intelligence" ist fast immer IT-Sicherheit. Zählt nur mit Bezug zu Personen, Gewalt oder Extremismus.
     if re.search(r"threat\s+intelligence", title, I) and not re.search(

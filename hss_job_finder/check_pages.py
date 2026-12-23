@@ -19,13 +19,14 @@ from bs4 import BeautifulSoup
 
 from . import details, filters as job_filter
 from .cli import load_config
-from .model import normalize_text
+from .model import Job, normalize_text
 from .net import USER_AGENT, Net
 from .sources import pages
 
 JOBS = re.compile(r"stelle|\bjobs?\b|/jobs?|vacan|vacat|vacature|karriere|career|ausschreib|bewerb|position|offre|empleo|[mwd]/[mwd]/[mwdx]", re.I)
 MAX_LINKS = 60
 MAX_HEADINGS = 25
+MAX_TEXT = 700
 SAMPLE_ADS = 2
 
 
@@ -46,20 +47,24 @@ def describe(html: str, url: str) -> list[str]:
     anchors = [(normalize_text(a.get_text(" ")) or normalize_text(a.get("title") or a.get("aria-label") or ""),
                 urljoin(url, a["href"]).split("#")[0]) for a in soup.find_all("a", href=True)]
     links = list(dict.fromkeys((text[:110], href) for text, href in anchors
-                               if href != url.split("#")[0] and JOBS.search(f"{text} {urlparse(href).path}")))
+                               if href != url.split("#")[0] and (JOBS.search(f"{text} {urlparse(href).path}") or href.lower().endswith(".pdf"))))
     lines = [f"Titel: {normalize_text(soup.title.get_text()) if soup.title else ''}", f"{len(anchors)} Links, {len(links)} davon zu Stellen"]
     headings = dict.fromkeys(normalize_text(h.get_text(" "))[:90] for h in soup.find_all(["h1", "h2", "h3", "h4"])
                              if not h.find_parent(["nav", "footer"]))
     headings.pop("", None)
     if headings:
         lines.append("Überschriften: " + " / ".join(list(headings)[:MAX_HEADINGS]))
+    h1 = soup.find("h1")
+    if h1 is not None:  # zeigt, warum ein Text fehlt: Köpfe, Formulare und Menüs liest das Tool nicht mit
+        lines.append("h1 steht in: " + " > ".join(reversed([el.name for el in h1.parents if el.name not in ("html", "[document]")])))
     lines += [f"eingebettet: {urljoin(url, f['src'])}" for f in soup.find_all("iframe", src=True)][:5]
     lines += [f"Feed: {urljoin(url, f['href'])}" for f in soup.select('link[type*="rss"][href], link[type*="atom"][href]')][:5]
     postings = html.count('"JobPosting"')
     if postings:
         lines.append(f"{postings} Anzeigen als JobPosting-Daten im Quelltext")
     lines += [f"- {text} | {href}" for text, href in links[:MAX_LINKS]]
-    return lines
+    text = " ".join(details.page_text(Job(source="", title="", url=url), html).split())
+    return lines + [f"Text, wie ihn das Tool liest, {len(text)} Zeichen: {text[:MAX_TEXT]}"]
 
 
 def look_at(url: str, net: Net) -> Iterator[str]:

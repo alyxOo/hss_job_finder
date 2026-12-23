@@ -552,27 +552,15 @@ sources:
         url: https://amadeu-antonio-stiftung.jobs.personio.de/
         link_contains: /job/
         country: Deutschland
-      - name: Violence Prevention Network, Stellen
-        employer: Violence Prevention Network
-        url: https://violence-prevention-network.de/ueber-uns/stellenausschreibungen/
-        link_contains: /ueber-uns/stellenausschreibungen/
-        country: Deutschland
-      - name: modus|zad (Berlin), Ausschreibungen
-        employer: modus|zad
-        url: https://modus-zad.de/ueber-uns/
-        country: Deutschland
-        place: Berlin
+      - name: ISD (Institute for Strategic Dialogue, Berlin und London), Stellen
+        employer: Institute for Strategic Dialogue (ISD)
+        url: https://isdglobal.recruitee.com/l/de/vacancies
+        link_contains: /l/de/o/
       - name: jugendschutz.net (Mainz), Stellen
         employer: jugendschutz.net
         url: https://www.jugendschutz.net/ueber-uns/stellenangebote
         country: Deutschland
         place: Mainz
-      # Die Jugendstiftung betreibt die Meldestelle REspect! für Hetze im Netz, 25 km von Stuttgart
-      - name: Jugendstiftung Baden-Württemberg, Stellen
-        employer: Jugendstiftung Baden-Württemberg
-        url: https://www.jugendstiftung.de/die-stiftung/stellenangebote/
-        country: Deutschland
-        place: Sersheim
       # Berlin, Hochschulen (geprüft 18.12.2026, ohne Prüfseite, robots.txt erlaubt beides): Das Jobportal der Berlin
       # University Alliance (HU, FU, TU, Charité und Partner) hat einen Atom-Feed. Das Stellenticket der HU ist die
       # Börse des Career Centers für Studierende, Absolventen und Alumni (Firmen, Verbände, Behörden). Die Liste steht
@@ -602,6 +590,7 @@ sources:
         url: https://www.leibniz-zas.de/de/das-zas/karriere
         link_contains: /Karriere_Stellen/
         area: linguistics
+        context: Sprachwissenschaft   # Die Titel nennen oft nur ein Projekt
         country: Deutschland
         place: Berlin
       - name: ZAS (Leibniz-Zentrum Allgemeine Sprachwissenschaft), Aktuelles
@@ -610,6 +599,7 @@ sources:
         link_contains: /aktuelles/details/news/
         skip_titles: "^(?!.*(?:\\bposition|(?<!schnitt)stelle|mitarbeiter|hilfskraft|postdoc|prakti|volont|intern(?:s|ship)))"
         area: linguistics
+        context: Sprachwissenschaft   # Die Titel nennen oft nur ein Projekt
         country: Deutschland
         place: Berlin
       - name: Cornelsen Gruppe mit Duden, Stellen
@@ -621,6 +611,20 @@ sources:
         employer: De Gruyter Brill
         url: https://de-gruyter.onlyfy.jobs/de
         link_contains: /de/job/
+      - name: ZfL (Leibniz-Zentrum für Literatur- und Kulturforschung, Berlin), Stellen
+        employer: Leibniz-Zentrum für Literatur- und Kulturforschung (ZfL)
+        area: humanities
+        url: https://www.zfl-berlin.org/stellen.html
+        link_contains: /items/stellenausschreibung
+        country: Deutschland
+        place: Berlin
+      - name: Jüdisches Museum Berlin, Stellen
+        employer: Jüdisches Museum Berlin
+        area: humanities
+        url: https://www.jmberlin.de/stellenangebote
+        link_contains: /stellenangebot-
+        country: Deutschland
+        place: Berlin
       # StepStone (Recherche 18.12.2026, geprüft 19.12.2026): Die Industrie im Raum Stuttgart schreibt dort aus (Dürr
       # Dental, BITZER, Thales, TransnetBW). Die Liste steht im HTML, robots.txt erlaubt /jobs/<begriff>/in-<ort>,
       # aber keine Folgeseiten (?page=). Deshalb viele genaue Begriffe statt weniger breiter, je 25 Treffer.
@@ -748,6 +752,18 @@ sources:
         link_contains: /job/
         country: Deutschland
         place: Stuttgart
+      - name: Staatsgalerie Stuttgart, Stellen
+        employer: Staatsgalerie Stuttgart
+        area: humanities
+        url: https://www.staatsgalerie.de/de/museum/stellenangebote
+        link_contains: softgarden.io/job/
+        country: Deutschland
+        place: Stuttgart
+      - name: Landesmedienzentrum Baden-Württemberg, Stellen
+        employer: Landesmedienzentrum Baden-Württemberg
+        url: https://www.mein-check-in.de/lmz-bw/stellenangebote
+        link_contains: /lmz-bw/position-
+        country: Deutschland
       # FaDaF (Fachverband Deutsch als Fremd- und Zweitsprache): DaF-Stellen an Hochschulen im In- und Ausland, Liste im HTML
       # (geprüft 23.12.2026, robots.txt erlaubt sie)
       - name: FaDaF, Stellenausschreibungen
@@ -862,12 +878,14 @@ sources:
         employer: Vrije Universiteit Amsterdam
         url: https://workingat.vu.nl/vacancies?n=100
         link_contains: /vacancies/
+        skip_titles: "favou?rite"
         country: Niederlande
         place: Amsterdam
       - name: Universität Amsterdam (UvA), Stellen
         employer: Universität Amsterdam
         url: https://werkenbij.uva.nl/en/vacancies?n=100
         link_contains: /en/vacancies/
+        skip_titles: "favou?rite"
         country: Niederlande
         place: Amsterdam
       - name: Universität Utrecht, Stellen
@@ -888,21 +906,33 @@ sources:
         link_contains: /vacature/
         country: Niederlande
         place: Groningen
-      - name: Instituut voor de Nederlandse Taal (Leiden), Stellen
-        employer: Instituut voor de Nederlandse Taal
-        url: https://ivdnt.org/actueel/vacatures-stages/
+      # Leiden und die Akademie der Wissenschaften (mit Meertens-Institut für Sprache und Kultur) laden ihre Listen erst per
+      # JavaScript, die Feeds sperrt die robots.txt. Deshalb nur im Browser-Skript.
+      - name: Universität Leiden, englische Stellen
+        employer: Universität Leiden
+        url: https://careers.universiteitleiden.nl/go/Engelstalige-vacatures/9653701/
+        link_contains: /job/
+        browser_only: true
         country: Niederlande
         place: Leiden
+      - name: Universität Leiden, niederländische Stellen
+        employer: Universität Leiden
+        url: https://careers.universiteitleiden.nl/go/Nederlandstalige-vacatures/9653601/
+        link_contains: /job/
+        browser_only: true
+        country: Niederlande
+        place: Leiden
+      - name: KNAW (Niederländische Akademie der Wissenschaften), Stellen
+        employer: KNAW
+        url: https://vacatures.knaw.nl/go/All-jobs/9635855/
+        link_contains: /job/
+        browser_only: true
+        country: Niederlande
       - name: Internationaler Strafgerichtshof (Den Haag), Stellen
         employer: Internationaler Strafgerichtshof
         url: https://www.icc-cpi.int/jobs/vacancies
         link_contains: "jobreqcareer?jobId="
-        country: Niederlande
-        place: Den Haag
-      - name: Internationaler Strafgerichtshof (Den Haag), Praktika
-        employer: Internationaler Strafgerichtshof
-        url: https://www.icc-cpi.int/jobs/internships-and-visiting-professionals
-        link_contains: ["jobreqcareer?jobId=", "career?career_ns=job_listing"]
+        read_ads: false   # Die Anzeigen liegen bei SuccessFactors, dessen robots.txt sie sperrt
         country: Niederlande
         place: Den Haag
       - name: Eurojust (Den Haag), Stellen

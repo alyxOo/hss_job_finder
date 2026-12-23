@@ -271,11 +271,13 @@ def test_check_pages_shows_what_a_source_offers():
       <nav><h2>Menü</h2></nav><h1>Offene Stellen</h1><h3>Volontariat Lektorat</h3>
       <iframe src="https://jobs.example.org/embed"></iframe><a href="/impressum">Impressum</a><a href="#stellen">Zu den Stellen</a>
       <a href="/karriere/lektorin#x">Lektor:in (m/w/d)</a><a href="/karriere/lektorin">Lektor:in (m/w/d)</a>
-      <script type="application/ld+json">{"@type": "JobPosting"}</script>"""
+      <a href="/files/flyer.pdf">hier</a><script type="application/ld+json">{"@type": "JobPosting"}</script>"""
     lines = check_pages.describe(html, "https://example.org/karriere")
-    assert lines == ["Titel: Karriere", "4 Links, 1 davon zu Stellen", "Überschriften: Offene Stellen / Volontariat Lektorat",
-                     "eingebettet: https://jobs.example.org/embed", "Feed: https://example.org/jobs.rss",
-                     "1 Anzeigen als JobPosting-Daten im Quelltext", "- Lektor:in (m/w/d) | https://example.org/karriere/lektorin"]
+    assert lines == ["Titel: Karriere", "5 Links, 2 davon zu Stellen", "Überschriften: Offene Stellen / Volontariat Lektorat",
+                     "h1 steht in: body", "eingebettet: https://jobs.example.org/embed", "Feed: https://example.org/jobs.rss",
+                     "1 Anzeigen als JobPosting-Daten im Quelltext", "- Lektor:in (m/w/d) | https://example.org/karriere/lektorin",
+                     "- hier | https://example.org/files/flyer.pdf",
+                     "Text, wie ihn das Tool liest, 101 Zeichen: Offene Stellen Volontariat Lektorat Impressum Zu den Stellen Lektor:in (m/w/d) Lektor:in (m/w/d) hier"]
 
 
 def test_check_pages_reads_entries_of_the_config_like_a_run():
@@ -328,3 +330,129 @@ def test_news_label_before_the_title():
     html = """<a href="/aktuelles/details/news/new1-position">Aktuell 06.10.2026 Position in Research Area Syntax and Lexicon</a>"""
     job, = pages.jobs_from_links(html, "https://zas.example/", "ZAS", "/details/news/")
     assert (job.title, job.date_text) == ("Position in Research Area Syntax and Lexicon", "2026-10-06")
+
+
+# Aus der Probe der neuen Quellen am 23.12.2026 (Workflow "Seiten prüfen")
+
+@pytest.mark.parametrize("link_text", ["Details ansehen", "Job ansehen", "Stelle anzeigen", "View details"])
+def test_link_that_only_opens_the_ad_takes_the_heading_beside_it(link_text):
+    """Polizei Baden-Württemberg: Alle Stellen der anderen Präsidien hießen "Details ansehen", auch die der Auswerter."""
+    html = f"""<div class="karte"><h3>Sachbearbeiter/in Operative Analyse</h3><p>PP Aalen</p>
+               <a href="https://ppaalen.example/stellenangebote/sachbearbeiter-in-operative-analyse/">{link_text}</a></div>
+               <div class="karte"><h3>Hausmeister/in (w/m/d)</h3>
+               <a href="https://ppaalen.example/stellenangebote/hausmeister-in/">{link_text}</a></div>"""
+    found = pages.jobs_from_links(html, "https://ppstuttgart.example/", "Polizei", "/stellenangebote/")
+    assert [s.title for s in found] == ["Sachbearbeiter/in Operative Analyse", "Hausmeister/in (w/m/d)"]
+
+
+def test_link_that_only_opens_the_ad_falls_back_to_the_address():
+    html = """<a href="https://lka.example/stellenangebote/islamwissenschaftlerin-islamwissenschaftler-w-m-d/">Details ansehen</a>
+              <a href="https://lka.example/stellenangebote/reinigungskraft-w-m-d/">Details ansehen</a>"""
+    found = pages.jobs_from_links(html, "https://ppstuttgart.example/", "Polizei", "/stellenangebote/")
+    assert found[0].title.startswith("Islamwissenschaftlerin Islamwissenschaftler")
+
+
+def test_external_link_label_is_not_part_of_the_title():
+    html = '<a href="https://portal.example/erec/?jobId=77"><span>Externer Link</span> Mitarbeit Zollzahlstelle</a>'
+    assert pages.jobs_from_links(html, "https://zoll.example/", "Zoll", "erec/?jobId=")[0].title == "Mitarbeit Zollzahlstelle"
+
+
+def test_place_on_the_cards_of_onlyfy():
+    """De Gruyter Brill sucht in Berlin und in Leiden, der Ort steht nur auf der Karte."""
+    html = """<a href="/de/job/abc"><h3>Associate Editor Linguistics</h3><span>Leiden | Teilzeit</span> <span>Details</span></a>
+              <a href="/de/job/def"><h3>Marketing Manager DACH (f/m/d)</h3><span>Berlin | Vollzeit</span> <span>Details</span></a>"""
+    found = pages.jobs_from_links(html, "https://verlag.onlyfy.jobs/de", "Verlag", "/de/job/")
+    assert [(s.title, s.place) for s in found] == [("Associate Editor Linguistics", "Leiden"), ("Marketing Manager DACH (f/m/d)", "Berlin")]
+
+
+def test_titles_from_addresses_write_the_language_with_a_capital():
+    html = 'x "https://www.meesterbaan.nl/vacature/374605/docent-duits-1e-graads" y'
+    job, = pages.jobs_from_addresses(html, "https://www.meesterbaan.nl/vacatures/duits/utrecht", "MeesterBaan", "/vacature/")
+    assert job.title == "Docent Duits 1e graads"
+
+
+def test_entry_can_name_the_subject_of_all_its_jobs():
+    """ZAS Berlin: "PhD position in project THEVHY" nennt kein Fach, aber alle Stellen dort sind Sprachwissenschaft."""
+    class Offline:
+        def text(self, url, **kw):
+            return '<a href="/Karriere_Stellen/a.pdf">Interns for project "Oral literacy of Greek-German children"</a>'
+
+    entry = {"name": "ZAS", "url": "https://zas.example/karriere", "link_contains": "/Karriere_Stellen/", "area": "linguistics", "context": "Sprachwissenschaft"}
+    job, = pages.watch(Offline(), entry, {})
+    assert F.score(job, [], ["linguistics"]) and job.areas == ["linguistics"]
+
+
+class OnePage:
+    """Liefert feste Antworten je Adresse und merkt sich die Abrufe."""
+    def __init__(self, answers):
+        self.answers, self.requested = answers, []
+
+    def get(self, url, **kw):
+        self.requested.append(url)
+        r = requests.Response()
+        r.status_code, r.url = 200, url
+        r._content, r.headers["Content-Type"] = self.answers[url]
+        r.encoding = "utf-8"
+        return r
+
+
+def test_text_outside_an_empty_main_is_read(monkeypatch):
+    """CeMAS: <main> ist nur ein leerer Rahmen, der Text steht daneben."""
+    from hss_job_finder import details
+    html = f"<body><main><div></div></main><div><h1>Researcher:in</h1><p>{'Studium der Sprachwissenschaft. ' * 12}</p></div><footer>Impressum</footer></body>"
+    net = OnePage({"https://c.example/jobs/r": (html.encode(), "text/html")})
+    text = details.fetch_text(net, Job(source="C", title="Researcher:in", url="https://c.example/jobs/r"))
+    assert "Studium der Sprachwissenschaft" in text and "Impressum" not in text
+
+
+def test_onlyfy_ads_are_read_from_their_print_page():
+    """Die Anzeigenseite von onlyfy lädt den Text erst per JavaScript, die verlinkte Druckansicht enthält ihn."""
+    from hss_job_finder import details
+    page = '<body><a href="https://v.onlyfy.jobs/candidate/job/print/abc?mode=print&amp;lang=de"></a></body>'
+    net = OnePage({"https://v.onlyfy.jobs/de/job/abc": (page.encode(), "text/html"),
+                   "https://v.onlyfy.jobs/candidate/job/print/abc?mode=print&lang=de": (b"<body><p>Degree in linguistics or a related field</p></body>", "text/html")})
+    text = details.fetch_text(net, Job(source="V", title="Associate Editor", url="https://v.onlyfy.jobs/de/job/abc"))
+    assert text == "Degree in linguistics or a related field"
+
+
+def test_short_notice_reads_the_attached_pdf(monkeypatch):
+    """ZAS Berlin: Die Meldung hat drei Sätze, Frist und Anforderungen stehen im PDF."""
+    from hss_job_finder import details
+    monkeypatch.setattr(details, "pdf_text", lambda data: "Deadline: 31 October 2026. PhD in linguistics required.")
+    html = """<main><h1>Position in Research Area Syntax</h1><p>invites applications.</p><a href="/files/datenschutz.pdf">Datenschutz</a>
+              <a href="/files/position_syntax.pdf">Full announcement</a></main>"""
+    net = OnePage({"https://z.example/news/1": (html.encode(), "text/html"), "https://z.example/files/position_syntax.pdf": (b"%PDF", "application/pdf")})
+    text = details.fetch_text(net, Job(source="Z", title="Position in Research Area Syntax", url="https://z.example/news/1"))
+    assert "invites applications" in text and "31 October 2026" in text
+    long = "<main><p>" + "Aufgaben und Anforderungen. " * 60 + '</p><a href="/files/flyer.pdf">Flyer</a></main>'
+    net = OnePage({"https://z.example/news/2": (long.encode(), "text/html")})
+    details.fetch_text(net, Job(source="Z", title="Stelle", url="https://z.example/news/2"))
+    assert net.requested == ["https://z.example/news/2"]  # ausführliche Anzeigen brauchen den Anhang nicht
+
+
+@pytest.mark.parametrize("title, employer", [
+    ("Sachbearbeiter/in Operative Analyse", "Polizei Baden-Württemberg"),
+    ("LKA - Sachbearbeitung Analyse (m/w/d) - Kriminalpolizeiliche Meldedienste Politisch motivierte Kriminalität - EG 6 TV-L gesucht", "Landeskriminalamt Niedersachsen"),
+    ("(Junior) Researcher:in mit Schwerpunkt Nihilistic Violent Extremism (m/w/d)", "CeMAS"),
+    ("Counter-Hate and Extremism Intern", "Institute for Strategic Dialogue"),
+    ("Mitarbeiter:in Monitoring und Recherche (m/w/d)", "jugendschutz.net"),
+    ("Associate Analyst (P-2)", "Internationaler Strafgerichtshof"),
+    ("Transcriber (German)", "Internationaler Strafgerichtshof"),
+])
+def test_forensic_linguistics_finds_the_new_employers(title, employer):
+    job = Job(source="Probe", title=title, employer=employer, url="u")
+    assert F.score(job, [], ["forensic"]) and "forensic" in job.areas
+
+
+@pytest.mark.parametrize("title, employer", [
+    ("IT Support Administration", "HateAid"), ("Campaigning Fundraising", "HateAid"), ("Head of Legal & Policy", "HateAid"),
+    ("Hausmeister/in (w/m/d)", "Polizei Baden-Württemberg"), ("Mitarbeiterin/Mitarbeiter (w/m/d) als Reinigungskraft", "Landeskriminalamt Baden-Württemberg"),
+    ("Islamwissenschaftlerin Islamwissenschaftler (w/m/d)", "Landeskriminalamt Baden-Württemberg"),  # verlangt genau dieses Fach
+    ("Mitarbeit Zollzahlstelle", "Zoll"), ("Sachbearbeitung im Bereich Data Science für die Financial Intelligence Unit (FIU)", "Zoll"),
+    ("Senior Investigator", "Internationaler Strafgerichtshof"), ("Fire and Safety Officer (G-7)", "Internationaler Strafgerichtshof"),
+    ("Project Manager Consultant Strong Cities Network", "Institute for Strategic Dialogue"),
+    ("Kommunikationsmanager:in (m/w/d)", "CeMAS"),
+])
+def test_forensic_linguistics_leaves_other_jobs_of_these_employers_out(title, employer):
+    assert not F.score(Job(source="Probe", title=title, employer=employer, url="u"), [], ["forensic"])
+

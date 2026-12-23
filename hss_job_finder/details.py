@@ -15,7 +15,7 @@ import threading
 import time
 from collections import defaultdict
 from datetime import date
-from urllib.parse import unquote, urlparse
+from urllib.parse import unquote, urljoin, urlparse
 
 from bs4 import BeautifulSoup
 
@@ -63,7 +63,10 @@ def _soup_text(soup: BeautifulSoup) -> str:
             el.decompose()
     _cut_similar_jobs(soup)
     main = soup.find("main") or soup.find("article") or soup.body or soup
-    return normalize_text(main.get_text("\n"))[:MAX_CHARS]
+    text = normalize_text(main.get_text("\n"))
+    if len(text) < 20 and soup.body is not None:  # CeMAS: <main> ist nur ein leerer Rahmen, der Text steht daneben
+        text = normalize_text(soup.body.get_text("\n"))
+    return text[:MAX_CHARS]
 
 
 # ---------- strukturierte Daten der Anzeigenseite (schema.org JobPosting als JSON-LD) ----------
@@ -190,6 +193,37 @@ def ba_text(net: Net, url: str, posting: Job | None = None) -> str:
     return normalize_text(" ".join(parts))[:MAX_CHARS]
 
 
+SHORT_NOTICE = 1200  # Zeichen: Kürzere Seiten sind oft nur eine Meldung, die Anzeige selbst liegt als Datei daneben
+AD_FILE = re.compile(r"ausschreib|stelle|\bjobs?\b|position|vacan|vacat|postdoc|phd|prakti|intern|announce|anzeige|call", re.I)
+NOT_THE_AD = re.compile(r"datenschutz|privacy|dsgvo|gdpr|formular|application\s*form|satzung|flyer|brosch|leitfaden|tarif|vergütung|besoldung", re.I)
+
+
+def _other_page(html: str, url: str) -> str:
+    """Adresse mit dem vollen Text einer Seite, die ihn selbst nicht zeigt: die Druckansicht von onlyfy (die Anzeige lädt
+    dort erst per JavaScript) oder das PDF zu einer kurzen Meldung (ZAS Berlin). Nur auf demselben Server."""
+    soup = BeautifulSoup(html, "lxml")
+    links = [(normalize_text(a.get_text(" ")), urljoin(url, a["href"])) for a in soup.find_all("a", href=True)]
+    links = [(text, href) for text, href in links if urlparse(href).netloc == urlparse(url).netloc]
+    printed = next((href for _, href in links if "/candidate/job/print/" in href), "")
+    files = list(dict.fromkeys(href for text, href in links if urlparse(href).path.lower().endswith(".pdf")
+                               and not NOT_THE_AD.search(f"{text} {href}")))
+    named = [f for f in files if AD_FILE.search(f)]
+    return printed or (named[0] if named else files[0] if len(files) == 1 else "")
+
+
+def _with_other_page(net: Net, posting: Job, text: str, html: str) -> str:
+    other = _other_page(html, posting.url) if len(text) < SHORT_NOTICE else ""
+    if not other:
+        return text
+    try:
+        response = net.get(other)
+        more = pdf_text(response.content) if urlparse(other).path.lower().endswith(".pdf") else page_text(posting, response.text)
+    except Exception as e:  # noqa: BLE001  die Meldung selbst ist gelesen, der Anhang ist nur eine Ergänzung
+        log.info("Anhang nicht lesbar: %s (%s)", other, type(e).__name__)
+        return text
+    return f"{text}\n{more}".strip()[:MAX_CHARS]
+
+
 def fetch_text(net: Net, posting: Job) -> str:
     url = posting.url
     if url.startswith(ba.DETAIL_URL):
@@ -207,7 +241,7 @@ def fetch_text(net: Net, posting: Job) -> str:
     if "html" in kind or not kind:
         if not response.encoding or response.encoding.lower() == "iso-8859-1":
             response.encoding = response.apparent_encoding
-        return page_text(posting, response.text)
+        return _with_other_page(net, posting, page_text(posting, response.text), response.text)
     return ""
 
 
