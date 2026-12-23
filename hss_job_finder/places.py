@@ -18,6 +18,8 @@ _NEXT_FIELD = (r"(?=\s*(?:Web Address|Minimum Education|Job Title|Job Rank|Dates
                r"Specialty Areas|Host Institution|Coordinating Institution|Website|Tuition|Registration)\b|\s*$)")
 LABELLED = [
     re.compile(r"(?<![a-z])(?:Job )?Location:\s*([^:|]{2,70}?)" + _NEXT_FIELD),
+    # interamt.de: "Einsatzort PLZ / Ort: 70499 Stuttgart"
+    re.compile(r"\bEinsatzort\s+PLZ\s*/\s*Ort\s*:?\s*\d{5}\s+([A-ZÄÖÜ][\wäöüß.-]+(?:\s(?:am|an der|im|bei|ob der)\s[A-ZÄÖÜ][\wäöüß]+)?)"),
     re.compile(r"\b(?:Arbeitsort|Dienstort|Einsatzort|Beschäftigungsort|Standort)\s*:\s*"
                r"([A-ZÄÖÜ][\wäöüß.-]+(?:\s(?:am|an der|im|bei|ob der)\s[A-ZÄÖÜ][\wäöüß]+)?)"),
 ]

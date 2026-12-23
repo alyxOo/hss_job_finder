@@ -29,7 +29,7 @@ EDUCATION_TITLE = re.compile(
     r"international(?:es|e)?\s+(?:office|büro|relations)|auslandsamt|studierendenmobilität|erasmus\w*|incoming[-\s]?koordinat\w*|"
     r"outgoing[-\s]?koordinat\w*|mobilitätskoordinat\w*|internationale[rn]?\s+studierende\w*|studienberat\w*|"
     r"studiengang(?:s)?(?:manag|koordinat)\w*|studienkoordinat\w*|studienganggestalt\w*|graduiertenförder\w*|"
-    r"integrationskoordinat\w*|bildungsberat\w*|(?:politische|kulturelle|historische)[rn]?\s+bildung|demokratiebildung|"
+    r"integrationskoordinat\w*|integration\s+durch\s+(?:ausbildung|arbeit|bildung|qualifizierung|sprache)\b|kümmerer-?\s?projekt\w*|bildungsberat\w*|(?:politische|kulturelle|historische)[rn]?\s+bildung|demokratiebildung|"
     r"studienbüro|studierendensekretariat\w*|studierendenservice|studierendenberat\w*|seminarreferent\w*|"
     r"studienrichtungsmanag\w*|internationale[rn]?\s+(?:hochschul)?(?:programme|kooperation\w*|partnerschaft\w*)|"
     r"programmverantwortlich\w*|(?:mitarbeiter|referent|koordinat)\w*[^.]{0,60}\b(?:vhs|volkshochschul\w*)\b|"

@@ -378,6 +378,8 @@ def _usable(s: Job, entry: dict | None) -> bool:
         return False  # Lehrkräfte an Schulen in NL und BE werden erst ab 20.12.2026 erkannt
     if "sm" not in entry and s.areas != ["summer_schools"]:
         return False  # verlangtes Studium (Passung) und die strengere Master-Regel gibt es erst ab 23.12.2026
+    if entry.get("read") and entry.get("sm") and {job_filter.field_of(a) for a in s.areas} - set(entry["sm"]):
+        return False  # die Passung wird je Fachgebiet gemerkt, hier ist ein Fachgebiet dazugekommen
     if "gp" not in entry and CUT_OFF_SALARY.match(entry.get("g") or "") and s.areas != ["summer_schools"]:
         return False  # bis 23.12.2026 wurde aus "€ 3000" der Betrag "€ 300"
     return not ("marketing" in s.areas and "bd" not in entry)

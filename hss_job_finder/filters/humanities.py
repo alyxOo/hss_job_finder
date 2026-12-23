@@ -65,7 +65,9 @@ HUM_STRONG = [
 # Linguistik: Fachbegriffe, die allein eine Linguistik-Stelle anzeigen
 LING_STRONG = [
     re.compile(r"linguisti(k|cs?)\b|linguist(in|en|innen)?\b|linguistisch|ling[uü]ist(?:e|a|as|i|ique|ica|ico)s?\b|"
-               r"lingüístic[ao]s?\b|linguistique", I),
+               r"lingüístic[ao]s?\b|linguistique|linguïst\w*|taalwetenschap\w*|"
+               # Abteilungen des MPI für Psycholinguistik in Nijmegen
+               r"psychology\s+of\s+language|multimodal\s+language|language\s+(?:evolution|comprehension|cognition)\b", I),
     re.compile(r"sprachwissenschaft|sprachwissenschaftlich|germanistische\w*\s+(linguistik|sprachwissenschaft)", I),
     re.compile(r"\b(phonetik|phonetics|phonolog\w*|"
                r"soziolinguist\w*|sociolinguist\w*|psycholinguist\w*|neurolinguist\w*|korpuslinguist\w*|"

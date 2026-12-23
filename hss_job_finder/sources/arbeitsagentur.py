@@ -203,7 +203,7 @@ def search(net: Net, cfg: dict) -> list[Job]:
         for kind in offer_types:
             nationwide_complete = False
             for place in places:
-                if place.get("where") and nationwide_complete:
+                if place.get("where") and (nationwide_complete or term in (place.get("skip_terms") or ())):
                     continue
                 complete = False
                 for page in range(1, max_pages + 1):

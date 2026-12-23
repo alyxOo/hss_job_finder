@@ -80,7 +80,7 @@ def business_degree_required(text: str) -> str:
 
 
 # Video- und Bildbearbeitung ("Video Editor", "Animatic Editor") ist keine Textredaktion
-VIDEO_EDITING = re.compile(r"v[ií]d[eé]o|vedio|film|audiovisu\w*|multimedia|animat\w*|photo|foto|cutter|motion|youtube|tiktok|reels|"
+VIDEO_EDITING = re.compile(r"v[ií]d[eé]o|vedio|film|audiovisu\w*|multimedia(?!-?\s?(?:reporter|redakt|journalis))|animat\w*|photo|foto|cutter|motion|youtube|tiktok|reels|"
                            r"autocad|draft\w*|\bgis\b|\bads?\b|\bugc\b|data\s+editor|\bavid\b|picture|visual|\barte\b|camera|kamera|clips?\b|"
                            r"střih\w*|montador\w*|monteur\w*\s+vid", I)
 

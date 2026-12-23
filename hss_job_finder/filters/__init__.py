@@ -73,7 +73,7 @@ from .linguistics import (  # noqa: F401
     _LANGUAGE_NAMES,
 )
 from .geography import ENGINEER_TITLE, GEO_AREAS, GEO_NOT, _geography, near_berlin  # noqa: F401
-from .forensic import FORENSIC_ANALYST, FORENSIC_CORE, FORENSIC_NOT, SECURITY_CONTEXT, _forensic  # noqa: F401
+from .forensic import AGENCY, FORENSIC_ANALYST, FORENSIC_CORE, FORENSIC_NOT, SECURITY_CONTEXT, _forensic  # noqa: F401
 from .annotation import (  # noqa: F401
     AI_CONTEXT,
     ANNOTATION_GERMAN,
@@ -199,7 +199,7 @@ def areas_of(posting: Job) -> dict[str, int]:
     found.update(_media(title))
     if _education(title, posting.source):
         found["education"] = 3
-    forensic = _forensic(title, posting.context)
+    forensic = _forensic(title, posting.context, posting.employer or posting.source)
     if forensic is not None:
         found["forensic"] = forensic
     annotation = _annotation(posting, title)
@@ -244,12 +244,11 @@ AREA_NOT = {"education": EDUCATION_NOT, "marketing": MEDIA_NOT, "editorial": MED
 
 def in_field(posting: Job, area: str) -> bool:
     """Stellen aus einer Suche für die Kulturgeographie (field "geo", oder ein gemerkter Bereich der Kulturgeographie)
-    bekommen nur Bereiche dieses Fachgebiets. So bleiben die Stellen für Linguistik und DaF dieselben wie vorher.
+    zählen auch für Linguistik und DaF: Am 23.12.2026 fehlten so eine OSINT-Stelle in Berlin mit dem Beruf
+    Sprachwissenschaftler/in und Volontariate. Nur Marketing bleibt draußen, davon bringen diese Suchen zu viel Fremdes.
     Umgekehrt bekommen Stellen aus den übrigen Suchen Bereiche der Kulturgeographie nur in Berlin und Umgebung."""
-    field = posting.field or ("geo" if posting.preset_area in GEO_FIELD_AREAS else "")
-    if field:
-        return field_of(area) == field
-    # Stellen aus den Suchen für Linguistik und DaF zählen nur in Berlin und Umgebung zur Kulturgeographie
+    if posting.field == "geo" or posting.preset_area in GEO_FIELD_AREAS:
+        return area != "marketing"
     return field_of(area) == "ling" or near_berlin(posting)
 
 

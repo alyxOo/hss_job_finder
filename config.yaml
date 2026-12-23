@@ -53,7 +53,7 @@ max_age_days: 60
 #   geo_degree         verwandte Stellen in Berlin, deren verlangtes Studium Kulturgeographie erfüllt (Sozial-, Geistes-,
 #                      Kulturwissenschaften, beliebige Fachrichtung), auch ohne Geo-Wort im Titel
 # Marketing, Redaktion und Bildung haben sehr viele Stellen: Sie werden nur im Umkreis und bundesweit mit Homeoffice
-# gesucht (local_areas bei Arbeitsagentur und Indeed).
+# gesucht (local_areas bei Arbeitsagentur und Indeed), Redaktion und Bildung dazu in Berlin und Umgebung.
 # Studienplätze für ein Bachelorstudium (auch dual) werden nie aufgenommen, Master und Promotion schon.
 # Auf der Kommandozeile überschreibbar, z. B.:  hss_job_finder --areas linguistics
 areas: [daf, linguistics, forensic, humanities, techwriting, annotation, marketing, editorial, language_services, education,
@@ -148,8 +148,10 @@ sources:
     search_terms_linguistics: [Linguistik, Sprachwissenschaft, Germanistik, Korpuslinguistik,
                               Phonetik, Terminologie, Lexikographie]
     # Forensik (Recherche 18.12.2026): so heißen die Stellen bei LKA und BKA ("Sachverständige für Sprach- und Audioanalyse")
+    # 23.12.2026: "OSINT Analyst" fand die OSINT-Stelle des Verfassungsschutzes in Berlin nicht (Beruf Sprachwissenschaftler/in),
+    # deshalb nur noch "OSINT". Dazu die Behörden selbst, der Filter nimmt daraus nur Auswertung, Analyse und Sprache.
     search_terms_forensic: [forensische Linguistik, Autorenerkennung, Sprechererkennung, Audioanalyse, Kriminalanalyst,
-                            OSINT Analyst]
+                            OSINT, Verfassungsschutz, Landeskriminalamt, Desinformation]
     search_terms_computational_linguistics: [Computerlinguistik, Computerlinguist, NLP]
     search_terms_humanities: [Geisteswissenschaftler, Lektorat, Redaktion Verlag, Korrektorat,
                                          Wissenschaftskommunikation, Kulturmanagement, Volontariat, Kulturvermittlung,
@@ -180,9 +182,14 @@ sources:
     search_terms_techwriting: [Technischer Redakteur, Technische Redaktion, Technical Writer,
                                Technische Dokumentation Redakteur, Technischer Autor, Redakteur Dokumentation,
                                Content Designer, Technical Content Editor, Technical Publication]
+    # without: Begriffe, die nur diese Bereiche brauchen, sucht das Tool an diesem Ort nicht. Berlin (23.12.2026) ohne
+    # Marketing: davon gibt es dort zu viel Fachfremdes. Was bundesweit vollständig kommt, wird vor Ort nicht noch einmal gesucht.
     locations:
       - where: Stuttgart
         radius: 50
+      - where: Berlin
+        radius: 50
+        without: [marketing]
       - {}            # leerer Eintrag heißt ganz Deutschland
     # Kulturgeographie: eigene Suche nur hier (Berlin mit 50 km Umkreis, darin Potsdam und das Umland).
     # Begriffe geprüft am 18.12.2026 mit den Treffern in Berlin. Gar nicht erst aufgenommen, weil sie fast nur Fremdes
@@ -252,9 +259,9 @@ sources:
     max_details: 40
     searches:
       - countries: [nl]
-        title: [Duits, Deutsch, German]
+        title: [Duits, Deutsch, German, linguist, taalkundige]
       - countries: [be]
-        title: [Duits, allemand, Deutsch, German]
+        title: [Duits, allemand, Deutsch, German, linguist]
       - countries: [lu]
         title: [allemand, Deutsch, German]
       - countries: [at]
@@ -302,12 +309,16 @@ sources:
         area: daf
       # Uni Tübingen: die acht neuesten Stellen je Seite, darunter DaF (International Office), Linguistik und der
       # Universitätsverlag. Zwei Seiten, damit bei vielen neuen Stellen an einem Tag nichts durchrutscht (12/2026)
+      # area: humanities bei Hochschulen, Archiven und dem ifa (23.12.2026): Titel wie "Akademische/r Mitarbeiter/in" nennen kein
+      # Fach. Das Tool liest dann alle Anzeigen und zeigt die, die ein geisteswissenschaftliches Studium verlangen.
       - name: Uni Tübingen, Freie Stellen
         employer: Universität Tübingen
+        area: humanities
         url: https://uni-tuebingen.de/universitaet/karriere/freie-stellen/
         link_contains: newsfullview-stellenangebote
       - name: Uni Tübingen, Freie Stellen (Seite 2)
         employer: Universität Tübingen
+        area: humanities
         url: https://uni-tuebingen.de/universitaet/karriere/freie-stellen/seite/2/
         link_contains: newsfullview-stellenangebote
       - name: hochschul-job.de, Geisteswissenschaften
@@ -394,6 +405,7 @@ sources:
         trusted: true
       - name: ifa Stuttgart, Jobportal
         employer: Institut für Auslandsbeziehungen (ifa)
+        area: humanities
         url: https://ifa-portal.rexx-recruitment.com/stellenangebote.html
         link_contains: "-de-j"
       # Sprachenverlage und Prüfungsanbieter (Recherche 15.12.2026): Lehrwerksredaktion, Testentwicklung, Prüfungen im Ausland.
@@ -485,12 +497,44 @@ sources:
         more_pages: 5
         page_start: 2
         country: Deutschland
+      # Weitere Behörden, die Sprache auswerten oder Asylverfahren führen (Recherche 23.12.2026, Listen im HTML, Abruf ohne
+      # Sperre). BAMF: Entscheider hören Asylsuchende an, auch in Stuttgart-Weilimdorf. Die Anzeigen liegen bei interamt.de, das
+      # Fragezeichen im Muster behält die Nummer der Stelle in der Adresse.
+      - name: BAMF, Stellenausschreibungen
+        employer: Bundesamt für Migration und Flüchtlinge
+        url: https://www.bamf.de/DE/Karriere/Stellenausschreibungen/stellenausschreibungen-node.html
+        link_contains: "interamt.de/koop/app/stelle?"
+        country: Deutschland
+      # Die Liste der Polizei Stuttgart zeigt die Stellen aller Dienststellen im Land (39 am 23.12.2026), auch die des
+      # Landeskriminalamts in Stuttgart. Passend sind Auswertung, operative Analyse und Kriminaltechnik.
+      - name: Polizei Baden-Württemberg mit Landeskriminalamt
+        employer: Polizei Baden-Württemberg
+        employers: {"//lka.": Landeskriminalamt Baden-Württemberg}
+        url: https://ppstuttgart.polizei-bw.de/stellenangebote/
+        link_contains: /stellenangebote/
+        country: Deutschland
+      # Verfassungsschutz (Berlin und Köln): Diese Seite zeigt nur wenige Stellen, die volle Suche sperrt die robots.txt. Den
+      # Rest finden "OSINT" und "Verfassungsschutz" bei Arbeitsagentur und Indeed.
+      - name: Bundesamt für Verfassungsschutz
+        employer: Bundesamt für Verfassungsschutz
+        url: https://verfassungsschutz.de/de/karriere/stellenangebote
+        link_contains: /SharedDocs/stellenangebote/
+        country: Deutschland
       # Berlin, Hochschulen (geprüft 18.12.2026, ohne Prüfseite, robots.txt erlaubt beides): Das Jobportal der Berlin
       # University Alliance (HU, FU, TU, Charité und Partner) hat einen Atom-Feed. Das Stellenticket der HU ist die
       # Börse des Career Centers für Studierende, Absolventen und Alumni (Firmen, Verbände, Behörden). Die Liste steht
       # als Tabelle im HTML, jede Zeile verlinkt Nummer, Firma, Titel und Datum, link_selector nimmt die Titelspalte.
       - name: Berlin University Alliance, Jobportal
+        area: humanities
         url: https://jobs.berlin-university-alliance.de/stellenangebote.atom
+        country: Deutschland
+        place: Berlin
+      # FU Berlin, Fachbereich mit Germanistik, Linguistik und Philologien (23.12.2026, gerade ohne offene Stellen). Die
+      # Stellen des Berliner Hochschulportals oben fehlen, wenn es GitHub nicht antwortet.
+      - name: FU Berlin, Philosophie und Geisteswissenschaften
+        employer: Freie Universität Berlin
+        url: https://www.fu-berlin.de/universitaet/beruf-karriere/jobs/wiss/16_fb-philosophie-und-geisteswissenschaften/index.rss
+        area: humanities
         country: Deutschland
         place: Berlin
       - name: HU Berlin, Stellenticket
@@ -531,6 +575,10 @@ sources:
         country: Deutschland
       - name: StepStone Stuttgart, linguist
         url: https://www.stepstone.de/jobs/linguist/in-stuttgart
+        link_contains: /stellenangebote--
+        country: Deutschland
+      - name: StepStone Stuttgart, linguistik
+        url: https://www.stepstone.de/jobs/linguistik/in-stuttgart
         link_contains: /stellenangebote--
         country: Deutschland
       - name: StepStone Stuttgart, computerlinguist
@@ -588,6 +636,7 @@ sources:
       # Deutsches Literaturarchiv Marbach (25 km von Stuttgart): Editionen, Archiv, Museum, Volontariate. Liste im HTML,
       # robots.txt erlaubt sie mit 5 s Abstand.
       - name: Deutsches Literaturarchiv Marbach, Stellen
+        area: humanities
         url: https://www.dla-marbach.de/ueber-uns/stellenangebote/
         link_contains: /aktuelle-stellenangebote/
         country: Deutschland
@@ -634,6 +683,7 @@ sources:
         url: https://www.kulturmanagement.net/Stellenmarkt,5.rss
       # Berlin-Brandenburgische Akademie der Wissenschaften: Wörterbücher, Editionen, Koordination. Liste im HTML, keine robots.txt.
       - name: Berlin-Brandenburgische Akademie der Wissenschaften, Stellen
+        area: humanities
         url: https://www.bbaw.de/stellenangebote
         link_contains: /stellenangebote/stellenausschreibung
         country: Deutschland
@@ -689,6 +739,13 @@ sources:
         url: https://kombijde.politie.nl/vacatures
         link_contains: /vacatures/
         country: Niederlande
+      # MPI für Psycholinguistik in Nijmegen (23.12.2026): Sprachforschung auf Englisch, Praktika und Stellen in den Abteilungen
+      - name: MPI für Psycholinguistik (Nijmegen), Stellen
+        employer: Max-Planck-Institut für Psycholinguistik
+        url: https://www.mpi.nl/career-education/vacancies
+        link_contains: /vacancies/vacancy/
+        country: Niederlande
+        place: Nijmegen
       # Das Browser-Skript liest trotzdem diese Suchseiten, einmal pro Lauf mit Pause (Entscheidung vom 16.12.2026),
       # die einzelnen Anzeigen aber nicht (read_ads: false). Bei einer Sicherheitsabfrage hört es auf.
       # Die Anzeigenseiten von Glassdoor zeigen eine Sicherheitsabfrage (Cloudflare, geprüft am 16.12.2026). Steht
@@ -758,6 +815,32 @@ sources:
         url: https://www.hu-berlin.de/universitaet/arbeiten-an-der-hu/stellenangebote
         link_contains: /stellenangebote/details/
         browser_only: true
+      # Berliner Karriereportal für Linguistik und DaF (23.12.2026), sonst wie die Einträge der Kulturgeographie unten: Dort
+      # schreiben das LKA Berlin (Sprach- und Audioanalyse), Volkshochschulen und Bibliotheken der Bezirke aus.
+      - name: Berliner Karriereportal, Sprachwissenschaft
+        url: https://www.karriereportal-stellen.berlin.de/stellenangebote.html?filter%5Bvolltext%5D=Sprachwissenschaft
+        link_contains: -de-j
+        more_pages: 2
+        page_param: start
+        page_step: 20
+        browser_only: true
+        ignore_robots: true
+      - name: Berliner Karriereportal, Germanistik
+        url: https://www.karriereportal-stellen.berlin.de/stellenangebote.html?filter%5Bvolltext%5D=Germanistik
+        link_contains: -de-j
+        more_pages: 2
+        page_param: start
+        page_step: 20
+        browser_only: true
+        ignore_robots: true
+      - name: Berliner Karriereportal, Volkshochschule
+        url: https://www.karriereportal-stellen.berlin.de/stellenangebote.html?filter%5Bvolltext%5D=Volkshochschule
+        link_contains: -de-j
+        more_pages: 2
+        page_param: start
+        page_step: 20
+        browser_only: true
+        ignore_robots: true
       # jobsgopublic: Suche über ?search=, Liste im HTML, robots.txt erlaubt sie (Crawl-delay 10), im Browser am
       # 18.12.2026 ohne Prüfseite. /vacancies?keywords= leitete nur auf alle Stellen um.
       - name: jobsgopublic, forensic
@@ -849,15 +932,19 @@ sources:
         url: https://www.fu-berlin.de/universitaet/beruf-karriere/jobs/wiss/24_fb-geowissenschaften/index.rss
         field: geo
         place: Berlin
-      # TU Berlin: alle Stellen als Atom-Feed, der Feedtext nennt das Fachgebiet (Stadt- und Regionalplanung)
+      # TU Berlin: alle Stellen als Atom-Feed, der Feedtext nennt das Fachgebiet (Stadt- und Regionalplanung). Mit area: humanities
+      # zählen TU und Uni Potsdam auch für Linguistik und Geisteswissenschaften, siehe Uni Tübingen oben.
       - name: TU Berlin, Stellenausschreibungen
         employer: Technische Universität Berlin
+        area: humanities
         url: https://www.jobs.tu-berlin.de/stellenausschreibungen.atom
+        skip_titles: "studentische beschäftigung"   # nur mit Einschreibung, 67 von 93 Einträgen am 23.12.2026
         field: geo
         place: Berlin
       # Uni Potsdam: befristete Stellen für akademisches Personal (Institut für Umweltwissenschaften und Geographie)
       - name: Uni Potsdam, akademisches Personal
         employer: Universität Potsdam
+        area: humanities
         url: https://www.uni-potsdam.de/de/verwaltung/dezernat3/stellenausschreibungen/befristete-stellen-fuer-akademisches-personal
         link_contains: /Ausschreibungen/2_akadPersonal/
         field: geo
@@ -1047,11 +1134,17 @@ sources:
                    Deutschlehrkraft, DaZ Lehrkraft, Dozent Deutsch]
     location: Stuttgart
     radius: 50
+    # Weitere Orte in Deutschland, without wie bei der Arbeitsagentur (23.12.2026)
+    more_locations:
+      - where: Berlin
+        radius: 50
+        without: [marketing]
     search_terms_english: [German teacher, German lecturer, teacher of German, German tutor, German instructor]
     search_terms_linguistics: [Linguist, Sprachwissenschaft, Linguistik, Germanistik]
     search_terms_humanities: [Geisteswissenschaftler, Lektorat, Bildungsmedien, Redaktionsassistenz]
     search_terms_techwriting: [Technischer Redakteur, Technical Writer]
     search_terms_annotation: [German Annotator, German Data Annotation]
+    search_terms_forensic: [forensische Linguistik, OSINT, Kriminalanalyst, Trust and Safety, Verfassungsschutz, Desinformation]
     # Wie bei der Arbeitsagentur: diese Bereiche nur im Umkreis und ortsunabhängig, nicht bundesweit
     local_areas: [marketing, editorial, education]
     search_terms_marketing: [Content Marketing, Social Media Manager, Texter, Copywriter]
@@ -1074,10 +1167,15 @@ sources:
                                              lexicographer]
     search_terms_english_techwriting: [technical writer]
     search_terms_english_annotation: [German annotator, German rater]
-    # Forensische Linguistik weltweit, dazu Niederländisch für die Niederlande und Belgien (NFI, IND, Politie)
+    # Forensische Linguistik weltweit, dazu Niederländisch für die Niederlande und Belgien (NFI, IND, Politie). Der IND
+    # nennt seine Entscheider im Asylverfahren "hoor- en beslismedewerker".
     search_terms_english_forensic: [forensic linguist, OSINT analyst, threat assessment analyst,
                                     trust and safety analyst German]
-    search_terms_dutch_forensic: [forensisch taalkundige, sprekervergelijking, OSINT analist, criminaliteitsanalist]
+    search_terms_dutch_forensic: [forensisch taalkundige, sprekervergelijking, OSINT analist, criminaliteitsanalist,
+                                  hoor- en beslismedewerker]
+    # Linguistik und Sprachdienste auf Niederländisch, "Duitstalig" bringt Stellen, die Deutsch verlangen (23.12.2026)
+    search_terms_dutch_linguistics: [taalkundige, linguïst]
+    search_terms_dutch_language_services: [taaladviseur, Duitstalig]
     search_terms_french_linguistics: [linguiste]
     search_terms_french_humanities: [assistant d'édition]
     search_terms_french_marketing: [chargé de communication, rédacteur web]

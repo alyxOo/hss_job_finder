@@ -3,6 +3,10 @@
 Recherche 18.12.2026: Aston (Polizei, Nachrichtendienst, Cybersicherheit, "Behavioural analyst"), York (Labore der
 Polizei, Sicherheitsdienste, Grenzbehörden), VU Amsterdam (Ermittlung, Behörden, forensisches Institut), LKA Berlin
 (Sachverständige für Sprach- und Audioanalyse), BKA (Sprache und Audio), NFI und IND in den Niederlanden.
+
+Durchsicht 23.12.2026: Behörden nennen ihre Stellen oft nur "Auswerter", "Entscheider" oder "Analist". Solche Titel zählen,
+wenn der Arbeitgeber eine Sicherheits- oder Asylbehörde ist (AGENCY). Dazu die Auswertung von Hassrede, Desinformation und
+Extremismus bei Verbänden und Instituten, viele davon in Berlin.
 """
 from __future__ import annotations
 
@@ -14,10 +18,12 @@ from .base import I
 FORENSIC_CORE = re.compile(
     r"forensi(?:sche?|c|sch\w*)\s+(?:linguist\w*|linguïst\w*|taalkund\w*|phonet\w*|fonet\w*|speech|speaker|audio\s+analy\w*|"
     r"text\w*|sprach\w*)|forensic\s+linguistics|forensische\s+linguistik|"
+    r"\b(?:text|sprach|audio)forensi\w*|"
     r"autorenerkenn\w*|authorship\s+(?:analy\w*|attribution)|auteursherkenn\w*|"
     r"sprechererkenn\w*|sprechervergleich\w*|speaker\s+(?:identification|recognition|comparison|profil\w*)|"
-    r"sprekervergelijk\w*|sprekerherkenn\w*|spraakonderzoek|tonträgerauswert\w*|"
-    r"sprach-\s+und\s+audioanalys\w*|sprachsachverständig\w*|"
+    r"sprekervergelijk\w*|sprekerherkenn\w*|spraakonderzoek|\b(?:spraak|audio)-?\s+en\s+(?:audio|spraak)\w*|tonträgerauswert\w*|\btoelt\b|"
+    r"sprach-\s+und\s+(?:audio|text)analys\w*|text-\s+und\s+sprachanalys\w*|\bsprache\s+und\s+audio\b|sprachsachverständig\w*|"
+    r"stimm(?:en)?vergleich\w*|\bphonetiker\w*|"
     r"\blado\b|language\s+analy\w*\s+(?:for\s+the\s+)?(?:determination|of\s+origin)|taalanalis\w*|taalanalyse|"
     r"sprachanalyti\w*\s+(?:\(\w+\)\s+)?herkunft\w*|herkunftsbestimmung|"
     r"legal\s+linguist\w*|jurilinguist\w*|rechtslinguist\w*|juristische\s+linguist\w*|"
@@ -34,18 +40,44 @@ FORENSIC_NOT = re.compile(
     r"forensische?\s+(?:psychiatr\w*|psycholog\w*|patholog\w*|medizin\w*|toxikolog\w*|chemi\w*)|forensic\s+(?:toxicolog\w*|"
     r"patholog\w*|psychiatr\w*|nurs\w*|chemist\w*|scientist\s+dna)|urkunden\w*|trust\s+accountant|"
     r"engineer|developer|entwickler|werkstudent|"
+    # Abgeordnete nationale Sachverständige der EU sind Beamte eines Mitgliedstaats, keine freie Stelle
+    r"seconded\s+national\s+expert|"
     # IT-Sicherheit und Militärtechnik (Live-Stand 18.12.2026: über die Hälfte der Treffer): keine Sprachanalyse
     r"cyber\w*|network|vulnerabilit\w*|\bdfir\b|\bg?soc\b|\bc?uas\b|malware|fincrime|financial\s+crime|\baml\b", I)
 # Intelligence Analyst ohne Bezug zu Polizei, Sicherheit oder Plattform ist meist Wirtschaft
 SECURITY_CONTEXT = re.compile(r"law\s+enforcement|polic\w*|polizei|politie|security|sicherheit|veiligheid|defen[cs]e|"
                               r"counter|threat|crime|criminal|krimin\w*|government|behörde|osint|socmint|safety|extrem\w*|terror\w*", I)
 
+# Sicherheits- und Asylbehörden. Im Titel stehen dort nur Tätigkeiten, das Fach zeigt erst der Arbeitgeber. EU Careers nennt
+# in der Liste keinen Arbeitgeber: Analystenstellen kommen dort von Europol, Frontex oder der Asylagentur.
+AGENCY = re.compile(r"verfassungsschutz|nachrichtendienst|kriminalamt|bundesverwaltungsamt|\b(?:bka|lka|bnd|bamf|zitis|aivd|mivd|nctv)\b|"
+                    r"polizei|\bpolitie\b|marechaussee|zolldirektion|zollkriminal\w*|migration\s+und\s+flüchtlinge|naturalisatiedienst|"
+                    r"europol|eurojust|frontex|border\s+and\s+coast\s+guard|agency\s+for\s+asylum|^eu\s+careers", I)
+AGENCY_ROLE = re.compile(
+    r"operative[rn]?\s+analyse|operational\s+analyst|intelligence\s+(?:specialist|officer)|\b(?:analist|analyst|analystin)\b|"
+    r"\b(?:auswerter\w*|(?:internet|telekommunikations|medien)?auswertung)\b|informationsgewinnung|internet(?:ermittl|recherch)\w*|"
+    r"language\s+analyst|audiobewerk\w*|"
+    # Anhörung und Entscheidung im Asylverfahren, in den Niederlanden "hoor- en beslismedewerker"
+    r"\bentscheider\w*|hoor\s*-?\s*en\s+beslis\w*|beslismedewerk\w*|"
+    r"(?:rechts|links)?extremis\w*|islamis\w*|terroris\w*|spionage\w*", I)
+AGENCY_NOT = re.compile(r"\b(?:data|daten\w*|business|it|security|system\w*|verkehr\w*|verkeer)\b|informatie-?analist|finan[zc]\w*|"
+                        r"technisch\w*|functioneel|informatik\w*|jurist\w*|volljurist\w*|auszubildend\w*|sekretari\w*|"
+                        r"(?:referats|abteilungs|team)leit\w*|teamleider|bürosachbearbeit\w*|\brecht\b", I)
+# Auswertung von Sprache im Netz: Hassrede, Desinformation, Extremismus
+ONLINE_HATE = re.compile(r"hate\s*-?\s*speech|hassrede|hasskriminalität|hass\s+im\s+netz|desinformation\w*|dis-?\s?information\b|misinformation|"
+                         r"extremismus(?:forsch|monitor|analy)\w*|extremism\s+(?:research|analy)\w*|radikalisierungsforsch\w*|"
+                         r"online[-\s]radicali[sz]ation", I)
 
-def _forensic(title: str, context: str = "") -> int | None:
+
+def _forensic(title: str, context: str = "", employer: str = "") -> int | None:
     if FORENSIC_NOT.search(title):
         return None
     if FORENSIC_CORE.search(title):
         return 6
+    if ONLINE_HATE.search(title):
+        return 3
+    if AGENCY.search(employer) and AGENCY_ROLE.search(title) and not AGENCY_NOT.search(title):
+        return 3
     # "Threat Intelligence" ist fast immer IT-Sicherheit. Zählt nur mit Bezug zu Personen, Gewalt oder Extremismus.
     if re.search(r"threat\s+intelligence", title, I) and not re.search(
             r"protective|geopolitic\w*|physical|social\s+media|extrem\w*|terror\w*|violen\w*|human|\bpeople\b", title, I):

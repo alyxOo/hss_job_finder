@@ -23,7 +23,7 @@ STRONG = [
     re.compile(r"alphabetisierungskurs", I),
     re.compile(r"\bda[fz]\s*/\s*da[fz]\b", I),           # "DAF/DAZ" in Großbuchstaben, nie Lkw
     re.compile(r"fachsprach(?:prüfung|kurs)\w*", I),        # Fachsprachprüfung Medizin/Pflege: Deutsch für Fachkräfte
-    re.compile(r"\bdeutsch-?(lehr|dozent|trainer|tutor|kurs|assistent|lektor|förder|unterricht)", I),
+    re.compile(r"\bdeutsch-?(lehr|dozent|trainer|tutor|kurs|assistent|lektor|förder|unterricht|koordinat)", I),
     re.compile(r"\bdeutsch\w*[- ]kursleit\w*", I),  # "Deutsch4U-Kursleitung"
     # Schweiz: "Lehrperson", "Kursleitung im Stundenlohn für Deutsch"
     re.compile(r"\b(lehrperson\w*|kursleit\w*)\b[^.,;]{0,40}\bdeutsch\b", I),
@@ -31,7 +31,14 @@ STRONG = [
     re.compile(r"\b(lehrkr\w*|lehrer\w*|dozent\w*|trainer\w*|tutor\w*|kursleit\w*)\s+(\(\S+\)\s+)?(für\s+|im\s+bereich\s+)?deutsch\b", I),
     re.compile(r"\bsprach(lehrkr|lehrer|dozent|trainer|coach)\w*\s+(\(\S+\)\s+)?(für\s+)?deutsch", I),
     re.compile(r"\b(lehr|sprach|fremdsprachen)assistenz", I),
-    re.compile(r"\bteaching\s+assistant\b.*\b(deutsch|german)", I),
+    re.compile(r"\b(?:teaching\s+assistant|assistant\s+teacher|assistenzlehr\w*|unterrichtsassisten\w*)\b.*\b(deutsch\b|german)", I),
+    # Durchsicht 23.12.2026: Sprachkurse ohne "Deutsch" im Titel, das Niveau oder "DE" verrät es ("Sprachdozent für A2 Teilnehmer",
+    # "Sprachtrainer | DE & EN"), und Deutsch als Schulfach mit Quereinstieg
+    re.compile(r"^(?!.*\b(?:englisch|französisch|spanisch|italienisch|portugiesisch|polnisch|russisch|türkisch|arabisch|niederländisch|japanisch|"
+               r"chinesisch)).*\bsprach(?:dozent|lehrer|lehrkr|trainer)\w*.*\b[ABC][12]\b", I),
+    re.compile(r"\bSprach(?:trainer|lehrer|dozent|coach)\w*[^.]{0,20}\bDE\b"),
+    re.compile(r"\b(?:lehrkr|lehrer)\w*\b[^.|]{0,60}\b(?:unterrichts)?fach\s+deutsch\b(?!e|sprachig)", I),
+    re.compile(r"\b(?:honorarkr|dozent|lehrkr|kursleit)\w*\b[^.]{0,40}\bsprachförder(?:ung|kurs|programm|angebot)\w*", I),
     re.compile(r"\b(deutsch|daf|daad)[- ]?lektor", I),
     re.compile(r"\bdeutschlern\w*|\bdeutsch-?angebot\w*", I),  # "digitales Deutschlernen" (Österreich Institut)
     # Sprachförderung in Kitas und Schulen (in Baden-Württemberg "SprachFit"): auch mit DaF-/DaZ-Qualifikation (23.12.2026)
@@ -73,7 +80,7 @@ WEAK = [
     # "Sprachdozent", "Sprach- und Bewerbungsdozent*in": zählt nur zusammen mit DaF im Anzeigentext
     re.compile(r"\bsprach(-\s+und\s+\w+?)?(dozent|lehrer|lehrkr|trainer)", I),
     re.compile(r"\bunterricht", I),
-    re.compile(r"\bsprach(kurs|arbeit|abteilung|programm)", I),
+    re.compile(r"\bsprach(kurs|arbeit|abteilung|programm|training|förder|lehrlern|vermittl)", I),
     re.compile(r"lektor(at|in|en)?\b", I),
     re.compile(r"dozentur", I),
     re.compile(r"prüf(ung|er)", I),

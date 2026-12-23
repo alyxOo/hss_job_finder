@@ -159,6 +159,7 @@ def jobs_from_links(html: str, url: str, source: str, link_contains: str, truste
                  or END_NOTE.sub("", text))
         title = CARD_DETAILS.sub("", CARD_PREFIX.sub("", title))
         title = READ_MORE.sub("", title)  # telc: title="Mehr erfahren Redakteur Testentwicklung (m/w/d)"
+        title = GENDER_NOTE.sub(r"(\1)", title)
         # Jobware: 'Job "Titel" ansehen', Arbeitgeber und Ort stehen daneben in der Karte
         view = VIEW_LINK.match(title)
         if view:
@@ -191,7 +192,7 @@ def jobs_from_links(html: str, url: str, source: str, link_contains: str, truste
             # Tabellen- und Listenzeilen (Umantis), Karten (Jobware) und Kacheln (Klett): Ort und Art stehen
             # neben dem Link in derselben Zeile
             row = card if card is not None else a.find_parent(["tr", "li", "article"])
-            row_text = normalize_text(row.get_text(" ")) if row is not None else ""
+            row_text = _until_next_job(row, a, link_contains, title) if row is not None else ""
             context = row_text if row_text != title and len(row_text) <= 600 else ""
             if context:
                 employer = _employer_in(row, title)
@@ -289,6 +290,21 @@ def _tile(a, link_contains: str, levels: int = 4):
     return None
 
 
+def _until_next_job(row, a, link_contains: str, title: str) -> str:
+    """Text einer Zeile bis zur nächsten Stelle. Bei Börsenblatt medien.jobs steckt jede folgende Stelle im HTML in der Zeile
+    der vorigen, ihr Text gehört nicht dazu."""
+    text = normalize_text(row.get_text(" "))
+    start = max(0, text.find(title))
+    for other in row.find_all("a", href=True):
+        if link_contains not in other["href"] or other["href"].split("?")[0] == a["href"].split("?")[0]:
+            continue
+        name = normalize_text(other.get_text(" "))
+        end = text.find(name, start + len(title)) if len(name) >= 12 else -1
+        if end > 0:
+            return text[:end].strip()
+    return text
+
+
 def _card_fields(row, employer: str, place: str, context: str) -> tuple[str, str, str]:
     """Karten mit eigenen Feldern (Glassdoor): Arbeitgeber, Ort, Gehalt und Kurzbeschreibung. Steht unter dem Titel
     "Arbeitgeber | Ort" (service.bund.de), werden beide getrennt."""
@@ -356,6 +372,8 @@ GENERIC_LINK = re.compile(r"^(?:jetzt\s+|direkt\s+)?(?:bewerben|zur\s+bewerbung|
 READ_MORE = re.compile(r"^(?:öffnen\s+der\s+stellenanzeige\s+für|mehr\s+erfahren|weiterlesen|read\s+more|learn\s+more|zur\s+stelle|zum\s+job)\s*[:–-]?\s+", re.I)
 # Datumszeilen am Ende eines Linktexts, etwa beim Börsenverein ("..., Hildesheim Eingestellt am: 11.12.2026")
 END_NOTE = re.compile(r"\s*(?:eingestellt\s+am|veröffentlicht\s+am|online\s+seit):?\s*[\d.]+\s*$", re.I)
+# Verfassungsschutz: "Dozent/-in (m/w/d (männlich/weiblich/divers))"
+GENDER_NOTE = re.compile(r"\(([mwd]/[mwd]/[mwd])\s*\(\s*(?:männlich|weiblich|divers)[^()]{0,30}\)\s*\)", re.I)
 # Karten, in denen auf den Titel Angaben zur Stelle folgen (BKA: "Stellenangebot: … Arbeitsbeginn: … Ort Bewerbungsfrist: …")
 CARD_PREFIX = re.compile(r"^(?:stellenangebot|stellenausschreibung)\s*:\s*", re.I)
 CARD_DETAILS = re.compile(r"\s*(?:arbeitsbeginn|bewerbungsfrist|einsatzort|dienstort)\s*:.*$", re.I)
@@ -373,6 +391,20 @@ INSTITUTION_WORD = re.compile(r"universi|hochschule|institut|akademie|academy|ve
                               r"college|verband|verein|redaktion|bibliothek|theater|group|gruppe|gesellschaft|ministerium|agentur|kolleg", re.I)
 
 
+# FU Berlin: Der Feed nennt als Titel nur die Kennung ("GW-LN-CHIC-2026_D"), die Stelle steht am Anfang des Texts. Manche
+# Kennungen sind lesbar ("PG-Lehrkraft Ältere deutsche Literatur und Sprache - WM_06_2026"), dort fällt nur der Code weg.
+CODE_TITLE = re.compile(r"^(?=\S*\d)[A-Z]{2,4}-\S+$")
+CODE_AROUND = re.compile(r"^(?:PG|GW)-(?=[A-ZÄÖÜ][a-zäöü]{3})|\s+-\s+[A-Z]{2,4}_\d{2}_20\d\d$")
+CONDITIONS = re.compile(r"\s*(?:\b(?:mit\s+)?\d{2}\s?%|\b(?:mit\s+)?(?:Voll|Teil)zeitbeschäftigung|\b(?:un)?befristet\b|\bEntgeltgruppe\b|\bKennung\b).*$", re.S)
+
+
+def _named_title(title: str, context: str) -> str:
+    if not CODE_TITLE.match(title):
+        return CODE_AROUND.sub("", title)
+    head = CONDITIONS.sub("", context).strip(" ,;:-–")
+    return head[:200] if len(head) >= 6 else title
+
+
 def jobs_from_feed(text: str, source: str, trusted: bool = False, country: str = "", area: str = "") -> list[Job]:
     """RSS- und Atom-Feeds: jeder Eintrag eine Stelle, die Beschreibung wird Kontext."""
     soup = BeautifulSoup(text, "xml")
@@ -385,7 +417,7 @@ def jobs_from_feed(text: str, source: str, trusted: bool = False, country: str =
             link = (link_el.get("href") or link_el.get_text() or "").strip()
         body = item.find(["description", "content", "summary"])
         context = normalize_text(BeautifulSoup(body.get_text(), "lxml").get_text(" ")) if body else ""
-        title = BOARD_PREFIX.sub("", title)
+        title = _named_title(BOARD_PREFIX.sub("", title), context)
         if len(title) < 6 or not link:
             continue
         # Atom: Arbeitgeber in author/name (Jobportal der Berlin University Alliance), Datum in updated oder published
@@ -449,8 +481,10 @@ def page_text_hash(html: str) -> str:
 
 def fill_from_source(s: Job, entry_cfg: dict) -> None:
     """Arbeitgeber und Ort, die für alle Stellen einer Quelle gelten (Karriereseite eines Arbeitgebers, einer Stadt).
+    employers: Arbeitgeber je nach Adresse der Anzeige (Polizei: lka.polizei-bw.de ist das Landeskriminalamt).
     place_unless: Stellen mit diesem Wort im Titel sind woanders, ihr Land steht im Titel (telc: Marokko)."""
-    s.employer = entry_cfg.get("employer") or s.employer
+    by_address = next((name for part, name in (entry_cfg.get("employers") or {}).items() if part in s.url), "")
+    s.employer = by_address or entry_cfg.get("employer") or s.employer
     if s.place or not entry_cfg.get("place"):
         return
     if entry_cfg.get("place_unless") and re.search(entry_cfg["place_unless"], s.title, re.I):

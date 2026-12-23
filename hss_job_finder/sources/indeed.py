@@ -124,15 +124,19 @@ def search(cfg: dict) -> tuple[list[Job], list[str]]:
         # Schlüssel ("place"), der Ort aus der Konfiguration ("location") wurde deshalb nie benutzt.
         home = cfg.get("location") or cfg.get("place") or ""
         # nationwide: false (Kulturgeographie): nur der eigene Ort mit Umkreis
-        for where in dict.fromkeys([home] + (["Deutschland"] if cfg.get("nationwide", True) else [])):
-            if not where:
-                continue
+        radius = int(cfg.get("radius", 50))
+        spots = [(home, radius, ())] if home else []
+        # Weitere Orte (Berlin) mit eigenem Umkreis, skip_terms wie bei der Arbeitsagentur
+        spots += [(p["where"], int(p.get("radius", radius)), p.get("skip_terms") or ()) for p in cfg.get("more_locations") or []]
+        if cfg.get("nationwide", True) and home != "Deutschland":
+            spots.append(("Deutschland", radius, local_terms))
+        for where, distance, skipped in spots:
             for term in cfg.get("search_terms") or GERMAN_TERMS:
-                if where != home and term in local_terms:
+                if term in skipped:
                     continue
                 try:
                     remember(_postings(scrape_jobs(site_name=["indeed"], search_term=term,
-                                                location=where, distance=int(cfg.get("radius", 50)),
+                                                location=where, distance=distance,
                                                 results_wanted=n_count, hours_old=days * 24, country_indeed="Germany",
                                                 description_format="markdown"), "Indeed", "", "de"))
                 except Exception as e:  # noqa: BLE001

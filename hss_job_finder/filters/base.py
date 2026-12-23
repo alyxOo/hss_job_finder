@@ -40,7 +40,7 @@ JOB_WORD = re.compile(
     r"\([mwfd]/[mwfd]/[mwfd]\)|\([mwfd]/[mwfd]\)|lehrkr|lehrer|dozent|stelle|ausschreibung|"
     r"gesucht|\bsucht\b|praktik|assistenz|assistent|lektor|honorar|mitarbeit|koordinat|"
     r"referent|beauftragt|teacher|teaching|assistant|position|vacanc|\bjobs?\b|trainer|tutor|volontar|stipendi|"
-    r"kursleit|nachwuchs|grünes\s+diplom|prüfend|prüfer|bewertend|wissenschaftlich|research|lecturer|professor|professur|"
+    r"kursleit|daf-unterricht|nachwuchs|grünes\s+diplom|prüfend|prüfer|bewertend|wissenschaftlich|research|lecturer|professor|professur|"
     r"\bphd\b|ph\.d|doktorand|promotion|postdoc|studentship|fellow|internship|linguist|annotat|transcri",
     I,
 )

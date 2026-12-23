@@ -25,6 +25,8 @@ LANGSERV_TITLE = re.compile(
     r"(?:video\s?)?games?\s+linguist\w*|linguistic\s+(?:qa|quality\s+assurance|review\w*)|"
     r"locali[sz]ation\s+(?:qa|tester|testing)\w*|\blqa\b|language\s+producer\w*|"
     r"sprachtechnolog\w*|language\s+technolog\w*|"
+    # Niederländische Titel (23.12.2026)
+    r"taaladvis\w*|taalspecialist\w*|vertaal(?:coördinat|manag|projectmanag)\w*|(?:project)?manager\s+vertaling\w*|(?:eenvoudige|klare|heldere)\s+taal\b|"
     r"(?:verständliche|klare|bürgernahe)[rn]?\s+sprache|rechtssprach\w*|redaktionsstab\w*", I)
 LANGSERV_NOT = re.compile(r"werkstudent|praktik|\bsenior\b|\bsr\b\.?|\blead\b|head\s+of|leitung|leiter\b|director|engineer(?!.*knowledge)|"
                           r"clinical|klinisch\w*|server|administrator|"

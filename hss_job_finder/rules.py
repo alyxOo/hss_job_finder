@@ -12,7 +12,7 @@ from . import requirements as req
 from .countries import country_code
 from .model import Job
 from .filters import field_of
-from .filters.geography import fitting_degree, geo_degree_mismatch
+from .filters.geography import GEO_AREAS, fitting_degree, geo_degree_mismatch
 
 def exclusions(cfg: dict) -> list[tuple[str, object]]:
     """Ausschlussregeln nach dem Lesen der Anzeigen als (Meldung, Stelle fällt heraus?).
@@ -75,7 +75,7 @@ def exclusions(cfg: dict) -> list[tuple[str, object]]:
     # Studentenjobs verlangen eine Einschreibung und fallen weg.
     geo_only = lambda s: bool(s.areas) and all(field_of(a) == "geo" for a in s.areas)
     rules.append(("Kulturgeographie: %d Stellen warten noch auf das Lesen der Anzeige",
-                  lambda s: geo_only(s) and not (s.ad_read or s.description) and not s.preset_area and not s.manual))
+                  lambda s: geo_only(s) and not (s.ad_read or s.description) and s.preset_area not in GEO_AREAS and not s.manual))
     rules.append(("Kulturgeographie: %d Studentenjobs (Einschreibung nötig) gestrichen",
                   lambda s: geo_only(s) and bool(highlights.STUDENT_JOB.search(s.title))))
     # Verwandte Stellen (Gesellschaft, Kultur & Politik): nur, wenn die gelesene Anzeige ein passendes Studium nennt
@@ -112,7 +112,8 @@ def other_required_language(s: Job, allowed: set[str]) -> bool:
         return False
     if any(name.lower() not in allowed for name in highlights.required_languages(s)):
         return True
-    # "Polish Linguist", "Linguistic AI Auditor - Bengali": die Sprache im Titel ist die Arbeitssprache der Stelle
+    # "Polish Linguist", "Linguistic AI Auditor - Bengali", "OSINT mit sehr guten Kenntnissen in Arabisch": die Sprache im
+    # Titel ist die Arbeitssprache der Stelle
     if LANGUAGE_ROLE.search(s.title):
         named = [name for name, pattern in req.LANGUAGE_PATTERNS.items() if name != "Landessprache" and pattern.search(s.title)]
         return bool(named) and not any(n.lower() in allowed or n == "Deutsch" for n in named)
@@ -121,7 +122,8 @@ def other_required_language(s: Job, allowed: set[str]) -> bool:
 
 LANGUAGE_ROLE = re.compile(r"linguist\w*|auditor|annotat\w*|transcri\w*|transkri\w*|\brater\b|reviewer|evaluator|specialist|"
                            r"spezialist\w*|translator|übersetzer\w*|interpreter|dolmetscher\w*|native speaker|muttersprachler\w*|"
-                           r"phonetic\w*|language expert|sprachexpert\w*|proofreader|lektor\w*|content|customer|kundenservice|support", re.I)
+                           r"phonetic\w*|language expert|sprachexpert\w*|proofreader|lektor\w*|content|customer|kundenservice|support|"
+                           r"\bosint\b|language\s+analyst\w*|kenntniss\w*\s+in\b", re.I)
 
 
 INTERNSHIP_TITLE = re.compile(r"praktik\w*|\binternships?\b|\bintern\b|\bstagiaire?s?\b|^\s*stage\b|\bstages?\s*[-–:]|\bstages?\s+(?:en|de|d['’]|chez)\b|πρακτική|hospitation\w*|\bprácticas\b|\btirocinio\b", re.I)
@@ -258,6 +260,8 @@ def _open_to_the_degree(s: Job) -> bool:
 def after_reading(postings: list[Job], subfields: set[str]) -> list[Job]:
     """Zweite Prüfung, nachdem die Anzeigentexte gelesen sind.
 
+    - "Gesellschaft, Kultur & Politik" (geo_degree) bleibt neben anderen Bereichen nur, wenn die Anzeige ein passendes
+      Studium nennt. Stellen nur aus diesem Bereich hat exclusions schon geprüft.
     - Stellen, die nur über "Quereinstieg" in den Bereich Hochschulabschluss gekommen sind, bleiben nur,
       wenn die Anzeige ein Studium verlangt. Ungelesene Anzeigen bleiben, damit nichts verloren geht.
     - Reine Geisteswissenschafts-Stellen bleiben nur, wenn die Anzeige allgemein ein geisteswissenschaftliches
@@ -267,6 +271,8 @@ def after_reading(postings: list[Job], subfields: set[str]) -> list[Job]:
     """
     kept = []
     for s in postings:
+        if "geo_degree" in s.areas and len(s.areas) > 1 and not (s.fit_deg or fitting_degree(f"{s.context}\n{s.description}")):
+            s.areas = [a for a in s.areas if a != "geo_degree"]
         if s.areas == ["degree"] and s.ad_read and not (
                 s.any_degree or DEGREE_EVIDENCE & set(s.requirements)):
             continue

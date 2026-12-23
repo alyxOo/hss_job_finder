@@ -21,7 +21,7 @@ DEFAULT_TERMS = {
                                   "Redenschreiber", "Digital Humanities", "Hochschulkommunikation"],
         "annotation": ["Data Labeler"],
         "forensic": ["forensische Linguistik", "Autorenerkennung", "Sprechererkennung", "Audioanalyse", "Kriminalanalyst",
-                     "OSINT Analyst"],
+                     "OSINT", "Verfassungsschutz", "Landeskriminalamt", "Desinformation"],
         "german_studies": ["Germanistik", "Germanist", "Deutsche Philologie", "Literaturwissenschaft"],
         "language_services": ["Terminologie", "Terminologiemanager", "Lokalisierungsmanager", "Localization Manager",
                               "Leichte Sprache", "UX Writer", "Lexikografie", "Wörterbuch"],
@@ -61,7 +61,7 @@ DEFAULT_TERMS = {
         "german_studies": ["Germanistik"],
         "techwriting": ["Technischer Redakteur", "Technical Writer"],
         "annotation": ["German Annotator", "AI Trainer German", "German Data Annotation"],
-        "forensic": ["forensische Linguistik", "OSINT Analyst", "Kriminalanalyst", "Trust and Safety"],
+        "forensic": ["forensische Linguistik", "OSINT", "Kriminalanalyst", "Trust and Safety", "Verfassungsschutz", "Desinformation"],
         "marketing": ["Content Marketing", "Social Media Manager", "Texter", "Copywriter"],
         "language_services": ["Terminologe", "UX Writer", "Leichte Sprache", "Conversation Designer", "Localization Specialist German",
                               "Translation Project Manager"],
@@ -105,6 +105,21 @@ SUBFIELD_TERMS = {
 }
 
 
+def _with_skipped_terms(place: dict, c: dict, name: str, areas: list[str], needed: set[str]) -> dict:
+    """Kopie eines Suchorts. Nennt er Bereiche unter "without", stehen deren Begriffe unter skip_terms, außer ein anderer
+    Bereich braucht sie auch (needed: die Begriffe für DaF)."""
+    if not place.get("without"):
+        return place
+    skipped = []
+    for area in areas:
+        found = [] if area == "daf" else c.get(f"search_terms_{area}", DEFAULT_TERMS[name].get(area, []))
+        if area in place["without"]:
+            skipped += found
+        else:
+            needed = needed | set(found)
+    return {**place, "skip_terms": [w for w in dict.fromkeys(skipped) if w not in needed]}
+
+
 def source_terms(name: str, q: dict, areas: list[str], subfields: list[str]) -> dict:
     """Kopie der Quell-Einstellungen mit den Suchbegriffen aller gewählten Bereiche."""
     c = dict(q.get(name, {}))
@@ -129,6 +144,10 @@ def source_terms(name: str, q: dict, areas: list[str], subfields: list[str]) -> 
                                        for w in c.get(f"search_terms_{b}", DEFAULT_TERMS[name].get(b, []))}
         c["local_terms"] = [w for b in areas if b in local_areas
                             for w in c.get(f"search_terms_{b}", DEFAULT_TERMS[name].get(b, [])) if w not in nationwide]
+        # without: [marketing] an einem Ort: Begriffe, die nur diese Bereiche brauchen, sucht das Tool dort nicht
+        for key in ("locations", "more_locations"):
+            if c.get(key):
+                c[key] = [_with_skipped_terms(p, c, name, areas, set(daf or [])) for p in c[key]]
     if name == "indeed":
         en_daf = (c.get("search_terms_english") or indeed.ENGLISH_TERMS) if "daf" in areas else []
         en_other = [w for b in areas if b != "daf"
@@ -165,7 +184,7 @@ def geo_terms(name: str, q: dict, geo_areas: list[str]) -> dict:
     (geo_locations in der config.yaml), nicht bundesweit, nicht im Ausland und nicht ortsunabhängig."""
     c = source_terms(name, q, geo_areas, [])
     places = q.get(name, {}).get("geo_locations") or GEO_LOCATIONS
-    c["local_terms"], c["field_terms"] = [], []
+    c["local_terms"], c["field_terms"], c["more_locations"] = [], [], []
     if name == "arbeitsagentur":
         c["locations"] = places
     if name == "indeed":

@@ -50,6 +50,16 @@ def mark_field(outcome, field: str):
     return outcome
 
 
+def page_wanted(entry_cfg: dict, areas: list[str]) -> bool:
+    """Gehört eine Seite zu den gewählten Bereichen? Mit area zählt dieser Bereich, mit field: geo die Kulturgeographie.
+    Hochschulen wie die TU Berlin tragen beides (area: humanities, field: geo) und zählen für beide Fachgebiete."""
+    area, geo = entry_cfg.get("area"), entry_cfg.get("field") == "geo"
+    geo_chosen = any(job_filter.field_of(a) == "geo" for a in areas)
+    if not area:
+        return geo_chosen or not geo
+    return area in areas or (geo and geo_chosen and job_filter.field_of(area) == "ling")
+
+
 def source_steps(cfg: dict, only: set[str], state: dict, net: Net, areas: list[str], goethe_refresh: bool) -> list[tuple]:
     """Die Quellen dieses Laufs als (Name, Aufruf). Eine neue Quelle wird hier eingetragen."""
     q = cfg.get("sources", {})
@@ -102,9 +112,7 @@ def source_steps(cfg: dict, only: set[str], state: dict, net: Net, areas: list[s
         steps.append(("Goethe-Institut", lambda: goethe.search(net, q.get("goethe", {}), state, refresh=goethe_refresh)))
     if active("pages"):
         for entry_cfg in q.get("pages", {}).get("list", []):
-            if entry_cfg.get("area") and entry_cfg["area"] not in areas:
-                continue
-            if entry_cfg.get("field") == "geo" and not geo_areas:
+            if not page_wanted(entry_cfg, areas):
                 continue
             # browser_only: Seiten, die nur das Browser-Skript auf dem eigenen Rechner erreicht
             if entry_cfg.get("browser_only") and not cfg.get("browser_run"):
@@ -149,11 +157,14 @@ def _had_jobs(state: dict, name: str, days: int, at_least: int = 5) -> bool:
 def select(raw: list[Job], cfg: dict, areas: list[str]) -> list[Job]:
     """Themenfilter, doppelte Adressen entfernen, dieselbe Stelle aus mehreren Quellen bündeln."""
     extra = (cfg.get("filter") or {}).get("exclude") or []
-    jobs, seen_keys = [], set()
+    by_key: dict[str, Job] = {}
     for s in raw:
-        if job_filter.score(s, extra, areas) and s.key not in seen_keys:
-            seen_keys.add(s.key)
-            jobs.append(s)
+        if not job_filter.score(s, extra, areas):
+            continue
+        # Dieselbe Anzeige aus zwei Suchen derselben Quelle (Linguistik und Kulturgeographie): die Bereiche beider zählen
+        first = by_key.setdefault(s.key, s)
+        first.areas += [a for a in s.areas if a not in first.areas]
+    jobs = list(by_key.values())
     for s in jobs:
         if s.from_run:
             j, m, d = s.from_run.split("-")
