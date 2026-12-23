@@ -34,7 +34,7 @@ MEDIA_NOT = re.compile(r"\bsenior\b|\bhead\s+of|\bglobal\s+head\b|\bvp\b|vice\s+
                        r"lehrkr\w*|lehrer\w*|dozent\w*|"
                        r"ingenieur|programmier\w*|werkstudent|praktik|azubi|auszubildende|ausbildung\s+zu|duales?\s+studium|"
                        r"abschlussarbeit|thesis|pflege\w*|medizinische|monteur\w*|elektroni|kommunikationstechn\w*|"
-                       r"marktkommunikation|telekommunikation|kommunikationsnetz\w*|kommunikationssystem\w*|energiewirtschaft|"
+                       r"marktkommunikation|telekommunikation|kommunikationsbetriebs\w*|lagezentrum|einsatzassisten\w*|kommunikationsnetz\w*|kommunikationssystem\w*|energiewirtschaft|"
                        r"abrechnung|technische\w*\s+kommunikation|clinical|fellow\w*|\bverkauf\b|anzeigenverkauf|"
                        r"produkttrainer\w*|promoter\w*|customer\s+success|"
                        # Durchsicht 16.12.2026: Leitung und Senior-Stellen, Notruf und Leitstellen, Funk- und Netztechnik,

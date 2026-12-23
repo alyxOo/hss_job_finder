@@ -394,7 +394,8 @@ END_NOTE = re.compile(r"\s*(?:eingestellt\s+am|veröffentlicht\s+am|online\s+sei
 GENDER_NOTE = re.compile(r"\(([mwd]/[mwd]/[mwd])\s*\(\s*(?:männlich|weiblich|divers)[^()]{0,30}\)\s*\)", re.I)
 # Karten, in denen auf den Titel Angaben zur Stelle folgen (BKA: "Stellenangebot: … Arbeitsbeginn: … Ort Bewerbungsfrist: …")
 # oder die Rubrik vor dem Datum steht (ZAS: "Aktuell 06.10.2026 Position in ...")
-CARD_PREFIX = re.compile(r"^(?:(?:stellenangebot|stellenausschreibung)\s*:\s*|aktuell\s+(?=\d{1,2}\.))", re.I)
+# oder der Arbeitgeber sich nennt ("Der Südwestrundfunk sucht dich als Redakteur")
+CARD_PREFIX = re.compile(r"^(?:(?:stellenangebot|stellenausschreibung)\s*:\s*|aktuell\s+(?=\d{1,2}\.)|(?:der|die|das)\s+[^.:]{3,40}?\s+sucht\s+(?:dich|sie)\s+als\s+)", re.I)
 CARD_DETAILS = re.compile(r"\s*(?:arbeitsbeginn|bewerbungsfrist|einsatzort|dienstort)\s*:.*$", re.I)
 
 

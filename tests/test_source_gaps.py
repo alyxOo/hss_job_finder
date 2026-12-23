@@ -276,7 +276,7 @@ def test_check_pages_shows_what_a_source_offers():
     assert lines == ["Titel: Karriere", "5 Links, 2 davon zu Stellen", "Überschriften: Offene Stellen / Volontariat Lektorat",
                      "h1 steht in: body", "eingebettet: https://jobs.example.org/embed", "Feed: https://example.org/jobs.rss",
                      "1 Anzeigen als JobPosting-Daten im Quelltext", "- Lektor:in (m/w/d) | https://example.org/karriere/lektorin",
-                     "- hier | https://example.org/files/flyer.pdf",
+                     "- hier | https://example.org/files/flyer.pdf", "im Text: Impressum | https://example.org/impressum",
                      "Text, wie ihn das Tool liest, 101 Zeichen: Offene Stellen Volontariat Lektorat Impressum Zu den Stellen Lektor:in (m/w/d) Lektor:in (m/w/d) hier"]
 
 
@@ -405,12 +405,13 @@ def test_text_outside_an_empty_main_is_read(monkeypatch):
     assert "Studium der Sprachwissenschaft" in text and "Impressum" not in text
 
 
-def test_onlyfy_ads_are_read_from_their_print_page():
-    """Die Anzeigenseite von onlyfy lädt den Text erst per JavaScript, die verlinkte Druckansicht enthält ihn."""
+def test_onlyfy_ads_are_read_from_their_print_page(monkeypatch):
+    """Die Anzeigenseite von onlyfy lädt den Text erst per JavaScript, die verlinkte Druckansicht ist ein PDF ohne ".pdf"."""
     from hss_job_finder import details
+    monkeypatch.setattr(details, "pdf_text", lambda data: "Degree in linguistics or a related field" if data == b"%PDF-1.4" else "")
     page = '<body><a href="https://v.onlyfy.jobs/candidate/job/print/abc?mode=print&amp;lang=de"></a></body>'
     net = OnePage({"https://v.onlyfy.jobs/de/job/abc": (page.encode(), "text/html"),
-                   "https://v.onlyfy.jobs/candidate/job/print/abc?mode=print&lang=de": (b"<body><p>Degree in linguistics or a related field</p></body>", "text/html")})
+                   "https://v.onlyfy.jobs/candidate/job/print/abc?mode=print&lang=de": (b"%PDF-1.4", "application/octet-stream")})
     text = details.fetch_text(net, Job(source="V", title="Associate Editor", url="https://v.onlyfy.jobs/de/job/abc"))
     assert text == "Degree in linguistics or a related field"
 
@@ -456,3 +457,14 @@ def test_forensic_linguistics_finds_the_new_employers(title, employer):
 def test_forensic_linguistics_leaves_other_jobs_of_these_employers_out(title, employer):
     assert not F.score(Job(source="Probe", title=title, employer=employer, url="u"), [], ["forensic"])
 
+
+def test_broadcaster_that_names_itself_in_the_title():
+    """SWR: "Der Südwestrundfunk sucht dich als Redakteur / Redakteurin (w/m/d) in Mainz"."""
+    html = """<h2><a href="/karriere/stellenausschreibung-redakteur-100.html">Der Südwestrundfunk sucht dich als Redakteur / Redakteurin (w/m/d) in Mainz</a></h2>"""
+    job, = pages.jobs_from_links(html, "https://swr.example/", "SWR", "/karriere/stellenausschreibung-")
+    assert job.title == "Redakteur / Redakteurin (w/m/d) in Mainz"
+
+
+def test_control_room_of_the_police_is_no_marketing():
+    title = "Einsatzassistent/-in beim Führungs- und Lagezentrum / Kommunikationsbetriebsstelle (m/w/d)"
+    assert not F.score(Job(source="Probe", title=title, employer="Polizei Baden-Württemberg", url="u"), [], list(F.AREAS))

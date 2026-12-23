@@ -63,8 +63,13 @@ def describe(html: str, url: str) -> list[str]:
     if postings:
         lines.append(f"{postings} Anzeigen als JobPosting-Daten im Quelltext")
     lines += [f"- {text} | {href}" for text, href in links[:MAX_LINKS]]
-    text = " ".join(details.page_text(Job(source="", title="", url=url), html).split())
-    return lines + [f"Text, wie ihn das Tool liest, {len(text)} Zeichen: {text[:MAX_TEXT]}"]
+    read = " ".join(details.page_text(Job(source="", title="", url=url), html).split())
+    if len(read) < details.SHORT_NOTICE:  # kurze Meldung: Wo liegt die Anzeige selbst?
+        listed = {href for _, href in links}
+        inside = [(normalize_text(a.get_text(" "))[:60], urljoin(url, a["href"]).split("#")[0]) for a in soup.find_all("a", href=True)
+                  if not a.find_parent(["nav", "footer", "header"])]
+        lines += [f"im Text: {text} | {href}" for text, href in dict.fromkeys(inside) if href not in listed and href != url.split("#")[0]][:20]
+    return lines + [f"Text, wie ihn das Tool liest, {len(read)} Zeichen: {read[:MAX_TEXT]}"]
 
 
 def look_at(url: str, net: Net) -> Iterator[str]:

@@ -217,7 +217,8 @@ def _with_other_page(net: Net, posting: Job, text: str, html: str) -> str:
         return text
     try:
         response = net.get(other)
-        more = pdf_text(response.content) if urlparse(other).path.lower().endswith(".pdf") else page_text(posting, response.text)
+        # am Inhalt erkannt: Die Druckansicht von onlyfy ist ein PDF, ihre Adresse endet aber nicht auf .pdf
+        more = pdf_text(response.content) if response.content.startswith(b"%PDF") else page_text(posting, response.text)
     except Exception as e:  # noqa: BLE001  die Meldung selbst ist gelesen, der Anhang ist nur eine Ergänzung
         log.info("Anhang nicht lesbar: %s (%s)", other, type(e).__name__)
         return text

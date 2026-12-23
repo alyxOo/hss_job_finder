@@ -755,10 +755,15 @@ sources:
       - name: Staatsgalerie Stuttgart, Stellen
         employer: Staatsgalerie Stuttgart
         area: humanities
-        url: https://www.staatsgalerie.de/de/museum/stellenangebote
-        link_contains: softgarden.io/job/
+        url: https://staatsgalerie.softgarden.io/widgets/jobs
+        link_contains: /job/
         country: Deutschland
         place: Stuttgart
+      - name: SWR, Journalismus und Redaktion
+        employer: Südwestrundfunk (SWR)
+        url: https://www.swr.de/unternehmen/karriere/stellenangebote-journalismus-redaktion-100.html
+        link_contains: /unternehmen/karriere/stellenausschreibung-
+        country: Deutschland
       - name: Landesmedienzentrum Baden-Württemberg, Stellen
         employer: Landesmedienzentrum Baden-Württemberg
         url: https://www.mein-check-in.de/lmz-bw/stellenangebote
