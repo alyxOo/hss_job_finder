@@ -106,6 +106,8 @@ def try_sources(names: str, net: Net, cfg: dict) -> Iterator[str]:
         yield f"{len(found)} Stellen, {len(kept)} davon passen"
         for s in found:
             yield f"{'+' if s in kept else '-'} {s.title} | {s.place} | {', '.join(s.areas) if s in kept else ''} | {s.url}"
+            if s in kept and s.context:
+                yield f"  Kurztext: {s.context[:200]}"
         for s in (kept or found)[:SAMPLE_ADS]:
             try:
                 text = details.fetch_text(net, s)

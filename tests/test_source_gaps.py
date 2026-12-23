@@ -303,9 +303,10 @@ def test_check_pages_reads_entries_of_the_config_like_a_run():
     lines = list(check_pages.try_sources("verlag a; Verlag B;verlag c", Offline(), cfg))
     assert lines[0] == "== Verlag A" and lines[1] == "2 Stellen, 1 davon passen"
     assert lines[2] == "+ Lektorin Linguistik (m/w/d) | Berlin | linguistics | https://a.example/job/1"
-    assert lines[3] == "- Koch (m/w/d) | Berlin |  | https://a.example/job/2"
-    assert lines[4] == "Anzeige gelesen, 22 Zeichen: Studium der Linguistik (https://a.example/job/1)"
-    assert lines[5:] == ["== Verlag B", "nicht abrufbar: HTTPError: 404", "== Verlag C", "liest nur das lokale Skript"]
+    assert lines[3] == "  Kurztext: Berlin"
+    assert lines[4] == "- Koch (m/w/d) | Berlin |  | https://a.example/job/2"
+    assert lines[5] == "Anzeige gelesen, 22 Zeichen: Studium der Linguistik (https://a.example/job/1)"
+    assert lines[6:] == ["== Verlag B", "nicht abrufbar: HTTPError: 404", "== Verlag C", "liest nur das lokale Skript"]
 
 
 def test_one_list_with_two_kinds_of_addresses():
