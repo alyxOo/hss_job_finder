@@ -54,6 +54,7 @@ LING_NEAR = re.compile(
     r"studium\s+(?:in|im\s+fach|des|der)\s+deutsch\w{0,2}\b|studium\s+(?:einer|der|von)\s+(?:\w+\s+){0,2}(?:fremd)?sprachen?\b|"
     r"\b\w{0,10}philolog\w{0,5}|\bfilolog\w{0,5}|\bromanist\w{0,4}|\banglist\w{0,4}|\bslawist\w{0,4}|geisteswissenschaft\w{0,6}|\bgeistes-|\bhumanit\w{0,6}|\bliberal\s+arts\b|"
     r"\b(?:modern|foreign|applied)\s+languages?\b|\blanguages?\s+(?:degree|studies)\b|\bdegree\s+in\s+(?:\w+(?:,|/|\s+or|\s+and)\s+){0,3}languages?\b|fremdsprach\w{0,14}|\bneuphilolog\w{0,4}|"
+    r"\b(?:fach|fächer)\w{0,2}\s+(?:\w+(?:,|/|\s+und|\s+oder)\s*){0,3}(?:spanisch|französisch|englisch|italienisch|russisch|portugiesisch|niederländisch|polnisch|latein)\b(?!kennt|\s+kennt)|"
     r"\b(?:licence|master|dipl[ôo]me|formation|[ée]tudes)\s+(?:d['’]|en\s+)allemand\w{0,2}\b|[üu]bersetz\w{0,14}|dolmetsch\w{0,12}|\btranslation\b|\btranslation\s+studies|\binterpreting\b|literaturwissenschaft\w{0,4}|\bliterature\b|\bliterary\b|kulturwissenschaft\w{0,4}|"
     r"\btraducci[óo]n\b|\btraduction\b|\btraduzione\b|\bvertal\w{0,5}|\bletras\b|\blettres\b|\blettere\b|\blingue\b|\bidiomas\b|\blangues?\b|\bhumanidades\b|"
     r"\bgeesteswetenschap\w{0,4}|\bletteren\b|\btalen\b|\bduits\b|\bsprachen\b(?!\s*:)", I)

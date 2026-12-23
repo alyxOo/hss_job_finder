@@ -870,3 +870,48 @@ def test_enrollment_not_from_verbs_or_alternatives(text):
 def test_dutch_teaching_qualification(text):
     """MeesterBaan (Niederlande, 20.12.2026): Schulen verlangen eine niederländische Lehrbefähigung (bevoegdheid)."""
     assert "Lehramt/Lehrbefähigung" in req.findings(text)
+
+
+@pytest.mark.parametrize("text", [
+    # Anzeigen vom 23.12.2026: Zuschüsse, Gutscheine und Budgets standen in der Spalte Gehalt
+    "betriebliche Gesundheitskurse, ein monatlicher Geschenkgutschein im Wert von 50€ und ein Umzugspaket",
+    "die Entscheidung zwischen 300 EUR Feel Free Gesundheitsbudget pro Jahr oder Wellpass",
+    "Angebote in der Region und tausende Angebote deutschlandweit für nur 20 Euro im Monat, den Rest zahlen wir! Deutschlandticket",
+    "Weihnachtsgeld, betriebliche Altersvorsorge, vermögenswirksame Leistungen (40 € bei Vollzeittätigkeit), Job-Ticket",
+    "Kindergartenzuschuss. Wir unterstützen deine Familie mit bis zu 100 € pro Kind",
+    "We grew from close to zero to around **$100M in revenue**, backed by a16z",
+    "flexible compensation policy: 180€ every month to be used on a range of social benefits",
+    "Mise en place du Forfait mobilité durable: remboursement jusqu'à 600€ des frais de transport en commun",
+    "Carte restaurant créditée de 12€ par journée travaillée",
+    "Learning & Development: Benefit from a €1,500 annual learning budget",
+])
+def test_benefits_are_no_salary(text):
+    assert req.salary(text) == ""
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Salaris\n\n€ 4.500 – € 5.500\n\nProfiel", "€ 4.500 – € 5.500"),
+    ("Das Mindestentgelt beträgt EUR 3.404,- brutto monatlich, dazu ein Essenszuschuss von 8 Euro", "EUR 3.404"),
+    ("Honorar 42 € pro UE, dazu ein Fahrtkostenzuschuss von 50 €", "42 € pro UE"),
+    ("Ihr Monatslohn € 3.652,48. Kantine und Fitnessstudio", "€ 3.652,48"),
+    ("Wir zahlen 25 € pro Stunde", "25 € pro Stunde"),
+    ("Dublin 4, Full-Time / Permanent. €38000 + excellent benefits including healthcare", "€38000"),
+    ("The Internship Allowance for this role is € 940 - € 1040 per month in Portugal", "€ 940 - € 1040 per month"),
+    ("Salaire: € 2500 brut par mois", "€ 2500 brut par mois"),
+    ("Rémunération : Entre 30 € et 35 € de l'heure", "30 € et 35 € de l'heure"),
+])
+def test_pay_next_to_benefits_is_still_found(text, expected):
+    assert req.salary(text).startswith(expected)
+
+
+def test_stored_small_amounts_and_course_fees_are_no_salary():
+    from hss_job_finder import facts
+    def stored(amount, **kw):
+        s = Job(source="x", title="T", url="u", **kw)
+        facts.from_cache(s, {"read": True, "g": amount})
+        return s.salary
+    assert stored("80 €") == "" and stored("50,00 €") == ""
+    assert stored("42 € pro UE") == "42 € pro UE" and stored("2.500 EUR") == "2.500 EUR" and stored("TV-L E13") == "TV-L E13"
+    assert stored("$33.00") == "$33.00"  # in den USA ist das ein Stundenlohn
+    assert stored("45 €", work=["Honorar"]) == "45 €"
+    assert stored("390 EUR", preset_area="summer_schools") == ""  # Teilnahmegebühr

@@ -92,3 +92,13 @@ def test_every_area_has_points_on_the_page():
     names = set(re.findall(r'"([^"]+)":', listed))
     shown = {AREA_NAMES[a] for areas in (FIELDS.values() if isinstance(FIELDS, dict) else []) for a in areas if a in AREA_NAMES}
     assert shown <= names | {"Germanistik", "Computerlinguistik", "Hochschulabschluss"}, shown - names
+
+
+def test_ads_with_a_cut_off_salary_are_read_once_more():
+    """Bis zum 23.12.2026 wurde aus "€ 3000" der Betrag "€ 300". Diese wenigen Anzeigen liest das Tool noch einmal."""
+    s = job("Content Manager", areas=["editorial"], country="Niederlande")
+    entry = {"v": details.CACHE_VERSION, "read": True, "hq": "fits", "nl": 1, "tl": 1, "bd": 1, "sm": {}}
+    assert not details._usable(s, {**entry, "g": "€ 300"}) and not details._usable(s, {**entry, "g": "€ 940 - € 104"})
+    assert details._usable(s, {**entry, "g": "€ 300", "gp": 1})  # nur einmal
+    for fine in ("€ 3.000", "€ 45", "300 €", "42 € pro UE", "TV-L E13", ""):
+        assert details._usable(s, {**entry, "g": fine}), fine

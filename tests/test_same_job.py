@@ -282,3 +282,13 @@ def test_the_employers_own_page_leads_over_a_job_board():
         listed = job(board, title, "Raabe Gesellschaft mit beschränkter Haftung", "Stuttgart", url="https://board.example/1")
         listed.context = "Ein langer Anriss, der sonst den Ausschlag gäbe. " * 5
         assert [s.url for s in bundle([listed, copy.deepcopy(own)])] == ["https://klett.example/1"]
+
+
+def test_short_forms_and_reference_numbers_in_titles():
+    """Marbach am 23.12.2026: Das Literaturarchiv gehört der Schillergesellschaft, beide zeigen dasselbe Volontariat."""
+    a = job("Deutsches Literaturarchiv Marbach, Stellen", "Wiss Volontär (m/w/d) Kennziffer 26 39", "Deutsches Literaturarchiv Marbach", "Marbach am Neckar")
+    b = job("Jobware, Germanistik", "Wissenschaftlicher Volontär (m/w/d)", "Deutsche Schillergesellschaft e.V.", "Marbach")
+    c = job("Jobware, Germanistik", "Wissenschaftlicher Mitarbeiter (m/w/d)", "Deutsche Schillergesellschaft e.V.", "Marbach")
+    assert len(bundle([a, b])) == 1 and len(bundle([a, c])) == 2
+    d, e = (job("Philipps-Universität Marburg", f"Wissenschaftliche*r Projektmitarbeiter*in Ausschreibungs-ID: fb{n}", "Philipps-Universität Marburg", "Marburg") for n in ("10-0045", "09-0012"))
+    assert len(bundle([d, e])) == 2  # zwei Kennungen sind zwei Stellen

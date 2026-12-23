@@ -111,6 +111,7 @@ def test_the_quoted_passage_starts_with_a_whole_word():
     ("Formación: Grado Universitario en Periodismo y Comunicación Audiovisual o áreas afines", "soft"),
     ("Je hebt een masterdiploma, idealiter met een economische achtergrond", "any"),
     ("Studium der Kulturwissenschaften oder eines verwandten Fachs von Vorteil, aber keine Voraussetzung", "near"),
+    ("ein Studium für das Lehramt oder ein vergleichbares Studium im Fach Spanisch bestenfalls in Kombination mit Französisch erfolgreich absolviert", "near"),
     ("Master the codes, native features and formats of TikTok and Instagram", ""),
     ("Full clean driving licence is an advantage", ""),
 ])

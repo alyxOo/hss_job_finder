@@ -116,7 +116,7 @@ GERMAN_TITLE = re.compile(r"\b[mwdMWD]\s*[/|I]\s*[mwdMWD](?:\s*[/|I]\s*(?:[mwdMW
 
 
 def page_languages(s: Job) -> list[str]:
-    """Sprachen für den Filter "Meine Sprachen" auf der Seite: die Pflichtsprachen und die Sprache der Anzeige, hier auch
+    """Sprachen, die man für die Stelle braucht, zum Abgleich mit "Das bringe ich mit" auf der Seite: die Pflichtsprachen und die Sprache der Anzeige, hier auch
     Deutsch, damit sich deutschsprachige Stellen gezielt wählen lassen. DaF-Stellen gelten als Deutsch: unterrichtet wird
     auf Deutsch, die Landessprache ist keine Voraussetzung (im Lauf fallen sie deshalb nie wegen der Sprache heraus).
     Ohne erkannte Sprache gilt bei Stellen in Deutschland, Österreich und Liechtenstein Deutsch."""

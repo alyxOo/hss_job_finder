@@ -15,6 +15,7 @@ from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup, Comment, Tag
 
+from ..countries import CODE_TO_NAME, code_from_text
 from ..model import Job, normalize_text
 from ..net import Net
 
@@ -446,6 +447,18 @@ def page_text_hash(html: str) -> str:
     return hashlib.sha1(normalize_text(main.get_text(" ")).encode()).hexdigest()
 
 
+def fill_from_source(s: Job, entry_cfg: dict) -> None:
+    """Arbeitgeber und Ort, die für alle Stellen einer Quelle gelten (Karriereseite eines Arbeitgebers, einer Stadt).
+    place_unless: Stellen mit diesem Wort im Titel sind woanders, ihr Land steht im Titel (telc: Marokko)."""
+    s.employer = entry_cfg.get("employer") or s.employer
+    if s.place or not entry_cfg.get("place"):
+        return
+    if entry_cfg.get("place_unless") and re.search(entry_cfg["place_unless"], s.title, re.I):
+        s.country = s.country or CODE_TO_NAME.get(code_from_text(s.title), "")
+    else:
+        s.place = entry_cfg["place"]
+
+
 # Gesines Jobtipps: "Deutsche Chorjugend: Projektmanager:in für Singaktionen (m/w/d), 10.1."
 EMPLOYER_TITLE = re.compile(r"^(?P<employer>[^:]{2,120}):\s+(?P<title>.+?)(?:,\s*(?:ohne\s+(?:bewerbungs)?frist|no\s+deadline|(?:frist:?\s*)?"
                             r"(?P<day>\d{1,2})\.\s?(?P<month>\d{1,2})\.\s?(?P<year>20\d\d)?))?$", re.I)
@@ -523,9 +536,7 @@ def watch(net: Net, entry_cfg: dict, state: dict, today: date | None = None) -> 
     for s in found:
         if entry_cfg.get("employer_in_title"):
             split_employer_title(s, today or date.today())
-        # Ort für Seiten, die nur eine Stadt oder Region zeigen
-        s.place = s.place or entry_cfg.get("place", "")
-        s.employer = entry_cfg.get("employer") or s.employer  # Karriereseite eines einzelnen Arbeitgebers
+        fill_from_source(s, entry_cfg)
         s.field = entry_cfg.get("field", "")  # field: geo, Seiten für die Kulturgeographie
         # read_ads: false (Glassdoor, service.bund.de): nur die Suchseite abrufen, nicht jede Anzeige.
         # Der Kurztext der Karte gilt als Anzeigentext, damit niemand die Anzeige selbst abruft.

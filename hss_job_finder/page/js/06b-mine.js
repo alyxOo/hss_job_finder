@@ -102,7 +102,7 @@ function saveSearch(name) {
   saveSearches()
 }
 function openSearch(s) {
-  F = upgrade(JSON.parse(JSON.stringify(s.f)))
+  takeFilters(JSON.parse(JSON.stringify(s.f)))
   ui.search.value = s.q || ""
   sort.key = (s.sort && s.sort.key) || ""; sort.dir = (s.sort && s.sort.dir) || 1
   showMine = false; showHidden = false; onlyFresh = false

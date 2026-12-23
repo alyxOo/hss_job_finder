@@ -227,3 +227,39 @@ def test_older_facts_count_until_the_ad_is_read_again(monkeypatch):
     details.enrich([s], net_module.Net(pause=0), state, max_new=0)
     assert s.ad_read and s.requirements == ["Hochschulabschluss"]
     assert "sm" not in state["details"][s.key]  # bleibt vorgemerkt, um neu gelesen zu werden
+
+
+def test_place_and_employer_of_a_source_fill_the_gaps():
+    """23.12.2026: Bei telc, vhs stuttgart und Klett Sprachen fehlte der Ort. "Stuttgart zuerst" fand die Stellen nicht."""
+    cfg = {"employer": "telc", "place": "Bad Homburg", "place_unless": "Marokko"}
+    here = Job(source="telc", title="Redakteur Testentwicklung (m/w/d)", url="u1")
+    abroad = Job(source="telc", title="Koordinator Sprachprüfungen Marokko (m/w/d)", url="u2")
+    own = Job(source="telc", title="Prüfer (m/w/d)", url="u3", place="Berlin", employer="telc gGmbH")
+    for s in (here, abroad, own):
+        pages.fill_from_source(s, cfg)
+    assert (here.employer, here.place, here.country) == ("telc", "Bad Homburg", "")
+    assert (abroad.place, abroad.country) == ("", "Marokko")  # diese Stelle ist in Casablanca
+    assert own.place == "Berlin" and own.employer == "telc"
+    poland = Job(source="Stiftung in Berlin", title="Referent*in Polen (m/w/d)", url="u4")
+    pages.fill_from_source(poland, {"place": "Berlin"})
+    assert poland.place == "Berlin"  # ein Land im Titel heißt sonst nicht, dass die Stelle dort ist
+
+
+def test_hand_kept_entries_use_the_settings_of_their_source():
+    from hss_job_finder import cli
+    s = Job(source="Klett Sprachen (Stuttgart), Stellen", title="Projektmanager (m/w/d) Fremdsprachen Lehrwerke", url="u5", manual=True)
+    cfg = {"sources": {"pages": {"list": [{"name": "Klett Sprachen (Stuttgart), Stellen", "employer": "Ernst Klett Sprachen", "place": "Stuttgart"}]}}}
+    cli.fill_manual_gaps([s], cfg)
+    assert (s.employer, s.place) == ("Ernst Klett Sprachen", "Stuttgart")
+
+
+@pytest.mark.parametrize("title, place", [
+    ("CAU Kiel: DaF-Lehrkräfte (m/w/d) zur Unterstützung unseres Teams von Lehrbeauftragten", "Kiel"),
+    ("DaF-Lehrauftrag an der LMU München", "München"),
+    ("Lehrkraft (m/w/d) für das Fach Deutsch", ""),
+])
+def test_university_with_its_initials_names_the_town(title, place):
+    from hss_job_finder import places
+    s = Job(source="Forum Deutsch als Fremdsprache", title=title, url="u")
+    places.complete(s)
+    assert s.place == place

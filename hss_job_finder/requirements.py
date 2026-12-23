@@ -474,19 +474,25 @@ CURRENCY = (r"(?:€|£|\$|¥|₹|₱|Kč|zł|R\$|\bEuro\b|(?-i:\b(?:EUR|GBP|USD
             r"BHD|OMR|MYR|RM|SGD|HKD|IDR|VND|THB|CNY|RMB|KRW|TWD|CZK|PLN|HUF|RON|SEK|NOK|DKK|TRY|BRL|ARS|CLP|COP|PEN|UYU|EGP|"
             r"NGN|ZAR)\b))")
 # "40K", "40.000,-": Tausender-Kürzel und der Strich nach dem Komma
-NUMBER = r"(?:\d{1,3}(?:[.,\s]\d{3})*(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?:[kK]\b|,-{1,2})?"
+# Ohne (?!\d) würde aus "€ 38000" der Betrag "€ 380"
+NUMBER = r"(?:\d{1,3}(?:[.,\s]\d{3})*(?:[.,]\d{1,2})?(?!\d)|\d+(?:[.,]\d{1,2})?)(?:[kK]\b|,-{1,2})?"
 AMOUNT = rf"(?:{CURRENCY}\s?(?:{NUMBER})|(?:{NUMBER})\s?{CURRENCY})"
 UNIT = (r"(?:(?:pro|per|/|je|an|a|p\.)\s?(?:Std\.?|Stunde|hour|hr|h\b|UE|Unterrichtseinheit|45\s?Min\w*|"
            r"Monat|months?|mtl\.?|Jahr\w*|year|annum|a\.|week|Woche|hora|heure|ora|uur|mes|mois|mese|maand)|/\s?Jahresgehalt|"
            r"monatlich|jährlich|stündlich|monthly|annually|hourly|p\.\s?a\.|"
            # "23 € netos/hora", "25 € brut de l'heure", "1.800 € al mes"
            r"(?:netos?|brutos?|brut|net)?\s?(?:/|de\s+l['’]|al|par|por|per|a\s+la)\s?(?:hora|heure|ora|uur|mes|mois|mese|maand))")
-MONEY = re.compile(rf"{AMOUNT}(?:\s?(?:–|-|bis|to)\s?{AMOUNT}|\s?(?:–|-|bis|to)\s?(?:{NUMBER}))?(?:\s?(?:brutto|netto|gross|brut|netos?)?\s?{UNIT})?", I)
+MONEY = re.compile(rf"{AMOUNT}(?:\s?(?:–|-|bis|to|und|et|and|y)\s?{AMOUNT}|\s?(?:–|-|bis|to)\s?(?:{NUMBER}))?(?:\s?(?:brutto|netto|gross|brut|netos?)?\s?{UNIT})?", I)
 MONEY_WORD = re.compile(r"gehalt|vergütung|verguetung|salary|honorar|lohn|bezahlung|\bpay\b|stipend|"
-                       r"entgelt|besoldung|remuneration|wage|aufwandsentschädigung", I)
+                       r"entgelt|besoldung|remuneration|wage|aufwandsentschädigung|verdienst|einkommen|\bbrutto|"
+                       r"salaris|\bloon\b|vergoeding|salaire|rémunération|indemnité|gratification|sueldo|salario|remuneraci|retribuzion|stipendi|wynagrodzeni|\bmzda\b", I)
+# Zuschüsse, Gutscheine, Budgets, Gebühren: Geld, aber kein Gehalt. Entscheidend ist, welches Wort näher am Betrag steht.
+BENEFIT = re.compile(r"gutschein|geschenk|zuschuss|zuschüsse|budget|ticket|fahrkarte|vermögenswirksam|\bvwl\b|\b(?:pro|je)\s+kind\b|per\s+child|kindergarten|kinderbetreuung|"
+                     r"restaurant|\bessens|verpflegung|gesundheits|fitness|wellness|wellpass|social\s+benefits|voucher|remboursement|transport|mobilité|mobilitäts|"
+                     r"empfehlungs|prämie|referral|gebühr|\bfees?\b|tuition|rabatt|discount|\brevenue\b|umsatz|deutschlandweit|deutschlandticket", I)
 
 
-BIG_NUMBER = re.compile(r"\s*(?:billion|million|bn\b|mn\b|mio\b|mrd\b|milliard\w*|millionen|milliarden)", I)
+BIG_NUMBER = re.compile(r"(?-i:M\b|B\b)|\s*(?:billion|million|bn\b|mn\b|mio\b|mrd\b|milliard\w*|millionen|milliarden)", I)
 COMPANY_MONEY = re.compile(r"(?:revenue|investment|sales|umsatz|turnover|capital|budget|funding|zuschuss|förderung|volume|"
                            r"(?:telework\w*|travel|meal|transport|internet|phone|housing|relocation|wellness|gym)\s+allowance)"
                            r"\W+(?:\w+\W+){0,4}$", I)
@@ -496,6 +502,29 @@ PAY_SCALE_NAME = re.compile(r"\b(TV-?L|TVöD(?:-[A-Za-z]+)?|TV-H)\b", I)
 
 def _pay_scale_name(raw: str) -> str:
     return re.sub(r"(?i)^tv-?l$", "TV-L", raw).replace("TVÖD", "TVöD")
+
+
+def _is_benefit(text: str, start: int, end: int) -> bool:
+    """Gehört der Betrag zu einem Zuschuss statt zum Gehalt? Gesucht wird im selben Satz."""
+    before = re.split(r"[.!?\n*•]\s", text[max(0, start - 70):start])[-1]
+    after = re.split(r"[.!?\n*•]\s", text[end:end + 70])[0]
+
+    def distance(pattern: re.Pattern) -> int:
+        ahead = [len(before) - m.end() for m in pattern.finditer(before)]
+        behind = [m.start() for m in pattern.finditer(after)]
+        return min(ahead + behind, default=999)
+    benefit = distance(BENEFIT)
+    return benefit < 999 and benefit < distance(MONEY_WORD)
+
+
+def plausible_salary(value: str, work: list[str] | None = None, area: str = "") -> str:
+    """Früher gemerkte Beträge: ein kleiner Betrag ohne "pro Stunde" war meist ein Gutschein, bei Summer Schools ist es die Gebühr."""
+    if area == "summer_schools":
+        return ""
+    if not re.search(r"€|\bEUR\b|\bEuro\b|\bCHF\b", value or "", I) or re.search(UNIT, value, I) or "Honorar" in (work or []):
+        return value or ""
+    amounts = [float(re.sub(r"[.\s](?=\d{3})|,-+", "", x).replace(",", ".")) for x in re.findall(r"\d+(?:[.\s]\d{3})*(?:,\d{1,2})?", value)]
+    return "" if amounts and max(amounts) < 400 and not re.search(r"\d\s?k\b", value, I) else value
 
 
 def salary(text: str) -> str:
@@ -520,7 +549,7 @@ def salary(text: str) -> str:
             continue
         before = text[max(0, g.start() - 90):g.start()]
         # Umsatz, Investitionen und Zuschüsse sind kein Gehalt ("revenue of SEK 10 billion", "allowance of RON 50")
-        if BIG_NUMBER.match(text, g.end()) or COMPANY_MONEY.search(before[-60:]):
+        if BIG_NUMBER.match(text, g.end()) or COMPANY_MONEY.search(before[-60:]) or _is_benefit(text, g.start(), g.end()):
             continue
         candidates.append((bool(MONEY_WORD.search(before + value)), bool(re.search(UNIT, value, I)), g.start(), value))
     if not candidates:

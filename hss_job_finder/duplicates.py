@@ -37,6 +37,15 @@ PRIORITY = ["Goethe-Institut", "DAAD", "Lehrer weltweit", "LINGUIST", "jobs.ac.u
 LONG_TITLE_WORDS = 5   # ab so vielen Wörtern (ohne Füllwörter) gilt ein Titel als eigen
 
 
+# "Kennziffer 26 39", "Ausschreibungs-ID: fb10-0045": gehört nicht zum Titel, trennt aber zwei Stellen derselben Einrichtung
+REFERENCE = re.compile(r"\b(?:kennziffer|kennzahl|referenznummer|ref\.?-?\s?nr\.?|job-?id|ausschreibungs-?id|stellen-?id)\b\W*(.*)$", re.I)
+
+
+def _other_reference(a: Job, b: Job) -> bool:
+    numbers = [re.sub(r"\W+", "", m[1].lower()) for s in (a, b) if (m := REFERENCE.search(s.title))]
+    return len(numbers) == 2 and numbers[0] != numbers[1]
+
+
 def title_key(title: str) -> str:
     t = re.sub(r"(?<=[a-zäöüß]{3})(?=[A-ZÄÖÜ][a-zäöüß]{3})", " ", title).lower()  # "JuniorRedakteur"
     t = re.sub(r"\((\w{3,20})-\)(?=\w)", r"\1 ", t)         # "(Junior-)Redakteur"
@@ -45,6 +54,8 @@ def title_key(title: str) -> str:
     t = re.sub(r"(?<=[a-zäöüß])innen\b", "", t)
     t = re.sub(r"(ent|ant|ist|eur|og|er|or)in\b", r"\1", t)       # Referentin, Linguistin, Lehrerin
     t = re.sub(r"[’'`´]", "", t)
+    t = REFERENCE.sub(" ", t)
+    t = re.sub(r"\bwiss(?:\.|\b|enschaftliche[rnms]?\b)", "wissenschaftlich", t)
     t = re.sub(r"[^\wäöüß]+", " ", t)
     words = [w for w in t.split() if w not in FILLER_WORDS]
     # "Lektorin/Lektor", "Kulturmanagerin / Kulturmanager": nach dem Vereinheitlichen steht dasselbe Wort zweimal da
@@ -56,6 +67,7 @@ SHORT_NAMES = [(re.compile(long, re.I), short) for long, short in (
     (r"industrie-?\s+und\s+handelskammer(?:\s+(?:zu|für))?", "ihk"), (r"handwerkskammer", "hwk"), (r"deutsche[sn]?\s+rote[sn]?\s+kreuz(?:es)?", "drk"),
     (r"arbeiterwohlfahrt", "awo"), (r"volkshochschule", "vhs"), (r"landeshauptstadt", "stadt"), (r"internationaler\s+bund", "ib"),
     (r"christliche[sr]?\s+jugenddorfwerk\s+deutschlands?", "cjd"), (r"berufsfortbildungswerk", "bfw"),
+    (r"deutsche\s+schillergesellschaft|deutsches\s+literaturarchiv(?:\s+marbach)?", "dla"),
     (r".*\braabe\b.*", "ernst klett"),  # Raabe gehört zur Klett Gruppe
     (r"german\s+institute\s+for\s+international\s+educational\s+research|dipf\b.*leibniz-institut.*", "dipf"))]
 # Manche Anzeigen nennen statt des Arbeitgebers die Börse, auf der sie stehen
@@ -153,7 +165,7 @@ def _related_employers(a: Job, b: Job) -> bool:
 
 def _matches(a: Job, b: Job) -> bool:
     key = title_key(a.title)
-    if not key or key != title_key(b.title):
+    if not key or key != title_key(b.title) or _other_reference(a, b):
         return False
     words = key.split()
     place_a, place_b = place_key(a.place or a.country), place_key(b.place or b.country)
@@ -197,7 +209,7 @@ def _shortened(a: Job, b: Job) -> bool:
     """Eine Quelle hat den Titel gekürzt oder ergänzt: der kürzere ist der Anfang des längeren, Arbeitgeber und Ort
     passen. Nur zwischen verschiedenen Quellen, in einer Quelle sind es zwei Anzeigen."""
     short, long = sorted((title_key(a.title), title_key(b.title)), key=len)
-    if a.source == b.source or len(short.split()) < START_WORDS or not long.startswith(short + " ") or OTHER_JOB.search(long[len(short):]):
+    if a.source == b.source or _other_reference(a, b) or len(short.split()) < START_WORDS or not long.startswith(short + " ") or OTHER_JOB.search(long[len(short):]):
         return False
     towns = [{w for w in re.split(r"[^\wäöüß]+", (s.place or "").lower()) if len(w) >= 3} - {(s.country or "").lower()} for s in (a, b)]
     if not towns[0] & towns[1]:

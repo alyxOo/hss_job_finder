@@ -70,7 +70,7 @@ exclude_doctoral: true
 # Stellen streichen, die eine andere Sprache als diese zwingend verlangen. Leer = nichts streichen.
 # Als Pflicht zählt auch die Sprache des Anzeigentexts. DaF-Stellen fallen nie heraus: unterrichtet wird auf Deutsch.
 # Erlaubt sind nur diese acht Sprachen (Entscheidung vom 16.12.2026), die eigene Auswahl trifft man auf der Seite unter
-# "Meine Sprachen".
+# "Das bringe ich mit".
 # Muttersprache: Stellen, die eine andere Muttersprache verlangen ("native Spanish", "langue maternelle"), fallen weg
 native_languages: [Deutsch]
 allowed_required_languages: [Deutsch, Englisch, Französisch, Italienisch, Spanisch, Portugiesisch, Polnisch, Niederländisch]
@@ -296,6 +296,7 @@ sources:
       # vhs stuttgart: Ausschreibungen für Honorar-Dozent*innen als PDF, darunter Deutsch als Fremdsprache (12/2026)
       - name: vhs stuttgart, Honorar-Dozent*innen
         employer: vhs stuttgart
+        place: Stuttgart
         url: https://vhs-stuttgart.de/karriere/ausschreibungen-honorar-dozentinnen
         link_contains: DozentInnen-Bereich
         area: daf
@@ -399,11 +400,14 @@ sources:
       # Beide Listen stehen im HTML, robots.txt erlaubt sie.
       - name: Klett Sprachen (Stuttgart), Stellen
         employer: Ernst Klett Sprachen
+        place: Stuttgart
         url: https://recruitingapp-5212.de.umantis.com/Jobs/1?lang=ger
         link_contains: /Description/
         browser_only: true   # sperrt GitHub bei jedem Lauf (bis 18.12.2026)
       - name: telc (Bad Homburg), Stellen
         employer: telc
+        place: Bad Homburg
+        place_unless: Marokko   # Büro in Casablanca
         url: https://www.telc.net/wir-sind-telc/stellenangebote/
         link_contains: /wir-sind-telc/stellenangebote/
         trusted: true
@@ -1058,7 +1062,7 @@ sources:
     # Im Ausland sucht Indeed alle gewählten Bereiche: die englischen Begriffe in jedem Land, dazu die Begriffe der
     # Landessprache (deutsch in Österreich, der Schweiz und Luxemburg, französisch in Frankreich, Belgien, der Schweiz,
     # Luxemburg, Kanada und Marokko, spanisch in Spanien und Lateinamerika). Welche Sprachen man spricht, stellt man
-    # auf der Seite unter "Meine Sprachen" ein. Weitere Sprachen: search_terms_<sprache>_<bereich> und die Zuordnung
+    # auf der Seite unter "Das bringe ich mit" ein. Weitere Sprachen: search_terms_<sprache>_<bereich> und die Zuordnung
     # der Länder in hss_job_finder/sources/indeed.py (COUNTRY_LANGUAGES).
     search_terms_english_linguistics: [linguist, linguistics]
     search_terms_english_computational_linguistics: [computational linguist]

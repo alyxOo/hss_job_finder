@@ -26,6 +26,7 @@ _NAME = r"([A-ZÄÖÜ][a-zäöüß]+(?:[- ](?:am|an der|im|ob der)\s[A-ZÄÖÜ][
 INSTITUTION = [
     re.compile(r"\b(?:Universität|Uni|Technische Universität|TU|TH|FH|PH|Hochschule|Volkshochschule|VHS|vhs|"
                r"Goethe-Institut|Hansestadt|Landeshauptstadt|Stadtverwaltung)\s+(?:zu\s+)?" + _NAME),
+    re.compile(r"\b(?:CAU|LMU|FAU|HU|FU|RWTH|KIT|MLU|JGU|WWU|RUB|HHU|OVGU|BTU|FSU|JLU|JMU)\s+" + _NAME),  # "CAU Kiel"
     re.compile(r"\bUniversity of\s+([A-Z][a-z]+(?: [A-Z][a-z]+)?)"),
     re.compile(r",\s*" + _NAME + r"\s+Bewerbungsende"),  # Museumsbund: "Einrichtung, Stadt Bewerbungsende: ..."
 ]

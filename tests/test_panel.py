@@ -169,6 +169,27 @@ def test_old_links_and_saved_searches_still_open(open_page):
     assert titles(page) == ["DaF A"]
 
 
+def test_the_sorting_place_survives_links_and_saved_searches(open_page):
+    """Der eigene Ort steht nie im Link. Wer sein Lesezeichen oder eine Suche öffnet, soll ihn trotzdem behalten."""
+    jobs = [job("DaF A", areas=["daf"], country="Deutschland"), job("Lektor", areas=["editorial"], country="Deutschland")]
+    home = stored(filter={"v": 3, "where": [{**STUTTGART, "km": "first"}]})
+    page = open_page(jobs, "#field=ling&f=" + json.dumps({"v": 3, "areas": ["DaF"]}).replace(" ", ""), before=OPEN + home)
+    assert titles(page) == ["DaF A"] and page.input_value("#where") == "Stuttgart"
+    page = open_page(jobs, "#field=ling&f=" + json.dumps({"v": 3, "where": [{"t": "country", "cc": "DE", "label": "Deutschland"}]}).replace(" ", ""), before=OPEN + home)
+    assert page.input_value("#where") == "Deutschland"  # ein Ort im Link geht vor
+    page = open_page(jobs, before=OPEN + home + stored(**{"searches-ling": [{"name": "s", "f": {"v": 3, "areas": ["DaF"]}, "q": "", "seen": []}]}))
+    page.click("[data-saved='0']")
+    assert titles(page) == ["DaF A"] and page.input_value("#where") == "Stuttgart"
+
+
+def test_another_town_keeps_the_chosen_radius(open_page):
+    page = open_page(places_jobs(), before=OPEN + stored(filter={"v": 3, "where": [{**STUTTGART, "km": "first"}]}))
+    page.evaluate("pick({t: 'place', kind: 'Ort', label: 'Kiel (DE)', name: 'kiel', lat: 54.32, lon: 10.13, cc: 'DE', km: 25})")
+    assert page.input_value("#where") == "Kiel" and page.input_value("#where-km") == "first" and len(titles(page)) == 2
+    page.evaluate("pick({t: 'country', cc: 'DE', label: 'Deutschland'}); pick({t: 'place', kind: 'Ort', label: 'Kiel (DE)', name: 'kiel', lat: 54.32, lon: 10.13, cc: 'DE', km: 25})")
+    assert page.input_value("#where-km") == "25" and titles(page) == ["Lektor fern"]
+
+
 def test_reset_shows_everything_and_keeps_what_i_bring(open_page):
     page = open_page(abroad_jobs(), before=OPEN + stored(filter={"v": 3, "where": [{**STUTTGART, "km": "first"}]}))
     page.locator('#profile input[data-p="deg"][value="ma"]').check(force=True)

@@ -168,6 +168,7 @@ def run(cfg: dict, only: set[str], state: dict, net: Net, goethe_refresh: bool =
     raw, errors = collect(source_steps(cfg, only, state, net, areas, goethe_refresh), cfg, state)
     raw += keep_summer_schools(state, raw)
     raw += manual_jobs(cfg.get("manual_files") or [])
+    fill_manual_gaps(raw, cfg)
     jobs = select(raw, cfg, areas)
 
     d = cfg.get("ad_texts") or {}
@@ -245,6 +246,14 @@ def manual_jobs(files: list[str], today: date | None = None) -> list[Job]:
                              employer=e.get("employer", ""), date_text=e.get("date", ""),
                              preset_area=e.get("area") or data.get("area", ""), context=f"geprüft am {d}.{m}.{y}"))
     return found
+
+
+def fill_manual_gaps(postings: list[Job], cfg: dict) -> None:
+    """Einträge aus dem Browser-Skript nennen Arbeitgeber und Ort nicht immer. Dann gelten die Angaben ihrer Quelle."""
+    known = {e.get("name"): e for e in ((cfg.get("sources") or {}).get("pages") or {}).get("list", [])}
+    for s in postings:
+        if s.manual and s.source in known:
+            pages.fill_from_source(s, known[s.source])
 
 
 def keep_summer_schools(state: dict, raw: list[Job], today: date | None = None) -> list[Job]:

@@ -82,8 +82,15 @@ if (["home", "abroad", "like"].some(k => k in savedProfile) || (Array.isArray(sa
   F.without = Object.keys(savedProfile.like || {}).filter(a => savedProfile.like[a] < 0 && !F.areas.includes(a))
   store.set(FILTER_KEY, JSON.stringify(F)); saveProfile()
 }
-// Filter aus dem Link gehen vor den gespeicherten. Der eigene Ort steht nie im Link (siehe linkText).
-if (LINK.has("f")) { try { F = upgrade(JSON.parse(LINK.get("f"))) } catch (e) {} }
+// Filter aus einem Link oder einer gespeicherten Suche. Nennen sie keinen Ort, bleibt der eigene mit "zuerst": Er steht nie
+// im Link (siehe linkText) und blendet nichts aus.
+function takeFilters(f) {
+  const home = F.where.filter(w => w.km === "first")
+  F = upgrade(f)
+  if (!F.where.length) F.where = home
+}
+// Filter aus dem Link gehen vor den gespeicherten
+if (LINK.has("f")) { try { takeFilters(JSON.parse(LINK.get("f"))) } catch (e) {} }
 const hidden = new Set(load("hss_job_finder-hidden", []))
 // Dieselbe Stelle kann beim nächsten Lauf unter einer anderen ihrer Adressen stehen. Gemerkt und aussortiert gilt für alle.
 const urlsOf = d => d._urls || (d._urls = [d.url, ...(d.others || []).map(o => o.url)])

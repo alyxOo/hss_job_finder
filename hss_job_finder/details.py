@@ -361,6 +361,9 @@ def _current(entry: dict | None) -> bool:
     return bool(entry) and (entry.get("v") == CACHE_VERSION or bool(entry.get("dead")))
 
 
+CUT_OFF_SALARY = re.compile(r"(?:€|£|\$|[A-Z]{3})\s?\d{3}(?![\d.,])")
+
+
 def _usable(s: Job, entry: dict | None) -> bool:
     """Gemerkte Angaben reichen aus. Stellen nur für Geisteswissenschaften brauchen dazu die geprüfte Qualifikation."""
     if not _current(entry) or ("hq" not in entry and job_filter.humanities_only(s)):
@@ -375,6 +378,8 @@ def _usable(s: Job, entry: dict | None) -> bool:
         return False  # Lehrkräfte an Schulen in NL und BE werden erst ab 20.12.2026 erkannt
     if "sm" not in entry and s.areas != ["summer_schools"]:
         return False  # verlangtes Studium (Passung) und die strengere Master-Regel gibt es erst ab 23.12.2026
+    if "gp" not in entry and CUT_OFF_SALARY.match(entry.get("g") or "") and s.areas != ["summer_schools"]:
+        return False  # bis 23.12.2026 wurde aus "€ 3000" der Betrag "€ 300"
     return not ("marketing" in s.areas and "bd" not in entry)
 
 
@@ -455,6 +460,7 @@ def _from_ad(s: Job, fetched: str | None, store: dict, today: date) -> None:
         entry["bd"] = 1  # Wirtschafts- oder Designstudium geprüft (Stand 19.12.2026)
         entry["nl"] = 1  # verlangte Muttersprache und Notruf-Leitstelle geprüft (Stand 19.12.2026)
         entry["tl"] = 1  # Lehrkraft an einer Schule in NL oder BE geprüft (Stand 20.12.2026)
+        entry["gp"] = 1  # Gehalt ohne abgeschnittene Beträge (Stand 23.12.2026)
         if not had_place and s.place:
             entry["pl"] = s.place
         if s.country != had_country:

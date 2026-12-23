@@ -57,7 +57,7 @@ def from_text(s: Job, text: str, was_read: bool) -> None:
     s.ad_read = was_read
     s.level = req.level(s.title, body, s.requirements)
     if not s.salary:
-        s.salary = req.salary(body)
+        s.salary = req.plausible_salary(req.salary(body), s.work, s.preset_area)
     s.age_min, s.age_max = req.age_limit(source_text)
     s.subfields = job_filter.subfields_of(source_text)
     s.any_degree = bool(job_filter.ANY_DEGREE.search(source_text))
@@ -98,7 +98,7 @@ def from_cache(s: Job, old: dict) -> None:
     s.work = req.merge_work(from_source, req.current_names(s.work))
     _start_and_term(s, old.get("sb", ""), old.get("te", ""), old.get("tm", 0))
     s.ad_read = old["read"]
-    s.salary = s.salary or old.get("g", "")
+    s.salary = s.salary or req.plausible_salary(old.get("g", ""), s.work, s.preset_area)
     s.age_min, s.age_max = (old.get("age") or [None, None])
     s.subfields = old.get("sub", job_filter.subfields_of(f"{s.title} {s.context}"))
     s.deadline = req.deadline_from_date_text(s.date_text) or old.get("dl", "") or s.deadline

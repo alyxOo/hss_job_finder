@@ -112,6 +112,7 @@ if (F.where.length > 1) F.where = F.where.slice(0, 1)
 function pick(o) {
   if (!o) return
   const { kind, ...entry } = o
+  if (entry.t === "place" && homePlace()) entry.km = homePlace().km  // ein anderer Ort behält "zuerst" oder den Umkreis
   F.where = [entry]
   ui.whereList.hidden = true; ui.where.setAttribute("aria-expanded", "false")
   drawWhere(); saveState(); render()
