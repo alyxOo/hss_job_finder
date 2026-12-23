@@ -105,8 +105,9 @@ PAUSE = 3.0
 # Längere Pausen für einzelne Hosts. goethe.de sperrte am 16.12.2026 nach 60 Seiten mit 3 Sekunden Abstand und am
 # 18.12.2026 nach 47 Seiten mit 1,5 Sekunden. Deshalb dort höchstens 5 Abrufe je Minute.
 # jobsgopublic: Crawl-delay 10 in der robots.txt.
-# KULTweet sperrt bei vielen schnellen Abrufen der Anzeigen, Berliner Karriereportal: Rücksicht auf die Verwaltung.
-HOST_PAUSE = {"goethe.de": 12.0, "jobsgopublic.com": 10.0, "kultweet.de": 8.0, "karriereportal-stellen.berlin.de": 5.0}
+# KULTweet sperrt bei vielen schnellen Abrufen der Anzeigen, Berliner Karriereportal und BND: Rücksicht auf Behörden, deren
+# robots.txt den Abruf ausschließt.
+HOST_PAUSE = {"goethe.de": 12.0, "jobsgopublic.com": 10.0, "kultweet.de": 8.0, "karriereportal-stellen.berlin.de": 5.0, "bnd.bund.de": 5.0}
 
 
 # So viele Seiten liest ein Lauf höchstens, der Rest kommt im nächsten dran. goethe.de sperrte nach 47 bis 60 Seiten,
