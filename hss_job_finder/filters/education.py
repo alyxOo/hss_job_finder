@@ -26,7 +26,7 @@ EDUCATION_TITLE = re.compile(
     r"postdoc[-\s]?koordinat\w*|"
     r"graduiertenschul\w*|graduiertenkolleg\w*|academic\s+(?:operations|affairs)|"
     r"prüfungsentwickl\w*|aufgabenentwickl\w*|item\s+writ\w*|"
-    r"international(?:es|e)?\s+(?:office|büro|relations)|auslandsamt|studierendenmobilität|erasmus\w*|incoming[-\s]?koordinat\w*|"
+    r"international(?:es|e)?\s+(?:office|büro|relations)|auslandsamt|studierendenmobilität|erasmus(?!\s+(?:enterprise|initiatives?|universit\w*|mc|trustfonds|school)\b)\w*|incoming[-\s]?koordinat\w*|"
     r"outgoing[-\s]?koordinat\w*|mobilitätskoordinat\w*|internationale[rn]?\s+studierende\w*|studienberat\w*|"
     r"studiengang(?:s)?(?:manag|koordinat)\w*|studienkoordinat\w*|studienganggestalt\w*|graduiertenförder\w*|"
     r"integrationskoordinat\w*|integration\s+durch\s+(?:ausbildung|arbeit|bildung|qualifizierung|sprache)\b|kümmerer-?\s?projekt\w*|bildungsberat\w*|(?:politische|kulturelle|historische)[rn]?\s+bildung|demokratiebildung|"
@@ -48,8 +48,10 @@ EDUCATION_NOT = re.compile(r"werkstudent|praktik|azubi|\bsenior\b|\bsr\b\.?|\bhe
                            r"\bsales\b|akquise|akquisit\w*|pflege\w*|kita|erzieh\w*|lehrer\w*|lehrkraft|lehrkräfte|"
                            r"schulleit\w*|telefonisch|sicherheit\w*|schutz\w*|reinigung\w*|machine\s+learning|deep\s+learning|software|ingenieur|engineer|"
                            r"klinisch\w*|clinical|study\s+nurse|kinderwunsch|hausmeister|"
+                           # Betreuung und Vertrieb bei Bildungsträgern, Unterricht für Umschulungen und in fremden Fächern
+                           r"kundenbetreu\w*|au(?:ß|ss)endienst\w*|umschulung\w*|\bedv\b|\bdatev\b|\blager\w*|\bbahn(?:betrieb|verkehr)?\b|"
                            # Lehrpläne für ein fremdes Fach verlangen dieses Fach
-                           r"cyber\w*|data\s+science|\blaw\b|legal|nursing|accounting|finance|mathemat\w*|physics|chemistry|"
+                           r"cyber\w*|\bdr(?:one|ohne)\w*|data\s+science|\blaw\b|legal|nursing|accounting|finance|mathemat\w*|physics|chemistry|"
                            r"student\s+(?:employee|assistant|worker|job)|studentische\w*\s+(?:hilfskr\w*|mitarbeit\w*|aushilf\w*|beschäftig\w*)", I)
 
 
@@ -64,8 +66,15 @@ CULTURE_BOARDS = ("KULTweet",)
 LEADS_LANGUAGES = re.compile(LANGUAGE_DEPARTMENT + r"|\bkursbüroleit\w*", I)
 
 
-def _education(title: str, source: str = "") -> bool:
+# Studienkoordination an einer Klinik begleitet klinische Studien, nicht Studierende
+CLINICAL_STUDIES = re.compile(r"studienkoordinat\w*", re.I)
+CLINIC = re.compile(r"klinik|universitätsmedizin|krankenhaus|charité|hospital", re.I)
+
+
+def _education(title: str, source: str = "", employer: str = "") -> bool:
     if EDUCATION_NOT.search(LEADS_LANGUAGES.sub(" ", title)):
+        return False
+    if CLINICAL_STUDIES.search(title) and CLINIC.search(employer):
         return False
     if EDUCATION_TITLE.search(title):
         return True

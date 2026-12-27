@@ -420,6 +420,8 @@ def _usable(s: Job, entry: dict | None) -> bool:
         return False  # die Passung wird je Fachgebiet gemerkt, hier ist ein Fachgebiet dazugekommen
     if entry.get("dg", 0) < 2 and MISREAD_DEGREE.search(json.dumps([entry.get("bel"), entry.get("sm")], ensure_ascii=False)):
         return False
+    if "editorial" in s.areas and "td" not in entry:
+        return False  # technische Dokumentation hinter "Redakteur/in" wird erst ab 28.12.2026 erkannt
     if "gp" not in entry and CUT_OFF_SALARY.match(entry.get("g") or "") and s.areas != ["summer_schools"]:
         return False  # bis 23.12.2026 wurde aus "€ 3000" der Betrag "€ 300"
     return not ("marketing" in s.areas and "bd" not in entry)

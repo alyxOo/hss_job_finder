@@ -20,6 +20,9 @@ LABELLED = [
     re.compile(r"(?<![a-z])(?:Job )?Location:\s*([^:|]{2,70}?)" + _NEXT_FIELD),
     # interamt.de: "Einsatzort PLZ / Ort: 70499 Stuttgart"
     re.compile(r"\bEinsatzort\s+PLZ\s*/\s*Ort\s*:?\s*\d{5}\s+([A-ZÄÖÜ][\wäöüß.-]+(?:\s(?:am|an der|im|bei|ob der)\s[A-ZÄÖÜ][\wäöüß]+)?)"),
+    # Eine Anschrift: "Arbeitsort: Conventstr 14, 22089 Hamburg"
+    re.compile(r"\b(?:Arbeitsort|Dienstort|Einsatzort|Beschäftigungsort|Standort)\s*:\s*[A-ZÄÖÜ][\wäöüß. -]{2,50}?\s\d{1,4}\s?[a-z]?\s*[,|·-]?\s*\d{5}\s+"
+               r"([A-ZÄÖÜ][\wäöüß.-]+(?:\s(?:am|an der|im|bei|ob der)\s[A-ZÄÖÜ][\wäöüß]+)?)"),
     re.compile(r"\b(?:Arbeitsort|Dienstort|Einsatzort|Beschäftigungsort|Standort)\s*:\s*"
                r"([A-ZÄÖÜ][\wäöüß.-]+(?:\s(?:am|an der|im|bei|ob der)\s[A-ZÄÖÜ][\wäöüß]+)?)"),
 ]
@@ -41,7 +44,7 @@ NOT_A_CITY = {"Deutschland", "Europa", "Bayern", "Hessen", "Sachsen", "Thüringe
               # Satzanfang nach dem Namen ("... am Goethe-Institut Die Ausbildung ..."). "Die" ist auch eine Stadt in Frankreich.
               "Die", "Der", "Das", "Den", "Dem", "Ein", "Eine", "Wir", "Sie", "Ihr", "Ihre", "Unser", "Unsere", "Und", "Oder",
               "Für", "Mit", "Bei", "Im", "In", "Am", "An", "Zum", "Zur", "Als", "Sind", "Ist", "Es", "Bitte", "Hier", "Jetzt",
-              "Neu", "Mehr", "Stellen", "Kontakt",
+              "Neu", "Mehr", "Stellen", "Kontakt", "Hauptverwaltung", "IB-Freiwilligendienste",
               # Hochschulen, die nicht nach einer Stadt heißen
               "Baden-Württemberg", "Nordrhein-Westfalen", "Schleswig-Holstein", "Rheinland-Pfalz", "Sachsen-Anhalt", "Mecklenburg-Vorpommern", "Rheinland",
               "Fresenius", "Macromedia", "Bonn-Rhein", "Ruhr", "Ruhr-West", "Niederrhein", "Rhein", "Rhein-Main", "Rhein-Waal", "Bonn-Rhein-Sieg", "Mittelhessen",
@@ -67,7 +70,7 @@ def from_text(text: str) -> str:
         m = pattern.search(text or "")
         if m:
             value = _clean(m.group(1))
-            if 2 <= len(value) <= 70 and not value.lower().startswith(("http", "online", "remote", "tbd")):
+            if 2 <= len(value) <= 70 and value not in NOT_A_CITY and not value.lower().startswith(("http", "online", "remote", "tbd")):
                 return value
     return ""
 

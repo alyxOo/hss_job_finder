@@ -81,6 +81,10 @@ def business_degree_required(text: str) -> str:
     return ""
 
 
+# "Rédacteur" und "Redactor" heißen auch Sachbearbeitung in Recht und Verwaltung und das Schreiben von Bauunterlagen, "Lektor" und
+# "Redaktion" gibt es für Juristen
+LEGAL_WRITER = re.compile(r"contentieux|juridique|juriste|notarial|cabinet\s+de\b|m[ée]moires?\s+techniques?|diagnostic|\ben\s+chimie\b|arquitect\w*|"
+                          r"volljurist\w*|wahlstation", I)
 # Video- und Bildbearbeitung ("Video Editor", "Animatic Editor") ist keine Textredaktion
 VIDEO_EDITING = re.compile(r"v[ií]d[eé]o|vedio|film|audiovisu\w*|multimedia(?!-?\s?(?:reporter|redakt|journalis))|animat\w*|photo|foto|cutter|motion|youtube|tiktok|reels|"
                            r"autocad|draft\w*|\bgis\b|\bads?\b|\bugc\b|data\s+editor|\bavid\b|picture|visual|\barte\b|camera|kamera|clips?\b|"
@@ -121,7 +125,7 @@ def _media(title: str, employer: str = "") -> dict[str, int]:
         r"programmbereich\w*|kinderbuch\w*|\bbuch\b|bücher", title, I)
     lecturer = LECTOR.search(title) and UNIVERSITY.search(employer) and not PUBLISHING.search(title)
     if EDITORIAL_TITLE.search(title) and not lecturer and not technical and not museum_trainee and not TECHWRITING_TITLE.search(title) \
-            and not VIDEO_EDITING.search(title) and not re.search(
+            and not VIDEO_EDITING.search(title) and not LEGAL_WRITER.search(title) and not re.search(
             r"lektor\w*\b[^.]{0,40}\b(deutsch|daf|daad|sprach\w*|englisch|französisch|spanisch|italienisch|russisch|"
             r"portugiesisch|polnisch|tschechisch|chinesisch|japanisch|koreanisch|arabisch|türkisch|niederländisch|schwedisch)|\b(daad|deutsch|sprach)[- ]?lektor|"
             r"(?:spanisch|italienisch|französisch|englisch|russisch|portugiesisch|polnisch|tschechisch|chinesisch|japanisch|"

@@ -55,6 +55,7 @@ from .techwriting import (  # noqa: F401
     TECHWRITING_TITLE,
     TECH_FIELD,
     technical_degree_required,
+    technical_documentation,
 )
 from .linguistics import (  # noqa: F401
     ADMIN_TITLE,
@@ -198,7 +199,7 @@ def areas_of(posting: Job) -> dict[str, int]:
     if TECHWRITING_TITLE.search(title) and not TECHWRITING_NOT.search(title):
         found["techwriting"] = 3
     found.update(_media(title, posting.employer or posting.source))
-    if _education(title, posting.source):
+    if _education(title, posting.source, posting.employer):
         found["education"] = 3
     forensic = _forensic(title, posting.context, posting.employer or posting.source)
     if forensic is not None:

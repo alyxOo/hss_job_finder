@@ -451,7 +451,8 @@ def test_local_terms_use_home_office_nationwide():
 
 
 def test_technical_editor_titles_go_to_techwriting():
-    for title in ["Redakteur (m/w/d) im Bereich technische Dokumentation", "Technischer Schreiber / Redakteur (gn) mit Fokus auf Ersatzteilkatalogen"]:
+    for title in ["Redakteur (m/w/d) im Bereich technische Dokumentation", "Technischer Schreiber / Redakteur (gn) mit Fokus auf Ersatzteilkatalogen",
+                  "techn. Redakteur (w/m/d)", "Redakteur Beschreibende Dokumentation (m/w/d)"]:
         assert "techwriting" in F.areas_of(Job(source="x", title=title, url="u")), title
 
 
@@ -710,6 +711,8 @@ def test_forensic_language_jobs_are_linguistics(title):
     ("Museologin/einen Museologen (m/w/d)", True),
     ("Wissenschaftliche Mitarbeiterin (m/w/d) Digital Humanities", True),
     ("Projektmitarbeiter*in Digital Humanities und Edition (m/w/d)", True),
+    ("Wissenschaftliche*r Mitarbeiter*in - Zoologisches Institut und Museum", False),
+    ("Kustos/Kustodin Botanisches Museum (m/w/d)", False),
 ])
 def test_museum_and_culture_titles_are_humanities(title, want):
     assert ("humanities" in F.areas_of(Job(source="Arbeitsagentur", title=title, url="u"))) == want
@@ -823,6 +826,49 @@ def test_more_foreign_titles(title, area):
     assert area in F.areas_of(Job(source="Indeed France", title=title, url="u"))
 
 
+def _editor(title, text):
+    """Eine gelesene Redaktionsstelle nach dem Lesen, dazu dieselbe aus dem Merkzettel."""
+    from hss_job_finder import facts
+    s, again = (Job(source="Arbeitsagentur", title=title, url="u") for _ in range(2))
+    for job in (s, again):
+        F.score(job, [], ("techwriting", "editorial", "humanities"))
+    facts.from_text(s, text, True)
+    facts.from_cache(again, facts.to_cache(s, text, True, 6, "2026-12-28"))
+    for job in (s, again):
+        rules.technical_editors([job])
+    assert (s.areas, s.tech_req) == (again.areas, again.tech_req)
+    return s
+
+
+@pytest.mark.parametrize("title, text, technical, needs_degree", [
+    # Arbeitsagentur, 28.12.2026: "Redakteur/in" ist in Österreich der Beruf, gemeint war sechsmal die Technische Redaktion
+    ("Redakteur/in", "Erstellung von techn. Dokumentationen wie z.B. Betriebs- und Installationsanleitungen, Wartungsanleitungen. "
+     "Dein Profil: Ausgeprägtes Sprachgefühl und Studium der Technischen Kommunikation", True, False),
+    ("Redakteur/in", "Überarbeitung bestehender Betriebs-, Bedienungs-, Wartungs- und Instandhaltungsunterlagen. Mehrjährige Erfahrung in der "
+     "technischen Redaktion. Abgeschlossene technische Ausbildung (HTL, Lehre, Meister, FH oder vergleichbar)", True, True),
+    ("Redaktionelle MitarbeiterIn (m/w/d)", "für den Bereich Technische Dokumentation (m/w/d). Aktualisierung von technischen Dokumenten wie z.B. "
+     "Betriebsanleitungen mit dem Redaktionssystem Schema ST4", True, False),
+    # Eine Redaktion, die Technik nur erwähnt
+    ("Online-Redakteur (m/w/d)", "Du schreibst Artikel über Elektrofahrräder und erklärst auch mal eine Bedienungsanleitung.", False, False),
+    ("Redakteur (m/w/d)", "Abgeschlossenes Studium der Germanistik, Recherche und Erstellung aktueller Fachmeldungen", False, False),
+])
+def test_editors_of_technical_documents(title, text, technical, needs_degree):
+    s = _editor(title, text)
+    assert (s.areas == ["techwriting"]) is technical and ("editorial" in s.areas) is not technical
+    assert bool(s.tech_req) is needs_degree
+
+
+@pytest.mark.parametrize("title", [
+    # Redaktion als Rechts-, Verwaltungs- oder Bauberuf (Indeed Frankreich und Spanien, Arbeitsagentur, 28.12.2026)
+    "Rédacteur juridique (H/F)", "CDD Rédacteur Contentieux (H/F)", "Rédacteur juriste notarial H/F", "Rédacteur / Rédactrice en chimie (H/F)",
+    "Rédacteur Rédactrice au Cabinet de l'Adjoint au Maire de Paris F/H", "Redactrice / redacteur memoires techniques",
+    "Rédacteur de rapport de diagnostic en peinture murale", "ARQUITECTO REDACTOR DE PROYECTOS",
+    "Volljurist (m/w/d) als Lektor im Zivilverfahrensrecht", "Wahlstation Redaktion Recht und Justiz (01/2028 - 12/2028)",
+])
+def test_legal_and_technical_writers_are_no_editors(title):
+    assert not {"editorial", "humanities"} & set(F.areas_of(Job(source="Indeed France", title=title, url="u")))
+
+
 @pytest.mark.parametrize("title, area", [
     ("Video Editor", "editorial"), ("Junior Video editor", "editorial"), ("Editor Audiovisual Hibrido", "editorial"),
     ("Multimedia Artist ( Photo and Video Editor )", "editorial"), ("Animatic Editor: 2D Comedy", "editorial"),
@@ -846,9 +892,32 @@ def test_content_and_copy_editors_stay():
     "Full stack - E-Learning (Instructional Designer & Developer, 3 - 5 yrs)",
     "Bildungskoordinator*in/ Bildungsmanager*in/ Account Manager*in (m/w/d)",
     "SR. Learning & Development Manager (PREFERRED INSTRUCTIONAL DESIGNER EXPERIENCE)",
+    'Wissenschaftlicher Mitarbeiter (m/w/d) im Projekt "E-LEARNING AND VIRTUAL-REALITY-TRAINING FOR EMERGENCY DRONE PILOTS"',
+    # Bundesweite Suche vom 28.12.2026: Betreuung und Vertrieb bei Bildungsträgern, Unterricht in fremden Fächern
+    "Kundenbetreuer in der Erwachsenenbildung (m/w/d) - Kassel, COMCAVE.COLLEGE® KASSEL",
+    "Aussendienstmitarbeiter im Bereich Erwachsenenbildung gesucht",
+    "EDV-Dozent (m/w/d) in der Erwachsenenbildung",
+    "Dozent / Referent in der Erwachsenenbildung im Schwerpunkt DATEV® & LEXWARE®",
+    "Dozent (m/w/d) in der Erwachsenenbildung - SWL / Prozesse der Lagerlogistik für Lagerumschulungen",
+    "Dozenten (w/m/d) Erwachsenenbildung Umschulungs- und Qualifizierungsmaßnahmen in Bochum",
+    "Pädagoge (m/w/d) für Erwachsenenbildung im Bahnbetrieb",
+    # Erasmus-Universität Rotterdam, nicht das Austauschprogramm
+    "Erasmus Enterprise is looking for a Video- & Content Creative (32 hours per week)",
+    "Erasmus Initiatives: Research Funding Advisor",
 ])
 def test_not_education_jobs(title):
     assert "education" not in F.areas_of(Job(source="Arbeitsagentur", title=title, url="u"))
+
+
+@pytest.mark.parametrize("title, employer, want", [
+    ("Studienkoordinator (m/w/d) in Teilzeit", "Universitätsklinikum Regensburg", False),  # klinische Studien
+    ("Studienkoordinator (m/w/d) in Teilzeit", "Hochschule Worms", True),
+    ("Dozent in der Erwachsenenbildung (m/w/d)", "Weststadt Akademie GmbH", True),
+    ("Mitarbeiter*in Studierendenmobilität im Team Erasmus+ Outgoing (w/m/d)", "RWTH Aachen", True),
+    ("Erasmus-Koordinator*in (m/w/d)", "Hochschule Bremen", True),
+])
+def test_education_jobs_by_employer(title, employer, want):
+    assert ("education" in F.areas_of(Job(source="Arbeitsagentur", title=title, url="u", employer=employer))) == want
 
 
 def test_search_note_does_not_make_a_daf_job():

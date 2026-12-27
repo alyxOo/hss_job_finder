@@ -88,7 +88,7 @@ LING_STRONG = [
 HUM_OFFTOPIC = re.compile(r"vertrieb\w*|verkauf\w*|\bsales\b|gebäude\w*|hausmeister|pforte\w*|aufsichtsdienst|fahrer|"
                           r"besucherdienst|besucherservice|museumshelf\w*|museumsaufsicht|aufsichtskr\w*|kassenkr\w*|"
                           r"\bim\s+service\b|marketing\s+manager|\bcrm\b|healthcare|community\s+manag\w*|requisit\w*|"
-                          r"ornitholog\w*|seniorenbeauftrag\w*|caritas|buchhalt\w*|controlling|steuer\w*|"
+                          r"ornitholog\w*|zoologisch\w*|botanisch\w*|volljurist\w*|wahlstation|seniorenbeauftrag\w*|caritas|buchhalt\w*|controlling|steuer\w*|"
                           r"software\w*|geschäftsführ\w*|kaufmänn\w*|tagesmutter|tagesvater|kinderbetreu\w*|submit\s+cv\w*|recruitment|"
                           r"übersetz\w*|translat\w*|dolmetsch\w*|interpret(er|ing)\w*|proofread\w*|ausstellungsbau|messebau", I)
 # Die Anzeige verlangt ausdrücklich ein geisteswissenschaftliches Studium (Fach und Abschluss nah beieinander).

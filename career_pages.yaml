@@ -4,7 +4,8 @@
 #   url            die Seite mit den Stellen. Liegt sie bei einem Bewerbungsportal, steht hier die Liste dort
 #   places         Orte des Arbeitgebers. Bei nur einem gilt er für alle Stellen, sonst zählt der Ort, den eine Anzeige nennt
 #   link_contains  nur bei Bewerbungsportalen: Teil der Adresse, an dem man die Links zu den Stellen erkennt
-#   employer       leer ("") bei Seiten mit Stellen verschiedener Arbeitgeber
+#   card_data      dasselbe, wenn die Stellen nur in den Daten stehen, aus denen der Browser die Seite baut (Next.js)
+#   employer       wenn name nicht der Arbeitgeber ist, leer ("") bei Seiten mit Stellen verschiedener Arbeitgeber
 #
 # Was neben pages steht (country), gilt für die ganze Gruppe. Weitere Angaben wie bei den Seiten in der config.yaml.
 # Ob eine Seite noch antwortet, zeigt das Log jedes Laufs ("Quellen: ..."). Eine neue Seite vorher prüfen, siehe README.
@@ -649,7 +650,7 @@ kurstraeger:
 sprachschulen:
   country: Deutschland
   pages:
-    - {name: 'Berlitz Deutschland, Verwaltung', url: 'https://berlitzdeutschlandgmbh.softgarden.io/de/widgets/jobs', link_contains: /job/}
+    - {name: 'Berlitz Deutschland, Verwaltung', url: 'https://berlitzdeutschlandgmbh.softgarden.io/de/widgets/jobs', link_contains: /job/, employer: Berlitz Deutschland}
     - {name: Humboldt-Institut, url: 'https://www.humboldt-institut.org/das-institut/stellenangebote/'}
     - {name: 'Humboldt-Institut, Standorte', url: 'https://karriere.humboldt-institut.org/stellenangebote.html', link_contains: -de-j}
     - {name: Speakeasy Sprachzeug, url: 'https://www.speakeasysprachzeug.de/jobs', places: [Berlin]}
@@ -670,7 +671,7 @@ hochschulen:
     - {name: BTU Cottbus-Senftenberg, url: 'https://www.b-tu.de/universitaet/karriere-engagement/karriere/stellenausschreibungen', places: [Cottbus]}
     - {name: TU Dortmund, url: 'https://karriere.tu-dortmund.de/stellenangebote/', places: [Dortmund]}
     - {name: Fachhochschule Dortmund, url: 'https://www.fh-dortmund.de/karriere/stellenangebote/index.php', places: [Dortmund]}
-    - {name: 'TU Dresden, Stellenausschreibungen', url: 'https://www.verw.tu-dresden.de/StellAus/stellen.asp?suche=1&style=verw&lang=de', places: [Dresden]}
+    - {name: 'TU Dresden, Stellenausschreibungen', url: 'https://www.verw.tu-dresden.de/StellAus/stellen.asp?suche=1&style=verw&lang=de', places: [Dresden], employer: TU Dresden}
     - {name: Katholische Universität Eichstätt-Ingolstadt, url: 'https://www.ku.de/die-ku/stellenangebote', places: [Eichstätt]}
     - {name: Universität Erfurt, url: 'https://www.uni-erfurt.de/universitaet/arbeiten-an-der-universitaet/stellenausschreibungen', places: [Erfurt]}
     - {name: FAU Erlangen-Nürnberg, url: 'https://www.jobs.fau.de/jobs/', places: [Erlangen]}
@@ -705,8 +706,8 @@ hochschulen:
     - {name: TH Nürnberg, url: 'https://karriere.th-nuernberg.de/stellenangebote/stellenangebot-professoren/', places: [Nürnberg]}
     - {name: Universität Oldenburg, url: 'https://uol.de/jobs', places: [Oldenburg]}
     - {name: Universität Osnabrück, url: 'https://www.uni-osnabrueck.de/universitaet/arbeiten-an-der-uni/stellenangebote/nichtwissenschaftliches-personal', places: [Osnabrück]}
-    - {name: 'Universität Paderborn, Wissenschaft', url: 'https://www.uni-paderborn.de/zv/4-4/stellenangebote/stellenangebotewi', places: [Paderborn]}
-    - {name: 'Universität Paderborn, Verwaltung', url: 'https://www.uni-paderborn.de/zv/4-4/stellenangebote/stellenangeboteniwi', places: [Paderborn]}
+    - {name: 'Universität Paderborn, Wissenschaft', url: 'https://www.uni-paderborn.de/zv/4-4/stellenangebote/stellenangebotewi', places: [Paderborn], employer: Universität Paderborn}
+    - {name: 'Universität Paderborn, Verwaltung', url: 'https://www.uni-paderborn.de/zv/4-4/stellenangebote/stellenangeboteniwi', places: [Paderborn], employer: Universität Paderborn}
     - {name: RPTU Kaiserslautern-Landau, url: 'https://rptu.de/stellenangebote/', places: [Kaiserslautern]}
     - {name: Hochschule Reutlingen, url: 'https://www.reutlingen-university.de/aktuelles/aktuelle-stellenangebote', places: [Reutlingen]}
     - {name: Hochschule RheinMain, url: 'https://www.hs-rm.de/ueber-uns/karriere/stellenangebote', places: [Wiesbaden]}
@@ -718,6 +719,31 @@ hochschulen:
     - {name: Universität Vechta, url: 'https://karriere.uni-vechta.de/stellenangebote/', places: [Vechta]}
     - {name: Bauhaus-Universität Weimar, url: 'https://www.uni-weimar.de/de/aktuell/stellenausschreibungen/', places: [Weimar]}
     - {name: Pädagogische Hochschule Weingarten, url: 'https://www.ph-weingarten.de/de/hochschule/karriere', places: [Weingarten]}
+    - {name: Universität Regensburg, url: 'https://www.uni-regensburg.de/universitaet/jobs-und-karriere/stellenangebote/forschung-und-lehre', places: [Regensburg]}
+    - {name: 'Universität Magdeburg, Wissenschaft', url: 'https://www.ovgu.de/Karriere_wissenschaftlichesPersonal.html', places: [Magdeburg], employer: Universität Magdeburg}
+    - {name: 'Universität Magdeburg, Verwaltung', url: 'https://www.ovgu.de/Karriere_Personal_VerwaltungTechnik.html', places: [Magdeburg], employer: Universität Magdeburg}
+    - {name: 'Universität Magdeburg, Lehrkräfte', url: 'https://www.ovgu.de/Karriere/Stellenausschreibungen/Lehrkr%C3%A4fte.html', places: [Magdeburg], employer: Universität Magdeburg}
+    - {name: Hochschule Magdeburg-Stendal, url: 'https://www.h2.de/hochschule/jobs-und-karriere/stellenangebote.html', places: [Magdeburg]}
+    - {name: 'Universität Duisburg-Essen, Wissenschaft', url: 'https://www.uni-due.de/karriere/wissenschaftliche-stellen.php', places: [Essen, Duisburg], employer: Universität Duisburg-Essen}
+    - {name: 'Universität Duisburg-Essen, Verwaltung', url: 'https://www.uni-due.de/karriere/mtv.php', places: [Essen, Duisburg], employer: Universität Duisburg-Essen}
+    - {name: Universität Rostock, url: 'https://www.uni-rostock.de/stellen/wissenschaftliches-personal/', places: [Rostock]}
+    - {name: 'Universität Greifswald, Wissenschaft', url: 'https://www.uni-greifswald.de/universitaet/information/stellenausschreibungen/wissenschaftliches-personal/', places: [Greifswald], employer: Universität Greifswald}
+    - {name: 'Universität Greifswald, Verwaltung', url: 'https://www.uni-greifswald.de/universitaet/information/stellenausschreibungen/nichtwissenschaftliches-personal/', places: [Greifswald], employer: Universität Greifswald}
+    - {name: 'TU Braunschweig, Verwaltung', url: 'https://www.tu-braunschweig.de/stellenangebote/mtv/', places: [Braunschweig], employer: TU Braunschweig}
+    - {name: TU Chemnitz, url: 'https://www.tu-chemnitz.de/verwaltung/personal/stellen.php', places: [Chemnitz]}
+    - {name: 'Universität des Saarlandes, Wissenschaft', url: 'https://www.uni-saarland.de/verwaltung/stellen/wissenschaftler.html', places: [Saarbrücken], employer: Universität des Saarlandes}
+    - {name: 'Universität des Saarlandes, Verwaltung', url: 'https://www.uni-saarland.de/verwaltung/stellen/nichtwissenschaftler.html', places: [Saarbrücken], employer: Universität des Saarlandes}
+    - {name: Universität Gießen, url: 'https://jobs.uni-giessen.de/_/joblist', places: [Gießen]}
+    - {name: Universität Hildesheim, url: 'https://www.uni-hildesheim.de/universitaet/karriere-weiterbildung/stellenangebote/wissenschaftliche-mitarbeiterinnen/', places: [Hildesheim]}
+
+# Großstädte mit Stellen in Bibliotheken, Museen, Archiven und Volkshochschulen. Weitere stehen bei den Kursträgern
+staedte:
+  country: Deutschland
+  pages:
+    - {name: Stadt Chemnitz, url: 'https://karriere.chemnitz.de/stellenangebote', places: [Chemnitz]}
+    - {name: Stadt Ludwigshafen, url: 'https://karriere.ludwigshafen.de/index', places: [Ludwigshafen am Rhein], link_contains: /de/job.html}
+    - {name: Stadt Magdeburg, url: 'https://www.magdeburg.de/Wirtschaft-Arbeit/Karriereportal/', places: [Magdeburg]}
+    - {name: Stadt Salzgitter, url: 'https://karriere.salzgitter.de/aktuelle-stellenangebote/', places: [Salzgitter]}
 
 # Akademien, Bibliotheken, Forschungsinstitute und Stiftungen
 institute:
@@ -829,8 +855,11 @@ belgien:
     - {name: Centre de Langues (CLL), url: 'https://www.cll.be/jobs/'}
     - {name: CERAN, url: 'https://www.ceran.com/fr/travailler-au-ceran', places: [Spa]}
     - {name: Vrije Universiteit Brussel, url: 'https://jobs.vub.be/go/EN_ALL-JOBS/3775601/', places: [Brüssel], link_contains: /job/}
+    - {name: 'Universität Antwerpen, Wissenschaft', url: 'https://www.uantwerpen.be/nl/jobs/vacatures/ap/', places: [Antwerpen], employer: Universität Antwerpen}
+    - {name: 'Universität Antwerpen, Verwaltung', url: 'https://www.uantwerpen.be/nl/jobs/vacatures/atp/', places: [Antwerpen], employer: Universität Antwerpen}
 
-# Niederlande: Sprachschulen und Volkshochschulen, die Universitäten stehen in der config.yaml
+# Niederlande: Sprachschulen und Volkshochschulen, weitere Universitäten stehen in der config.yaml. Werken bij
+# hogescholen ist das Portal aller Hogescholen
 niederlande:
   country: Niederlande
   pages:
@@ -842,6 +871,11 @@ niederlande:
     - {name: Volksuniversiteit Den Haag, url: 'https://www.volksuniversiteitdenhaag.nl/werken-bij-volksuniversiteit-den-haag', places: [Den Haag]}
     - {name: Volksuniversiteit Rotterdam, url: 'https://www.volksuniversiteitrotterdam.nl/vacatures', places: [Rotterdam]}
     - {name: Volksuniversiteit Utrecht, url: 'https://volksuniversiteitutrecht.nl/vacatures', places: [Utrecht]}
+    - {name: Erasmus-Universität Rotterdam, url: 'https://www.eur.nl/werken-bij-eur/vacatures/overzicht', places: [Rotterdam], link_contains: /vacatures/}
+    - {name: Hogeschool van Amsterdam, url: 'https://vacaturesuvahva.nl/HvA/search/', places: [Amsterdam], link_contains: /job/}
+    - {name: Universität Maastricht, url: 'https://vacancies.maastrichtuniversity.nl/search/', places: [Maastricht], link_contains: /job/}
+    - {name: 'Werken bij hogescholen, Deutsch', url: 'https://www.werkenbijhogescholen.nl/vacatures?search=duits', card_data: /vacatures/, employer: ''}
+    - {name: 'Werken bij hogescholen, Sprachen', url: 'https://www.werkenbijhogescholen.nl/vacatures?search=taal', card_data: /vacatures/, employer: ''}
 
 # Frankreich
 frankreich:

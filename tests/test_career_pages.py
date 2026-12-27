@@ -254,6 +254,31 @@ def test_the_run_reads_the_career_pages(monkeypatch, tmp_path):
     assert seen == [["daf"]] and career_pages.FILE.name == "career_pages.yaml" and career_pages.FILE.is_file()
 
 
+def test_the_list_lies_beside_the_config(tmp_path, monkeypatch):
+    """Lauf vom 27.12.2026: Auf GitHub ist das Paket installiert, die Liste liegt dann nicht neben dem Programm."""
+    monkeypatch.setattr(career_pages, "FILE", tmp_path / "site-packages" / "career_pages.yaml")
+    monkeypatch.setattr(cli, "CONFIG_DIRS", [tmp_path / "nichts"])
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / "config.yaml").write_text("sources: {career_pages: {enabled: true}}\n", encoding="utf-8")
+    (project / "career_pages.yaml").write_text("g:\n  pages:\n    - {name: X, url: 'https://x.de/jobs'}\n", encoding="utf-8")
+
+    def listed(path):
+        cfg, _ = cli.load_config(path)
+        return [e["name"] for e in career_pages.load(cfg["sources"]["career_pages"]["file"])]
+    assert listed(project / "config.yaml") == ["X"]
+    monkeypatch.chdir(project)  # wie der Workflow: --config config.yaml
+    assert listed(Path("config.yaml")) == ["X"]
+    # Eigene config.yaml in ~/.config ohne Liste daneben: Dann gilt die im Ordner, in dem das Tool startet
+    own = tmp_path / "own"
+    own.mkdir()
+    (own / "config.yaml").write_text("sources: {career_pages: {enabled: true}}\n", encoding="utf-8")
+    assert listed(own / "config.yaml") == ["X"]
+    # Eine Angabe in der config.yaml geht vor
+    (own / "config.yaml").write_text("sources: {career_pages: {enabled: true, file: andere.yaml}}\n", encoding="utf-8")
+    assert cli.load_config(own / "config.yaml")[0]["sources"]["career_pages"]["file"] == "andere.yaml"
+
+
 # ---------- Gesucht wird im Fließtext ----------
 @pytest.mark.parametrize("text, title", [
     # Echte Sätze von Seiten der Kursträger, ohne Überschrift und ohne Link zu einer Anzeige (27.12.2026)
@@ -560,6 +585,21 @@ def test_an_automatic_end_date_does_not_remove_an_ad_the_employer_still_lists():
     ('Lehrkraft (m/w/d) im Bereich "Deutsch" - KBA2026-68', 'Lehrkraft (m/w/d) im Bereich "Deutsch"'),  # Kolping
     ("Wissenschaftliche*r Mitarbeiter*in (m/w/d) E 13 TV-L, 65 %, befristet bis zum 31. Dezember 2030", "Wissenschaftliche*r Mitarbeiter*in (m/w/d)"),
     ("eine Lehrkraft für einen Berufssprachkurs", "Lehrkraft für einen Berufssprachkurs"),  # IFAK Bochum
+    # Uni Greifswald: Kennziffer, Tag, Rubrik und Frist hinter dem Titel
+    ("Bibliothekar*in - Leitung der Bereichsbibliothek 26/D11", "Bibliothekar*in - Leitung der Bereichsbibliothek"),
+    ("Bibliothekar*in - Leitung der Bereichsbibliothek 26/D11 26.10.2026 | Nichtwissenschaftliches Personal | Frist: 16.11.2026",
+     "Bibliothekar*in - Leitung der Bereichsbibliothek"),
+    # Stadt Magdeburg
+    ("Fachreferent/in Stadtarchiv (m/w/d) bis Datum: 18.01.2027 Arbeitnehmer | TVöD-VKA E 14", "Fachreferent/in Stadtarchiv (m/w/d)"),
+    # Stadt Chemnitz: Kennziffer davor, Umfang und Entgelt dahinter
+    ("41/13 - Koordinator:in (m/w/d) Bibliotheksprojekte Vollzeit, Teilzeit möglich unbefristet EG 9b", "Koordinator:in (m/w/d) Bibliotheksprojekte"),
+    ("50-10/04 - Ansprechpartner:in (m/w/d) Arbeitsmarktintegration Vollzeit, Teilzeit möglich befristet EG 9a",
+     "Ansprechpartner:in (m/w/d) Arbeitsmarktintegration"),
+    ("Bibliothekarin bzw. Bibliothekar (m/w/d) - 11/0440/2", "Bibliothekarin bzw. Bibliothekar (m/w/d)"),  # Stadt Salzgitter
+    ("248/2027 Wissenschaftliche Mitarbeiterin/Wissenschaftlicher Mitarbeiter (m/w/d) Germanistik",
+     "Wissenschaftliche Mitarbeiterin/Wissenschaftlicher Mitarbeiter (m/w/d) Germanistik"),  # Uni Magdeburg
+    ("Lehrkraft Klasse 5/6 Deutsch als Zweitsprache", "Lehrkraft Klasse 5/6 Deutsch als Zweitsprache"),
+    ("Lehrauftrag Deutsch Wintersemester 2026/27", "Lehrauftrag Deutsch Wintersemester 2026/27"),
 ])
 def test_more_leftovers(raw, title):
     assert pages.clean_title(raw) == title
@@ -570,6 +610,25 @@ def test_ads_with_the_same_title_and_different_addresses_all_count():
     html = f"""<main><ul><li><a href="/1.pdf">{title}</a> Germanistik, bis 10.01.2027</li><li><a href="/2.pdf">{title}</a> Anglistik, bis 11.01.2027</li>
       <li><a href="/2.pdf">{title}</a> Anglistik, bis 11.01.2027</li></ul><h3>{title}</h3><p>Zwei Stellen</p></main>"""
     assert [s.url for s in pages.jobs_from_page(html, "https://x.de/jobs", "X")] == ["https://x.de/1.pdf", "https://x.de/2.pdf"]
+
+
+# Portal aller niederländischen Hogescholen: Die Karten stehen nur in den Daten, aus denen der Browser die Seite baut (Next.js)
+HBO = r"""<html><body><main><h1>Alle vacatures</h1></main><script>self.__next_f.push([1,"6c:[\"$\",\"$L19\",\"01a2\",{\"data-testid\":\"VacancyCard\",
+\"href\":\"/vacatures/docent-duits-1\",\"aria-label\":\"Docent Duits, lerarenopleiding, Hogeschool Rotterdam\",\"className\":\"group\"}]\n"])</script>
+<script>self.__next_f.push([1,"6d:[\"$\",\"li\",null,{\"aria-label\":\"Locatie: Rotterdam\"}],[\"$\",\"li\",null,{\"aria-label\":\"Dienstverband: Tijdelijk\"}]\n"])</script>
+<script>self.__next_f.push([1,"6e:[\"$\",\"$L19\",\"01a3\",{\"href\":\"/vacatures/coordinator-productie\",\"aria-label\":\"Coördinator Productie, Codarts Hogeschool voor de Kunsten\"}],
+[\"$\",\"a\",null,{\"href\":\"/vacatures/favorieten\",\"className\":\"x\"}]\n"])</script></body></html>"""
+
+
+def test_cards_that_only_the_page_data_holds(tmp_path):
+    found = pages.jobs_in(None, HBO, {"name": "Werken bij hogescholen", "url": "https://hbo.nl/vacatures?search=duits", "card_data": "/vacatures/",
+                                      "country": "Niederlande"}, {})
+    assert [(s.title, s.employer, s.place, s.url, s.country) for s in found] == [
+        ("Docent Duits, lerarenopleiding", "Hogeschool Rotterdam", "Rotterdam", "https://hbo.nl/vacatures/docent-duits-1", "Niederlande"),
+        ("Coördinator Productie", "Codarts Hogeschool voor de Kunsten", "", "https://hbo.nl/vacatures/coordinator-productie", "Niederlande")]
+    # Der Name in der Liste ist nicht der Arbeitgeber, wenn die Karte einen nennt
+    jobs = _read(tmp_path, {"name": "Werken bij hogescholen", "url": "https://hbo.nl/vacatures?search=duits", "card_data": "/vacatures/", "employer": ""}, HBO)
+    assert [(s.title, s.employer, s.place) for s in jobs] == [("Docent Duits, lerarenopleiding", "Hogeschool Rotterdam", "Rotterdam")]
 
 
 def test_only_the_named_pages_are_read(tmp_path):

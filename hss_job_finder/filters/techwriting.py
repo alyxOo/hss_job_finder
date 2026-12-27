@@ -9,8 +9,8 @@ from .base import I
 # die das ausdrücklich sagen. Wer ein Technikfach verlangt, fällt nach dem Lesen der Anzeige heraus
 # (technical_degree_required, angewandt in cli.exclusions).
 TECHWRITING_TITLE = re.compile(
-    r"technische(?:[rn]|:r|/r|\*r|_r)?\s+redakt\w*|redakt\w*\s+(?:\(\S+\)\s+)?(?:für\s+(?:die\s+)?)?technische\w*\s+dokumentation|"
-    r"redakteur\w*\s+(?:\(\S+\)\s+)?dokumentation|technical\s+writ\w*|technical\s+author|technische[rn]?\s+autor\w*|"
+    r"(?:technische(?:[rn]|:r|/r|\*r|_r)?|\btechn\.)\s+redakt\w*|redakt\w*\s+(?:\(\S+\)\s+)?(?:für\s+(?:die\s+)?)?technische\w*\s+dokumentation|"
+    r"redakteur\w*\s+(?:\(\S+\)\s+)?(?:beschreibende\s+)?dokumentation|technical\s+writ\w*|technical\s+author|technische[rn]?\s+autor\w*|"
     r"redakt\w*[^.]{0,30}\btechnische\w*\s+dokumentation|technische[rn]?\s+schreiber\w*|"
     r"(?:mitarbeiter|sachbearbeiter|spezialist|experte|referent|fachkraft)\w*\s+(?:\(\S+\)\s+)?(?:in\s+der\s+|für\s+(?:die\s+)?|der\s+)?"
     r"technische\w*\s+(?:dokumentation|kommunikation|redaktion)|information\s+developer|documentation\s+(?:specialist|writer)|"
@@ -30,6 +30,20 @@ TECH_FIELD = re.compile(
     r"technischen\s+(?:aus|berufsaus)bildung|technischen\s+abschluss|technischen\s+fachrichtung|technische[nr]?\s+(?:zeichner|produktdesigner)\w*", I)
 QUALIFICATION = re.compile(r"studium|studiengang|abschluss|ausbildung|qualifikation|qualifiziert|quereinst|hintergrund|background|degree|"
                            r"\bbachelor|\bmaster|diplom|fachrichtung|vorbildung|werdegang", I)
+
+
+# Woran man im Text einer Redaktionsstelle erkennt, dass es um technische Dokumentation geht
+TECH_DOCUMENT = re.compile(
+    r"\btechn(?:ische\w*|\.)\s+(?:dokument\w*|redakt\w*|unterlagen|handb[uü]ch\w*)|technical\s+(?:documentation|writing)|"
+    r"\b(?:betriebs|bedienungs|wartungs|montage|installations|instandhaltungs)-?(?:anleitung|unterlage|handb[uü]ch)\w*|"
+    r"\b(?:betriebs|bedienungs|wartungs|installations)-(?=[\w\s,/-]{0,60}(?:anleitung|unterlagen))|"
+    r"\w*(?:produkt|anlagen|maschinen|geräte)dokumentation\w*|maschinenrichtlinie|\bschema\s+st4\b", I)
+
+
+def technical_documentation(text: str) -> bool:
+    """Schreibt die Stelle Anleitungen und Handbücher? Dafür braucht es zwei verschiedene Hinweise, eine einzelne
+    Bedienungsanleitung erwähnt auch ein Online-Magazin."""
+    return len({m.group(0).lower() for m in TECH_DOCUMENT.finditer(text or "")}) >= 2
 
 
 def technical_degree_required(text: str) -> str:

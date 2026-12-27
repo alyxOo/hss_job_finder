@@ -17,10 +17,10 @@ from .model import Job, normalize_text
 
 # Feld am Job -> Kurzname im Merkzettel. Diese Felder werden ohne Sonderregel gemerkt und zurückgeholt.
 CACHE = {"requirements": "a", "languages": "s", "evidence": "bel", "work": "wk", "level": "n", "any_degree": "any",
-         "tech_req": "tr", "biz_req": "br", "geo_mis": "gm", "fit_deg": "fd", "degree_fit": "sm"}
+         "tech_req": "tr", "tech_doc": "td", "biz_req": "br", "geo_mis": "gm", "fit_deg": "fd", "degree_fit": "sm"}
 # Felder, die in einer Handliste unter "details" stehen
 DETAILS = ("requirements", "languages", "level", "salary", "deadline", "weekly_hours", "evidence", "work", "hints", "hum_q",
-           "tech_req", "biz_req", "start", "term_end", "term_months", "ad_language", "degree_fit")
+           "tech_req", "tech_doc", "biz_req", "start", "term_end", "term_months", "ad_language", "degree_fit")
 
 
 def _start_and_term(s: Job, start: str, until: str, months: int) -> None:
@@ -65,7 +65,8 @@ def from_text(s: Job, text: str, was_read: bool) -> None:
     s.weekly_hours = req.weekly_hours(f"{s.title} {body}")
     s.address = s.address or places.address_from_text(body)  # die Anschrift der Quelle (Arbeitsagentur) geht vor
     s.hum_q = job_filter.humanities_qualification(source_text) if was_read or s.description else None
-    s.tech_req = job_filter.technical_degree_required(f"{s.title}\n{body}") if "techwriting" in s.areas else ""
+    s.tech_doc = "editorial" in s.areas and job_filter.technical_documentation(body)
+    s.tech_req = job_filter.technical_degree_required(f"{s.title}\n{body}") if "techwriting" in s.areas or s.tech_doc else ""
     s.biz_req = job_filter.business_degree_required(body) if "marketing" in s.areas else ""
     # Verlangtes Studium, gemessen am Abschluss des Fachgebiets: die Seite ordnet die Stellen danach (Passung)
     s.degree_fit = {f: list(degree_match(source_text, f)) for f in dict.fromkeys(job_filter.field_of(a) for a in s.areas)}
@@ -133,6 +134,7 @@ def from_details(s: Job, det: dict) -> None:
     s.work = req.current_names(list(det.get("work") or []))
     s.remote = s.remote or bool(det.get("remote"))
     s.tech_req = det.get("tech_req", "")
+    s.tech_doc = bool(det.get("tech_doc"))
     s.biz_req = det.get("biz_req", "")
     s.degree_fit = dict(det.get("degree_fit") or {})
     s.ad_language = det.get("ad_language") or s.ad_language

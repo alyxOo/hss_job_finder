@@ -207,18 +207,23 @@ HEADING = re.compile(r"^(aktuelle\s+|offene\s+|unsere\s+|freie\s+)?(stellenangeb
 # Hinter dem Titel im selben Link: Größe einer Datei, Angaben zur Stelle oder der Anfang des Anzeigentexts
 FILE_SIZE = re.compile(r"\s*\(?(?:pdf,?\s*)?\d+(?:[.,]\d+)?\s?[KM]B\s*(?:/\s*PDF)?\)?\s*$", re.I)
 TITLE_DETAILS = re.compile(r"[\s,;|–-]+(?:Bewerbungsfrist|Bewerbungsschluss|Bewertung|Eingruppierung|Entgeltgruppe|Arbeitszeit|Arbeitsbeginn|Einsatzort|"
-                           r"Dienstort)\s*:.*$")
+                           r"Dienstort|bis\s+Datum)\s*:.*$")
 AD_TEXT = re.compile(r"(\((?:[mwfdx]\s?/\s?){1,2}[mwfdx]\))\s+(?:Die|Der|Das|Als|Wir|Sie|Zur?|Für|Unsere?|Ihre?|In|Im|Bei)\s.*$")
 LONG_TITLE = 100
 # Was immer der Anfang des Anzeigentexts ist, die Vergütung in Klammern und der Name des Portals
 AD_SECTION = re.compile(r"(?<=\S)\s+(?:(?:Ihre?|Deine?)\s+(?:Aufgaben?|Profil|Tätigkeit\w*)|Wir\s+(?:bieten|suchen|erwarten))\b.*$|"
                         r"\s*\((?:EG?|A|W|TV-?[LH]|BesGr\.?|Entgeltgruppe|Bes\.-?Gr\.?)\s?\d{1,2}[a-z]?\b.*$|"
                         r"[\s,]+EG?\s?\d{1,2}[a-z]?\s+TV-?[LH]\b(?=\s*(?:$|,?\s*(?:\d|(?:un)?befristet|Vollzeit|Teilzeit|ab\b|zum\b))).*$|"
+                        r"\s+Vollzeit,\s+Teilzeit\s+möglich\b.*$|"
                         r"\s*\|\s*(?:Stellen|Karriere|Job)-?portal\b.*$")
-# Kennziffern: "TUV2612-05" (Uni Köln), "[V000011594]" (RWTH), "(Kennziffer SG21)" (Uni Bremen)
+# Kennziffern: "TUV2612-05" (Uni Köln), "[V000011594]" (RWTH), "(Kennziffer SG21)" (Uni Bremen), "26/D11" mit Tag und Rubrik
+# dahinter (Uni Greifswald), "- 11/0440/2" (Stadt Salzgitter)
 AD_NUMBER = re.compile(r"\s*\[V?\d{5,}\]\s*$|\s+[A-Z]{2,5}\d{4}-\d{1,3}\s*$|"
+                       r"\s+\d{2}/[A-Z]{1,2}\d{2,3}(?=\s*$|\s+\d{1,2}\.\d{1,2}\.20\d\d).*$|\s+[-–]\s*\d{1,2}/\d{4}(?:/\d{1,4})?\s*$|"
                        r"\s*\((?:Kennziffer|Kennzahl|Kenn-?Nr\.?|Ref\.?(?:-?\s?Nr\.?)?)\s*:?\s?[^()]{2,25}\)\s*$", re.I)
-AD_TITLE_PREFIX = re.compile(r"^(?:stellenanzeige|stellenausschreibung|stellenangebot)\s*:\s*(?=\S)", re.I)
+# "Stellenanzeige:" oder eine Kennziffer davor: "41/13 - Koordinator:in" (Stadt Chemnitz), "248/2027 Wissenschaftliche" (Uni Magdeburg)
+AD_TITLE_PREFIX = re.compile(r"^(?:(?:stellenanzeige|stellenausschreibung|stellenangebot)\s*:\s*|\d{2}(?:-\d{1,2})?/\d{1,4}\s+[-–]\s+|"
+                             r"\d{1,4}/20\d\d\s+)(?=[^\W\d_])", re.I)
 LEADING_SIGN = re.compile(r"^[+•·»>–-]+\s+")
 
 
@@ -699,6 +704,24 @@ def jobs_from_sitemap(xml: str, source: str, link_contains: str, country: str = 
     return found
 
 
+# Eine Karte in den Daten einer Next.js-Seite: "href":"/vacatures/docent-duits","aria-label":"Docent Duits, Hogeschool Rotterdam"
+CARD_DATA = re.compile(r'"href":"(?P<path>[^"]+)","aria-label":"(?P<title>[^"]+), (?P<employer>[^",]+)"')
+CARD_DATA_PLACE = re.compile(r'"aria-label":"(?:Locatie|Ort|Location|Lieu): ([^",]+)')
+
+
+def jobs_from_card_data(html: str, url: str, source: str, link_contains: str, country: str = "", area: str = "") -> list[Job]:
+    """Für Portale, deren Stellenkarten nur in den Daten stehen, aus denen der Browser die Seite baut (Werken bij hogescholen)."""
+    data = "".join(re.findall(r'self\.__next_f\.push\(\[1,"(.*?)"\]\)', html, re.S)).replace('\\n', "\n").replace('\\"', '"')
+    data = re.sub(r"\s*\n\s*", "", data)
+    cards = [m for m in CARD_DATA.finditer(data) if link_contains in m["path"]]
+    found = []
+    for card, end in zip(cards, [m.start() for m in cards[1:]] + [len(data)]):
+        place = CARD_DATA_PLACE.search(data, card.end(), end)
+        found.append(Job(source=source, title=card["title"][:200], url=urljoin(url, card["path"]), employer=card["employer"], country=country,
+                         place=place.group(1) if place else "", preset_area=area))
+    return found
+
+
 ADS_PER_RUN = 40
 
 
@@ -831,6 +854,8 @@ def jobs_in(net: Net, html: str, entry_cfg: dict, state: dict, today: date | Non
     elif entry_cfg.get("sitemap"):
         found = jobs_from_sitemap(html, name, entry_cfg.get("link_contains", "/"), entry_cfg.get("country", ""),
                                   entry_cfg.get("area", ""))
+    elif entry_cfg.get("card_data"):
+        found = jobs_from_card_data(html, url, name, entry_cfg["card_data"], entry_cfg.get("country", ""), entry_cfg.get("area", ""))
     elif is_feed(html):
         found = jobs_from_feed(html, name, bool(entry_cfg.get("trusted")), entry_cfg.get("country", ""),
                                entry_cfg.get("area", ""))

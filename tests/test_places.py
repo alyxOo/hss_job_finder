@@ -339,6 +339,10 @@ def test_places_from_text_and_institution():
     assert done("Employment", text="Job Location: Lisbon, Portugal Web Address: https://x", country="Ort offen") == ("Lisbon, Portugal", "Portugal")
     assert done("Naxos School", text="Dates: 04-Jul-2027 - 09-Jul-2027Location: Chora, Naxos, Greece Minimum Education Level: BA", country="Ort offen") == ("Chora, Naxos, Greece", "Griechenland")
     assert done("Lehrkraft", text="Arbeitsort: Kassel Wir bieten") == ("Kassel", "")
+    # Eine Anschrift als Arbeitsort: der Ort steht hinter der Postleitzahl (Forum DaF, did deutsch-institut, 28.12.2026)
+    assert done("Dozent*in", text="Arbeitsort: Conventstr 14, 22089 Hamburg Beginn") == ("Hamburg", "")
+    assert done("DaF-Lehrkraft", text="Standort: Esplande 6 | 20354 Hamburg") == ("Hamburg", "")
+    assert done("Sachbearbeitung", text="Einsatzort: Hauptverwaltung in der Innenstadt") == ("", "")
     assert done("Dozent an der Hochschule für Technik") == ("", "")
     keep = Job(source="Indeed", title="Lehrkraft Universität Kassel", url="https://x.de/k", place="Berlin")
     places.complete(keep); assert keep.place == "Berlin"

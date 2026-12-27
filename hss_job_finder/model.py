@@ -70,6 +70,7 @@ class Job:
     degree_fit: dict[str, list[str]] = field(default_factory=dict)
     biz_req: str = ""              # Textstelle, an der nur ein Wirtschafts- oder Designfach verlangt wird (Marketing)
     tech_req: str = ""             # Textstelle, an der ein Technikfach verlangt wird (Technische Redaktion)
+    tech_doc: bool = False         # Redaktionsstelle, die laut Anzeige technische Dokumentation schreibt
     remote: bool = False           # laut Quelle oder Anzeigentext vollständig ortsunabhängig
     still_listed: bool = False     # steht auf der Karriereseite des Arbeitgebers, ist also noch offen, auch wenn sie älter ist
     sites: list[str] = field(default_factory=list)  # Orte des Arbeitgebers, gelten, wenn die Anzeige keinen nennt (geo.py)

@@ -20,7 +20,7 @@ from . import berlin, report, wages as wage_level, details, duplicates, facts, g
 from .model import Job
 from .places import NOT_A_CITY
 from .terms import DEFAULT_TERMS, GEO_LOCATIONS, SOURCE_AREAS, SUBFIELD_TERMS, geo_terms, source_terms  # noqa: F401
-from .rules import MAX_AGE_DAYS, after_reading, drop_outdated, exclusions, still_ahead
+from .rules import MAX_AGE_DAYS, after_reading, drop_outdated, exclusions, still_ahead, technical_editors
 from .net import Net, reason
 from .state import FALLBACK_DAYS, STORED_FIELDS, failing_since, had_jobs, note_source, remember_or_replace
 from .sources import aatg, arbeitsagentur, career_pages, daad, eures, goethe, indeed, jobsacuk, kultweet, lehrerweltweit, linguistlist, pages, tes
@@ -41,8 +41,20 @@ def load_config(path_part: Path | None) -> tuple[dict, Path]:
     candidates = [path_part] if path_part else [d / "config.yaml" for d in CONFIG_DIRS] + [Path("config.yaml"), EXAMPLE]
     for k in candidates:
         if k and k.exists():
-            return yaml.safe_load(k.read_text(encoding="utf-8")) or {}, k
+            cfg = yaml.safe_load(k.read_text(encoding="utf-8")) or {}
+            _find_career_pages(cfg, k)
+            return cfg, k
     raise SystemExit(f"Keine Konfiguration gefunden: {path_part}")
+
+
+def _find_career_pages(cfg: dict, config_path: Path) -> None:
+    """Die Liste der Karriereseiten liegt neben der config.yaml, sonst im Ordner, in dem das Tool startet. Neben dem Programm
+    liegt sie nur, solange das Paket nicht installiert ist (auf GitHub ist es das)."""
+    chosen = (cfg.get("sources") or {}).get("career_pages")
+    if not chosen or chosen.get("file"):
+        return
+    name = career_pages.FILE.name
+    chosen["file"] = next((p for p in (config_path.parent / name, Path(name)) if p.is_file()), career_pages.FILE)
 
 
 def mark_field(outcome, field: str):
@@ -203,6 +215,7 @@ def run(cfg: dict, only: set[str], state: dict, net: Net, goethe_refresh: bool =
         errors += details.enrich(jobs, net, state, int(d.get("max_new", 120)), int(cfg.get("parallel", 8)),
                                  float(d.get("max_minutes", details.MAX_MINUTES)), int(d.get("max_per_host", 60)))
     apply_manual_details(jobs)
+    jobs = technical_editors(jobs, areas)
     # Ort und Arbeitgeber stehen oft erst nach dem Lesen der Anzeige fest: noch einmal bündeln
     before_count = len(jobs)
     jobs = duplicates.bundle(jobs, last=card_only(cfg))

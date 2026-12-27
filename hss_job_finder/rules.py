@@ -260,6 +260,15 @@ def _open_to_the_degree(s: Job) -> bool:
 PLACEHOLDER_DAYS = 270
 
 
+def technical_editors(postings: list[Job], areas: list[str] | None = None) -> list[Job]:
+    """Stellen, die nur "Redakteur/in" heißen und laut Anzeige Anleitungen und Handbücher schreiben, gehören zur Technischen
+    Redaktion. In Österreich nennt die Arbeitsagentur alle Redaktionsberufe so."""
+    for s in postings:
+        if s.tech_doc and "editorial" in s.areas:
+            s.areas = [a for a in s.areas if a not in ("editorial", "humanities", "techwriting")] + ["techwriting"]
+    return [s for s in postings if areas is None or not s.tech_doc or set(s.areas) & set(areas)]
+
+
 def placeholder_deadline(deadline: str, today: date | None = None) -> bool:
     """Manche Börsen tragen als Gültigkeit einer Anzeige ein oder zwei Jahre ein (stellenanzeigen.de, softgarden). Das ist
     keine Bewerbungsfrist."""
