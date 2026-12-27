@@ -49,7 +49,9 @@ MEDIA_NOT = re.compile(r"\bsenior\b|\bhead\s+of|\bglobal\s+head\b|\bvp\b|vice\s+
                        r"designer\w*|diseñador\w*|mediengestalt\w*|grafikdesign\w*|\bgrafiker\w*|"
                        r"med\.\s+advisor|medical\s+advisor|\barzt\b|ärztin|interventionist|"
                        r"chargée?\s+de\s+cours|(?:school|faculty)\s+of\b|expert\s+métier|\btesis\b|dubbing|bibliothekar\w*|"
-                       r"cizích\s+jazyk\w*", I)
+                       r"cizích\s+jazyk\w*|"
+                       # Durchsicht 27.12.2026: Netztechnik, Unterstützte Kommunikation in der Therapie, Informatik in Luxemburg
+                       r"systemadministrat\w*|therapeut\w*|unterstützte[rn]?\s+kommunikation|technologies?\s+de\s+l['’]information", I)
 
 
 BUSINESS_FIELD = re.compile(
@@ -85,7 +87,18 @@ VIDEO_EDITING = re.compile(r"v[ií]d[eé]o|vedio|film|audiovisu\w*|multimedia(?!
                            r"střih\w*|montador\w*|monteur\w*\s+vid", I)
 
 
-def _media(title: str) -> dict[str, int]:
+# In der Forschung ist "Kommunikation" oder "Marketing" das Fach und nicht die Aufgabe, außer es geht um die Kommunikation der
+# Hochschule selbst (Durchsicht der Karriereseiten 27.12.2026)
+RESEARCH_STAFF = re.compile(r"\bwiss(?:enschaftliche\w*|\.)[^\s]*\s*(?:mitarbeit|hilfskr)|research\s+(?:assistant|associate|fellow)|doktorand|\bphd\b|"
+                            r"post-?doc|professur|promotionsstelle|\bam\s+fachgebiet\b|\blehrstuhl", I)
+OWN_COMMUNICATION = re.compile(r"wissenschaftskommunikation|öffentlichkeitsarbeit|pressearbeit|social[-\s]?media|content", I)
+# An Hochschulen unterrichten Lektorinnen und Lektoren ein Fach
+UNIVERSITY = re.compile(r"universit|hochschule|\b(?:TU|TH|FH|PH|HAW|LMU|RWTH|BTU)\b", I)
+LECTOR = re.compile(r"\blektor(?!at)", I)
+PUBLISHING = re.compile(r"verlag|redakt|publikation", I)
+
+
+def _media(title: str, employer: str = "") -> dict[str, int]:
     """Bereiche Marketing und Redaktion nach dem Titel. Technische Redaktion und DaF-Lektorate gehören woandershin."""
     if MEDIA_NOT.search(title):
         return {}
@@ -96,7 +109,8 @@ def _media(title: str) -> dict[str, int]:
     if OTHER_MARKET.search(title) and not ANNOTATION_GERMAN.search(title):
         return {}
     found = {}
-    if MARKETING_TITLE.search(title) and not re.search(r"marketing\s*(?:automation|technolog|cloud|analyst)", title, I):
+    if MARKETING_TITLE.search(title) and not re.search(r"marketing\s*(?:automation|technolog|cloud|analyst)", title, I) \
+            and not (RESEARCH_STAFF.search(title) and not OWN_COMMUNICATION.search(title)):
         found["marketing"] = 3
     # Technik und Daten ("Redakteur Materialdaten", "IPL", "CE-Koordinator") ist keine Redaktion in diesem Sinn.
     # Ein Volontariat zählt nur, wenn es um Redaktion, Presse, Verlag oder Medien geht (Museumsvolontariate nicht).
@@ -105,12 +119,13 @@ def _media(title: str) -> dict[str, int]:
     museum_trainee = re.search(r"volontär\w*|volontariat", title, I) and not re.search(
         r"redakt\w*|presse|verlag|journal\w*|medien|online|zeitung|rundfunk|tv\b|radio|content|kommunikation|lektor|"
         r"programmbereich\w*|kinderbuch\w*|\bbuch\b|bücher", title, I)
-    if EDITORIAL_TITLE.search(title) and not technical and not museum_trainee and not TECHWRITING_TITLE.search(title) \
+    lecturer = LECTOR.search(title) and UNIVERSITY.search(employer) and not PUBLISHING.search(title)
+    if EDITORIAL_TITLE.search(title) and not lecturer and not technical and not museum_trainee and not TECHWRITING_TITLE.search(title) \
             and not VIDEO_EDITING.search(title) and not re.search(
             r"lektor\w*\b[^.]{0,40}\b(deutsch|daf|daad|sprach\w*|englisch|französisch|spanisch|italienisch|russisch|"
             r"portugiesisch|polnisch|tschechisch|chinesisch|japanisch|koreanisch|arabisch|türkisch|niederländisch|schwedisch)|\b(daad|deutsch|sprach)[- ]?lektor|"
             r"(?:spanisch|italienisch|französisch|englisch|russisch|portugiesisch|polnisch|tschechisch|chinesisch|japanisch|"
             r"koreanisch|arabisch|türkisch|niederländisch|schwedisch|anglistik|romanistik|slavistik|fachdidaktik)\w*[^.]{0,25}\blektor|"
-            r"lektor\w*[^.]{0,60}\b(?:universität|hochschule|fachbereich|fb\s?\d+|sprachenzentrum|tv-?l)", title, I):
+            r"lektor\w*[^.]{0,60}\b(?:universität(?!s-?verlag)|hochschule|fachbereich|fb\s?\d+|sprachenzentrum|tv-?l)", title, I):
         found["editorial"] = 3
     return found

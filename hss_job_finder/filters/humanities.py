@@ -86,6 +86,7 @@ LING_STRONG = [
 ]
 # Titel, die auch mit geisteswissenschaftlichem Umfeld (Museum, Verlag, Kulturbetrieb) fachfremd sind
 HUM_OFFTOPIC = re.compile(r"vertrieb\w*|verkauf\w*|\bsales\b|gebäude\w*|hausmeister|pforte\w*|aufsichtsdienst|fahrer|"
+                          r"besucherdienst|besucherservice|museumshelf\w*|museumsaufsicht|aufsichtskr\w*|kassenkr\w*|"
                           r"\bim\s+service\b|marketing\s+manager|\bcrm\b|healthcare|community\s+manag\w*|requisit\w*|"
                           r"ornitholog\w*|seniorenbeauftrag\w*|caritas|buchhalt\w*|controlling|steuer\w*|"
                           r"software\w*|geschäftsführ\w*|kaufmänn\w*|tagesmutter|tagesvater|kinderbetreu\w*|submit\s+cv\w*|recruitment|"

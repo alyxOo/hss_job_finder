@@ -1,0 +1,605 @@
+"""Karriereseiten aus career_pages.yaml: Kursträger, Sprachschulen, Hochschulen und Verlage (27.12.2026).
+
+Die Titel stammen von echten Seiten, gelesen am 27.12.2026."""
+from datetime import date
+from pathlib import Path
+
+import pytest
+import requests
+import yaml
+
+from hss_job_finder import cli, net
+from hss_job_finder.model import Job
+from hss_job_finder.net import Blocked
+from hss_job_finder.sources import career_pages, pages
+
+AREAS = ["daf", "linguistics", "humanities", "editorial", "education", "marketing", "language_services"]
+
+
+def ad(title, url="https://x.de/jobs/1", context=""):
+    return Job(source="VHS X", title=title, url=url, context=context, require_job_word=True)
+
+
+# ---------- Was auf einer solchen Seite eine Stelle ist ----------
+@pytest.mark.parametrize("title", [
+    "Lehrkraft Berufssprachkurs (m/w/d) Bensheim",
+    "Deutschdozenten (w/d/m)",
+    "DAZ-Dozent*innen mit BSK-Zulassung (m/w/d)",
+    "Motivierte und qualifizierte Dozent:innen für unsere Integrations- und Berufssprachkurse (ab sofort)",
+    "Lehrkräfte für Deutsch",
+    "Sprachtrainer/in für Deutsch (DaF) auf Honorarbasis",
+    "Kursleiter*innen für Integrationskurse mit BAMF-Zulassung",
+    "DaF/DaZ-Studierende & -Absolvent:innen für die Durchführung schulergänzender Sprachförderung in Harsewinkel gesucht!",
+    "Wir suchen neue Mitarbeiter*innen für Alphabetisierungskurse nach IntV",
+    "Lehrperson für Deutsch als Fremdsprache A1 – C2",
+    "Sprachkursleiter/in Deutsch auf Stundenbasis, ab sofort",
+    "TrainerInnen/PrüferInnen Startpaket Deutsch ÖIF (m/w/d)",
+    "Recrutement: Lecteur / lectrice d’allemand, INSA Lyon",
+    "Recrutement – Vacataire en allemand (année universitaire 2026-2027)",
+])
+def test_teaching_ads_are_recognised(title):
+    assert career_pages.is_ad(ad(title), AREAS)
+
+
+@pytest.mark.parametrize("title", [
+    "JOB-BSK", "Jetzt Job-BSK anfragen", "Häufig gestellte Fragen zum Job-BSK", "Antrag auf Job-BSK stellen", "Antragstellung Job-BSK",
+    "Job-BSK: Individuelle Deutschkurse für Beschäftigte", "Course: Job-BSK Hotel & Restaurant Industry",
+    "Für Arbeitgeber: Sie sind an einem Job-Berufssprachkurs interessiert?", "Download Flyer - Job-Berufssprachkurse",
+    "Mehr Informationen: Berufssprachkurse für Mitarbeitende (BAMF)", "Zulassung als Lehrkraft in Integrationskursen",
+    "Anforderungen für den Job als Deutschlehrer (m/w/d) bei inlingua Berlin", "Ihr Aufgabenbereich als Deutschlehrer (m/w/d) bei inlingua Berlin",
+    "Endlich sichtbar! Marketing für Selbstständige, Kleinstunternehmen, Vereine und Marketing-Assistenzen",
+    "Celina Schmidt, Marketingmitarbeiterin", "Boris Bilic Koordinator Volontariate und Ferialeinsätze",
+    "Kommunikation mit Vorgesetzten und Schnittstellen", "Social Media Content selbst erstellen",
+    "Promotionskolleg der Professional School of Education", "Ausbildung und Volontariat",
+    "Planung, Koordination und Verwaltung von Zimmerkontingenten Kommunikation mit Vermieter/innen und externen Partnern Bearbeitung "
+    "allgemeiner Verwaltungs- und Organisationstätigkeiten Unterstützung bei ...",
+    "Angebot für online-Lehrkräfte", "Fremdsprachenassistenz", "Les tests linguistiques Travaillerpour.be",
+    "Working well together: Dr. Julia Andres, Lehrende (Fakultät für Linguistik und Literaturwissenschaft)",
+])
+def test_courses_and_headings_are_no_ads(title):
+    assert not career_pages.is_ad(ad(title, context="Berufssprachkurse und DaF im Beruf"), AREAS)
+
+
+@pytest.mark.parametrize("title, area", [
+    ("Volontär Digitale Medien | m/w/d", "humanities"),
+    ("Teamassistenz (m/w/d), Sprachenzentrum", "education"),
+    ("Wissenschaftliche:r Mitarbeiter:in für Englische Sprachwissenschaft", "linguistics"),
+    ("Redakteur Deutsch | m/w/d", "editorial"),
+    # Hochschulen schreiben manche Stellen ohne Geschlechtsangabe aus
+    ("Wissenschaftliche Mitarbeit auf dem Gebiet Spracherwerb", "linguistics"),
+    ("Lehrkraft für besondere Aufgaben zur Qualifizierung in der germanistischen Linguistik (Postdoc-Phase)", "linguistics"),
+    ("Promovendus (PhD): Nederlandse morfologie en constructicografie binnen het NWO-project ‘The Morphicon’", "linguistics"),
+])
+def test_other_areas_need_a_clear_job_title(title, area):
+    s = ad(title)
+    assert career_pages.is_ad(s, AREAS) and area in s.areas
+
+
+def test_teachers_of_other_languages_are_no_daf_ads():
+    # inlingua Bodensee: Neben "Lehrkraft für Italienisch" steht ein Satz über DaF
+    assert not career_pages.is_ad(ad("Lehrkraft für Italienisch (Präsenztraining)", context="Auch Lehrkräfte für DaF sind willkommen."), AREAS)
+    assert career_pages.is_ad(ad("Lehrkraft für Deutsch und Englisch"), AREAS)
+
+
+def test_portals_list_only_ads_but_also_their_own_name():
+    # Personio: "Jobs bei ProfeS Gesellschaft für Bildung und Kommunikation mbH" steht als Link über den Stellen
+    portal = ad("Jobs bei ProfeS Gesellschaft für Bildung und Kommunikation mbH")
+    portal.require_job_word = False
+    assert not career_pages.is_ad(portal, AREAS)
+    portal = ad("Redakteur Schulbuch")
+    portal.require_job_word = False
+    assert career_pages.is_ad(portal, AREAS)
+
+
+@pytest.mark.parametrize("title, context, open_", [
+    ("Für einen Alphabetisierungskurs auf der Veddel suchen wir ab dem 25.05.2023 eine*n Kursleiter*in mit BAMF-Zulassung", "", False),
+    ("Stellenausschreibung: Mitarbeit im Bereich Europapolitische Bildung", "Wir suchen zum 01.02.2025 eine:n Mitarbeiter:in", False),
+    ("Lehrkraft für Integrationskurse (m/w/d) ab Januar 2024", "", False),
+    ("Lehrkraft für Integrationskurse (m/w/d)", "Der Kurs beginnt am 11.01.2027. Erstellt am 01.02.2023", True),
+    ("Lehrkraft für Integrationskurse (m/w/d) ab September 2026", "", True),
+    ("Lehrkraft für Integrationskurse (m/w/d)", "Seit 1998 unterrichten wir Deutsch.", True),
+])
+def test_ads_from_years_ago_are_gone(title, context, open_):
+    assert career_pages.is_current(ad(title, context=context), date(2026, 12, 27)) is open_
+
+
+# ---------- Eine Anzeige, ein Eintrag ----------
+def test_link_and_text_of_the_same_ad_count_once():
+    url = "https://mentor.at/jobs/startpaket"
+    found = career_pages.one_per_ad([
+        ad("Für das Projekt „Startpaket Deutsch“ suchen wir im gesamten Bundesland Salzburg TrainerInnen/PrüferInnen", url),
+        ad("TrainerInnen/PrüferInnen Startpaket Deutsch ÖIF (m/w/d)", url),
+        ad("DaF-/DaZ-Dozent*in (m/w/d) in Osnabrück Osnabrück Teilzeit Festanstellung", "https://e.de/job/1"),
+        ad("DaF-/DaZ-Dozent*in (m/w/d) in Osnabrück", "https://e.de/#daf-daz-dozent-in"),
+        ad("Lehrkraft für Alphabetisierungskurse (m/w/d)", "https://e.de/#lehrkraft")])
+    assert [(s.title, s.url) for s in found] == [
+        ("TrainerInnen/PrüferInnen Startpaket Deutsch ÖIF (m/w/d)", url),
+        ("DaF-/DaZ-Dozent*in (m/w/d) in Osnabrück", "https://e.de/job/1"),  # der Titel der Überschrift, die Adresse der Anzeige
+        ("Lehrkraft für Alphabetisierungskurse (m/w/d)", "https://e.de/#lehrkraft")]
+
+
+def test_session_numbers_do_not_make_an_ad_new_every_day():
+    # Türkische Gemeinde Schleswig-Holstein: jede Antwort enthält eine andere PHPSESSID
+    html = '<main><a href="/index.php?page=job&amp;PHPSESSID=0geachkf04856mo5&amp;artid=147">Lehrkraft für Integrationskurse in Kiel</a></main>'
+    assert pages.jobs_from_page(html, "http://www.tgsh.de/", "TGS-H")[0].url == "http://www.tgsh.de/index.php?page=job&artid=147"
+    html = '<main><a href="/jobs;jsessionid=AB12?id=3">Lehrkraft für Integrationskurse in Kiel</a></main>'
+    assert pages.jobs_from_page(html, "http://www.x.de/", "X")[0].url == "http://www.x.de/jobs?id=3"
+
+
+def test_titles_without_the_date_in_front():
+    html = """<main><a href="/1">22.12.2026 Lehrperson für Deutsch als Fremdsprache A1 – C2</a><a href="/2">02.10.2026 | Lehrkraft (m/w/d) für Berufssprachkurse</a>
+      <a href="/3">16. Dezember 2026 Teamassistenz (m/w/d), Sprachenzentrum</a></main>"""
+    found = pages.jobs_from_page(html, "https://x.de/", "X")
+    assert [(s.title, s.date_text) for s in found] == [
+        ("Lehrperson für Deutsch als Fremdsprache A1 – C2", "2026-12-22"), ("Lehrkraft (m/w/d) für Berufssprachkurse", "2026-10-02"),
+        ("Teamassistenz (m/w/d), Sprachenzentrum", "2026-12-16")]
+
+
+def test_cards_give_their_heading_as_the_title():
+    # kolping.jobs: Der ganze Kasten ist ein Link, mit Region, Ort, Titel und Kurztext
+    html = """<main><a href="/stellenangebote/lehrkraft-45861"><span>München & Oberbayern</span><span>München</span>
+      <h3>Lehrkraft (m/w/d) im Bereich "Deutsch"</h3><p>Januar bis März, 10 Wochenstunden</p></a></main>"""
+    found = pages.jobs_from_page(html, "https://kolping.jobs/stellenangebote", "Kolping")
+    assert found[0].title == 'Lehrkraft (m/w/d) im Bereich "Deutsch"' and "München" in found[0].context
+
+
+def test_pages_without_a_charset_are_read_as_utf8():
+    # Türkische Gemeinde Schleswig-Holstein nennt keine Kodierung, die Vermutung war mal "Lehrkraft fĂĽr", mal "fÃžr"
+    class Answer:
+        encoding, apparent_encoding = "ISO-8859-1", "cp1250"
+        content = "Lehrkraft für Kurse in Lübeck".encode()
+
+        @property
+        def text(self):
+            return self.content.decode(self.encoding)
+    assert net.decode(Answer()) == "Lehrkraft für Kurse in Lübeck"
+    old = Answer()
+    old.content, old.apparent_encoding = "Lehrkraft für Kurse".encode("cp1252"), "cp1252"
+    assert net.decode(old) == "Lehrkraft für Kurse"
+
+
+@pytest.mark.parametrize("raw, title", [
+    ("Bildungsmanager (m/w/d) Die Kolping-Gruppe Bamberg ist ein renommierter und moderner Bildungsträger mit rund 350 Beschäftigten in der Region",
+     "Bildungsmanager (m/w/d)"),
+    ("Pressesprecher (m/w/d) 0.21 MB / PDF", "Pressesprecher (m/w/d)"),
+    ("Bibliotheksmitarbeiter / Bibliotheksmitarbeiterin (m/w/d), Universitätsbibliothek Bewerbungsschluss: 6. Januar 2027 Weiter",
+     "Bibliotheksmitarbeiter / Bibliotheksmitarbeiterin (m/w/d), Universitätsbibliothek"),
+    ("34/1810 SB, Quartierslots*in (w/m/d) für die Abteilung Kommunales Integrationsmanagement im Fachbereich Integration / KI Bewertung: EG S11b",
+     "34/1810 SB, Quartierslots*in (w/m/d) für die Abteilung Kommunales Integrationsmanagement im Fachbereich Integration / KI"),
+    ("Lehrkraft (m/w/d) Für Berufssprachkurse", "Lehrkraft (m/w/d) Für Berufssprachkurse"),
+])
+def test_titles_end_where_the_ad_text_begins(raw, title):
+    assert pages.clean_title(raw) == title
+
+
+# ---------- Ort ----------
+@pytest.mark.parametrize("title, places, expected", [
+    ("Lehrkraft DaF (m/w/d) - Festanstellung [Standort Heilbronn]", ["Stuttgart", "Heilbronn"], "Heilbronn"),
+    ("Lehrkraft DaF (m/w/d) - Festanstellung [Standort Esslingen]", ["Stuttgart", "Heilbronn"], "Esslingen"),
+    ("Lehrkräfte für Deutsch", ["Tübingen"], "Tübingen"),
+    ("Deutschlehrkraft (m/w/d) für Berufssprachkurse", ["Ingolstadt", "Bamberg", "Dachau"], ""),  # viele Orte, keiner genannt
+])
+def test_place_of_an_ad(title, places, expected):
+    assert career_pages.place_of(ad(title), places) == expected
+
+
+# ---------- Die Liste ----------
+def test_list_has_groups_with_defaults(tmp_path):
+    path = tmp_path / "career_pages.yaml"
+    path.write_text("""kurstraeger:
+  country: Deutschland
+  pages:
+    - {name: VHS X, url: "https://vhs-x.de/jobs", places: [Xstadt]}
+sprachschulen:
+  pages:
+    - {name: Schule Y, url: "https://y.ch/jobs", country: Schweiz, link_contains: /job/}
+""", encoding="utf-8")
+    one, two = career_pages.load(path)
+    assert (one["name"], one["country"], one["places"], one["employer"]) == ("VHS X", "Deutschland", ["Xstadt"], "VHS X")
+    assert (two["country"], two["link_contains"], two["employer"]) == ("Schweiz", "/job/", "Schule Y")
+
+
+def test_the_real_list_is_complete_and_unique():
+    entries = career_pages.load(cli.EXAMPLE.with_name("career_pages.yaml"))
+    assert len(entries) > 500
+    assert len({e["name"] for e in entries}) == len(entries) and len({e["url"] for e in entries}) == len(entries)
+    assert all(e["url"].startswith("http") and e.get("country") for e in entries)
+    assert {"Deutschland", "Österreich", "Schweiz", "Niederlande", "Luxemburg", "Belgien", "Frankreich"} <= {e["country"] for e in entries}
+
+
+# ---------- Ablauf ----------
+PAGE = '<main><h3>Lehrkraft für Integrationskurse (m/w/d)</h3><p>Ab sofort in {}.</p><a href="/kontakt">Kontakt</a></main>'
+
+
+def _run(tmp_path, answers, state, today=date(2026, 12, 27)):
+    path = tmp_path / "career_pages.yaml"
+    path.write_text("kurstraeger:\n  country: Deutschland\n  pages:\n" + "".join(
+        f'    - {{name: "{host}", url: "https://{host}/jobs", places: [{host.title()}]}}\n' for host in answers), encoding="utf-8")
+
+    class Net:
+        def text(self, url, **kw):
+            answer = answers[url.split("/")[2]]
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+    return career_pages.search(Net(), {"file": path}, state, ["daf"], today=today)
+
+
+def test_one_broken_page_does_not_stop_the_others(tmp_path):
+    state = {}
+    jobs, errors = _run(tmp_path, {"kiel": PAGE.format("Kiel"), "bonn": requests.ConnectTimeout("nichts"), "ulm": Blocked("HTTP 403")}, state)
+    assert [(s.title, s.place, s.employer, s.source) for s in jobs] == [("Lehrkraft für Integrationskurse (m/w/d)", "Kiel", "kiel", "kiel")]
+    assert errors == ["Karriereseiten: 2 von 3 nicht erreichbar"]
+
+
+def test_a_page_that_fails_keeps_its_jobs_for_a_week(tmp_path):
+    state = {}
+    _run(tmp_path, {"kiel": PAGE.format("Kiel")}, state)
+    later, _ = _run(tmp_path, {"kiel": requests.ConnectTimeout("nichts")}, state, date(2026, 12, 30))
+    assert len(later) == 1 and later[0].from_run == "2026-12-27"
+    assert _run(tmp_path, {"kiel": requests.ConnectTimeout("nichts")}, state, date(2027, 1, 9))[0] == []
+
+
+def test_a_few_failures_are_no_message_on_the_page(tmp_path):
+    answers = {f"ort{n}": PAGE.format("x") for n in range(20)} | {"bonn": requests.ConnectTimeout("nichts")}
+    assert _run(tmp_path, answers, {})[1] == []
+
+
+def test_the_run_reads_the_career_pages(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(career_pages, "search", lambda net, cfg, state, areas, **kw: (seen.append(areas) or [], []))
+    steps = cli.source_steps({"sources": {"career_pages": {"enabled": True}}}, {"career_pages"}, {}, None, ["daf"], False)
+    assert [name for name, _ in steps] == ["Karriereseiten"]
+    steps[0][1]()
+    assert seen == [["daf"]] and career_pages.FILE.name == "career_pages.yaml" and career_pages.FILE.is_file()
+
+
+# ---------- Gesucht wird im Fließtext ----------
+@pytest.mark.parametrize("text, title", [
+    # Echte Sätze von Seiten der Kursträger, ohne Überschrift und ohne Link zu einer Anzeige (27.12.2026)
+    ("Wir suchen immer wieder Lehrkräfte für unsere Integrationskurse (mit BAMF-Zulassung).", "Lehrkräfte für Integrationskurse (mit BAMF-Zulassung)"),
+    ("Stellenangebote Wir suchen ab sofort: Dozenten (m/w/d) auf Honorarbasis oder Festanstellung für Deutsch als Fremdsprache mit BAMF-Zulassung "
+     "für Integrationskurse und DeuFöV gesucht", "Dozenten (m/w/d) auf Honorarbasis oder Festanstellung für Deutsch als Fremdsprache"),
+    ("Wir suchen ab sofort eine Lehrkraft (w/m/d) für Integrationskurse auf Honorarbasis", "Lehrkraft (w/m/d) für Integrationskurse"),
+    ("Aktuell suchen wir Kursleitungen für: Deutsch als Fremdsprache: Alphabetisierungskurs ab Mitte September 2026", "Kursleitungen gesucht: Deutsch als Fremdsprache"),
+    ("Wir suchen Lehrkräfte in den Bereichen: Englisch - native speaker Deutsch als Fremdsprache - Lehrkräfte mit Bamf-Zulassung",
+     "Lehrkräfte gesucht: Deutsch als Fremdsprache"),
+    ("Wir suchen Kursleiter/-innen für folgende Themen: Deutsch als Zweitsprache Lehrkräfte mit BAMF-Zulassung", "Kursleiter/-innen gesucht: Deutsch als Zweitsprache"),
+    ("Wir suchen aktuell Dozentinnen / Dozenten insbesondere für folgende Bereiche: Künstlerische Bereiche Sprachbereich Sprachen: Bulgarisch, Dänisch, "
+     "Deutsch (DaF/DaZ), Englisch", "Dozentinnen / Dozenten gesucht: DaF/DaZ"),
+    ("Wir suchen dringend Lehrkräfte für unsere Integrationskurse und DAF-Kurse in den Landkreisen Göttingen und Northeim", "Lehrkräfte für Integrationskurse"),
+    ("DaF/DaZ-Lehrkräfte auf Honorarbasis für Kurse in Präsenz gesucht", "DaF/DaZ-Lehrkräfte"),
+    ("Wir suchen einen Dozenten (m/w/d) mit BAMF-Zulassung auf Honorarbasis", "Dozenten (m/w/d) mit BAMF-Zulassung"),
+    ("Bewerbungen als Integrationskurs-Dozent*in auf Honorarbasis nehmen wir jedoch gerne entgegen", "Integrationskurs-Dozent*in"),
+    ("Lehrkräfte für Integrations- und Deutschkurse gesucht", "Lehrkräfte für Integrations- und Deutschkurse"),
+    ("Jobs Wir suchen... qualifizierte Dozenten / Dozentinnen für: - Deutsch als Fremdsprache, vorzugsweise mit Zulassung", "Dozenten / Dozentinnen gesucht: Deutsch als Fremdsprache"),
+    ("Wir suchen Sozialpädagogen, Psychologen, Coaches, handwerkliche & kaufmännische Ausbilder, Kommunikations- und Bewerbungstrainer, IT-Dozenten, "
+     "Deutschlehrer & Dozenten für Fremdsprachen, Verwaltungskräfte (m/w/d)", "Deutschlehrer"),
+    ("Wir suchen Sprachtrainer/in für Deutsch (DaF) auf Honorarbasis", "Sprachtrainer/in für Deutsch (DaF)"),
+    ("Wir suchen motivierte Lehrkräfte für Deutsch als Fremd-/Zweitsprache (DaF/DaZ), die gern unterrichten", "Lehrkräfte für Deutsch als Fremd-/Zweitsprache (DaF/DaZ)"),
+    ("mehr unter vhs-x.de/kursleitung Aktuell suchen wir Kursleitungen für: Deutsch als Fremdsprache", "Kursleitungen gesucht: Deutsch als Fremdsprache"),
+    ("Neue Lehrkräfte und Coaches gesucht Fremdsprachen (Osterode) Deutsch als Fremdsprache", "Lehrkräfte gesucht: Deutsch als Fremdsprache"),
+    ("Dozent*innen gesucht Gerne können Sie sich als qualifizierte Dozent*in (mit BAMF-Zulassung als Lehrkraft) bewerben", "Dozent*innen mit BAMF-Zulassung"),
+    ("Zum Bewerbungsformular Lehrkräfte auf Honorarbasis (w/m/d) in Berufssprachkursen Zum 01.02.2027 suchen wir Verstärkung", "Lehrkräfte auf Honorarbasis (w/m/d) in Berufssprachkursen"),
+    ("Voraussetzungen: Wir suchen Dozent/in für die Fächer: Deutsch/Daf, Mathematik", "Dozent/in gesucht: DaF"),
+])
+def test_teachers_wanted_in_running_text(text, title):
+    html = f"<html><body><nav>Deutschkurse</nav><main><p>Über uns.</p><p>{text}</p></main></body></html>"
+    found = career_pages.wanted_in_text(html, "https://x.de/jobs", "VHS X")
+    assert (found.title, found.url, found.source) == (title, "https://x.de/jobs", "VHS X")
+    assert career_pages.is_ad(found, ["daf"]) and text[:12] in found.description
+
+
+@pytest.mark.parametrize("text", [
+    "Kleine Gruppen, erfahrene DaF-Lehrkräfte, Online oder Präsenz, Bewerbungstraining inklusive.",
+    "Unsere Lehrkräfte für Integrationskurse sind vom BAMF zugelassen. Sie suchen einen Kurs?",
+    "Wir suchen Kursleiter*innen im kreativen Bereich. Deutsch als Fremdsprache bieten wir in vier Stufen an.",
+    "Wir suchen ab sofort Nachhilfe-Lehrkräfte für die Fächer Englisch, Deutsch, Mathematik und Chemie",
+    "Wir suchen eine*n Dozent*in für Bewerbungstraining Freie Plätze im Alphabetisierungskurs ab Januar",
+])
+def test_course_descriptions_are_no_call_for_teachers(text):
+    assert career_pages.wanted_in_text(f"<main><p>{text}</p></main>", "https://x.de/jobs", "VHS X") is None
+
+
+def test_text_counts_only_without_an_ad_of_its_own(tmp_path):
+    text = "<p>Wir suchen Lehrkräfte für unsere Integrationskurse.</p>"
+    one, _ = _run(tmp_path, {"ulm": f"<main>{text}</main>"}, {})
+    assert [(s.title, s.url, s.place) for s in one] == [("Lehrkräfte für Integrationskurse", "https://ulm/jobs", "Ulm")]
+    both, _ = _run(tmp_path, {"kiel": PAGE.format("Kiel").replace("</main>", text + "</main>")}, {})
+    assert [s.title for s in both] == ["Lehrkraft für Integrationskurse (m/w/d)"]
+
+
+# ---------- Seiten, deren Inhalt in einem Formular oder im Seitenkopf steckt ----------
+def test_content_inside_a_form_or_header_is_read():
+    from hss_job_finder import details
+    ad = "<h3>Lehrkraft für Integrationskurse (m/w/d)</h3><p>Wir suchen ab sofort Verstärkung für unser Team in Frankfurt.</p>"
+    aspx = f'<body><form id="form1"><div><a href="/kurse">Kurse</a><h1>Wir suchen</h1>{ad}</div></form></body>'  # VHS Frankfurt, ASP.NET
+    head = f"<body><div><header><nav>Menü</nav><main><h1>Stellenangebote</h1>{ad}</main></header></div></body>"  # VHS Stuttgart
+    for html in (aspx, head):
+        assert "Lehrkraft für Integrationskurse (m/w/d)" in [s.title for s in pages.jobs_from_page(html, "https://x.de/jobs", "X")]
+        assert "Verstärkung" in details.page_text(ad_job := ad_of(html), html), ad_job
+    # Ein gewöhnliches Suchformular und der Kopf mit dem Menü fallen weiter weg
+    normal = f'<body><header><a href="/jobs/alt">Stelle im Menü (m/w/d)</a></header><form><h3>Stelle suchen (m/w/d)</h3></form><main>{ad}</main></body>'
+    assert [s.title for s in pages.jobs_from_page(normal, "https://x.de/jobs", "X")] == ["Lehrkraft für Integrationskurse (m/w/d)"]
+
+
+def ad_of(html):
+    return Job(source="X", title="x", url="https://x.de/jobs/1")
+
+
+# ---------- Alter ----------
+def test_dates_of_rss_feeds_are_read():
+    # AGES (Germanistik in Frankreich): Ohne das Datum bliebe eine Ausschreibung vom Februar bis zum nächsten Jahr stehen
+    feed = """<?xml version="1.0"?><rss><channel><item><title>Recrutement: Lecteur / lectrice d’allemand, INSA Lyon</title><link>https://ages-info.org/fr/x/</link>
+      <pubDate>Mon, 16 Feb 2026 10:12:03 +0000</pubDate><description>Poste à pourvoir</description></item></channel></rss>"""
+    assert pages.jobs_from_feed(feed, "AGES")[0].date_text == "2026-02-16"
+
+
+def test_an_ad_on_the_employers_own_list_may_be_older():
+    # Was noch auf der Karriereseite steht, ist offen, auch wenn es vor drei Monaten eingestellt wurde (Bénédict-Schule)
+    from hss_job_finder import rules
+    old = {"title": "Lehrperson für Deutsch als Fremdsprache", "date_text": "2026-09-14"}
+    listed = Job(source="Bénédict", url="https://b.ch/1", still_listed=True, **old)
+    board = Job(source="Börse", url="https://b.ch/2", **old)
+    ancient = Job(source="Bénédict", url="https://b.ch/3", still_listed=True, title="Lehrperson für Deutsch", date_text="2025-09-14")
+    assert rules.drop_outdated([listed, board, ancient], {}, 60, date(2026, 12, 27)) == [listed]
+
+
+def test_ads_from_career_pages_count_as_listed_but_not_those_of_feeds(tmp_path):
+    state = {}
+    jobs, _ = _run(tmp_path, {"kiel": PAGE.format("Kiel")}, state)
+    assert jobs[0].still_listed and state["last_results"]["kiel"]["jobs"][0]["still_listed"]
+    feed = """<?xml version="1.0"?><rss><channel><item><title>Lehrkraft für Integrationskurse (m/w/d)</title><link>https://x.de/1</link>
+      <pubDate>Mon, 21 Dec 2026 10:12:03 +0000</pubDate><description>Ab sofort</description></item></channel></rss>"""
+    jobs, _ = _run(tmp_path, {"kiel": feed}, {})
+    assert [s.still_listed for s in jobs] == [False]
+
+
+# ---------- Aufbau der Seiten (zweite Durchsicht 27.12.2026) ----------
+def _titles(html, base="https://x.de/jobs"):
+    return [s.title for s in pages.jobs_from_page(html, base, "X")]
+
+
+@pytest.mark.parametrize("card, title", [
+    # Kolping Bayern: Region und Ort stehen vor dem Titel
+    ('<a href="/stellenangebote/45900" class="job-wrapper"><div class="job"><p>Bamberg &amp; Ober- / Mittelfranken Bamberg</p>'
+     '<p class="title">Bildungsmanager (m/w/d)</p><p>Die Kolping-Gruppe Bamberg ist ein Bildungsträger</p></div></a>', "Bildungsmanager (m/w/d)"),
+    # Caritas-Regionalorganisationen: Fachgebiet als Dachzeile, der Titel nur als Absatz mit der Klasse h3
+    ('<a class="listing-item" href="/kursleiterin"><p class="listing-item__supTitle h6 grey">Arbeitsagogik</p>'
+     '<p class="h3">Kursleiterin Deutsch und Alphabetisierung (w) (20%)</p><p class="grey">Luzern</p></a>', "Kursleiterin Deutsch und Alphabetisierung (w) (20%)"),
+    ('<a href="/jobs/verlagsleitung" class="jobs-overview__link"><div class="jobs-overview__job-title">Verlagsleitung (m/w/d)</div>'
+     '<div class="jobs-overview__job-meta">Werderstraße 10, 69469 Weinheim</div></a>', "Verlagsleitung (m/w/d)"),  # Beltz
+    # Leuphana: Tag und Monat ohne Jahr vor dem Titel
+    ('<a href="/lektorin.html"><div class="date"><span>20.</span><span>Nov.</span></div><div class="text">Lektor*in Ost-/Südostasien</div></a>',
+     "Lektor*in Ost-/Südostasien"),
+])
+def test_the_title_of_a_card(card, title):
+    assert _titles(f"<main>{card}</main>") == [title]
+
+
+def test_a_table_of_ads_whose_link_is_only_the_reference_number():
+    # Uni Trier: Der Link heißt "a51/26", die Stelle steht in der nächsten Spalte
+    html = """<main><h2>Akademische/Wissenschaftliche Mitarbeiter/-innen</h2><table><tr><th>Kennziffer</th><th>Stelle</th><th>Bereich</th></tr>
+      <tr><td><a href="/a51_26_Anglistik.pdf">a51/26 </a></td><td>Wissenschaftliche*r Mitarbeiter*in (m/w/d) (E 13 TV-L, 75 %, befristet zur
+      Qualifikation nach WissZeitVG)</td><td>FB II - Anglistik (Prof. Rossa)</td></tr></table></main>"""
+    found = pages.jobs_from_page(html, "https://www.uni-trier.de/jobs", "Uni Trier")
+    assert [(s.title, s.url) for s in found if ".pdf" in s.url] == [("Wissenschaftliche*r Mitarbeiter*in (m/w/d)", "https://www.uni-trier.de/a51_26_Anglistik.pdf")]
+    assert "Anglistik" in next(s for s in found if ".pdf" in s.url).context
+
+
+@pytest.mark.parametrize("html", [
+    # Volkshochschulen klappen ihre Stellen auf: Die Überschrift ist ein Knopf (Ludgerus-Werk) oder ein <summary>
+    '<h4 class="accordion-header"><button type="button">Kursleitung Deutsch als Fremdsprache (w/m/d)</button></h4><div>Ab Januar</div>',
+    "<details><summary>Kursleitung Deutsch als Fremdsprache (w/m/d)</summary><p>Ab Januar</p></details>",
+    # Joomla packt die Liste in ein Formular (Komm-Aktiv), daneben steht viel anderer Text
+    '<form><table><tr><th><a href="/kursleitung.html">Kursleitung Deutsch als Fremdsprache (w/m/d)</a></th></tr></table></form><p>' + "Über uns. " * 60 + "</p>",
+    # Klasse mit "menu" um den ganzen Inhalt (AWO Heinsberg)
+    '<div class="page menu"><article><h4><a href="/kursleitung.html">Kursleitung Deutsch als Fremdsprache (w/m/d)</a></h4></article></div>',
+])
+def test_ads_in_buttons_forms_and_oddly_named_boxes(html):
+    assert "Kursleitung Deutsch als Fremdsprache (w/m/d)" in _titles(f"<html><body>{html}</body></html>")
+
+
+def test_links_that_are_no_ad_do_not_count_as_one():
+    # Hamburger Volkshochschule: Hinter der Überschrift kommt zuerst die Entgelttabelle, dann die Anzeige
+    html = """<main><h3>Stellenanzeige: Mitarbeiterin bzw. Mitarbeiter (m/w/d) im Marketing</h3><p>Bezahlung: <a href="https://www.tdl-online.de/TV-L/Entgelttabelle.pdf">EGr. 11</a></p>
+      <p><a href="https://stellen.hamburg.de/index.php?ac=jobad&amp;id=44945">Stellenanzeige: Mitarbeiterin bzw. Mitarbeiter (m/w/d) im Marketing | Stellenportal | Freie und Hansestadt Hamburg</a></p></main>"""
+    found = career_pages.one_per_ad(pages.jobs_from_page(html, "https://www.vhs-hamburg.de/jobs", "VHS Hamburg"))
+    assert [(s.title, s.url) for s in found if "Marketing" in s.title] == [
+        ("Mitarbeiterin bzw. Mitarbeiter (m/w/d) im Marketing", "https://stellen.hamburg.de/index.php?ac=jobad&id=44945")]
+    # PROFIL KOLLEG: Das Wort "DaF" ist ein Link auf die Startseite einer fremden Seite
+    html = '<main><p><strong>Lehrkräfte für Deutsch als Fremdsprache (<a href="http://www.deutsch-als-fremdsprache.de/">DaF</a>)</strong></p></main>'
+    assert not [s for s in pages.jobs_from_page(html, "https://www.profil-kolleg.de/karriere/", "X") if "deutsch-als-fremdsprache.de" in s.url]
+
+
+@pytest.mark.parametrize("raw, title", [
+    ("+ Wissenschaftliche*r Mitarbeiter*in im Bereich Lieferketten", "Wissenschaftliche*r Mitarbeiter*in im Bereich Lieferketten"),  # TH Köln
+    ("Bibliothekar*in (w/m/d) TUV2612-05", "Bibliothekar*in (w/m/d)"),  # Uni Köln
+    ("Bibliothekarin/ Bibliothekar (w/m/d) [V000011594]", "Bibliothekarin/ Bibliothekar (w/m/d)"),  # RWTH
+    ("Bibliothekar:in (w/m/d) (Kennziffer SG21)", "Bibliothekar:in (w/m/d)"),  # Uni Bremen
+    ("Lehrkräfte (m/w/d) Ihre Aufgaben Unterricht in Deutschkursen", "Lehrkräfte (m/w/d)"),
+    ("Lehrkraft (m/w/d) für Deutsch", "Lehrkraft (m/w/d) für Deutsch"),
+])
+def test_leftovers_around_a_title_are_removed(raw, title):
+    assert pages.clean_title(raw) == title
+
+
+def test_an_address_behind_the_title_is_the_place():
+    # CJD: "Schulbibliothekar (w/m/d) für unsere Christophorusschule 34596 Bad Zwesten Teilzeit"
+    html = """<main><a href="/1">Schulbibliothekar (w/m/d) für unsere Christophorusschule 34596 Bad Zwesten Teilzeit</a>
+      <a href="/2">Verwaltungshelfer (w/m/d) für unsere Sprachschule 44339 Dortmund Geringfügige Beschäftigung</a>
+      <a href="/3">Redakteur (m/w/d) Werderstraße 10, 69469 Weinheim</a><a href="/4">Lehrkraft (m/w/d) ab 15000 Euro</a></main>"""
+    assert [(s.title, s.place) for s in pages.jobs_from_page(html, "https://x.de", "X")] == [
+        ("Schulbibliothekar (w/m/d) für unsere Christophorusschule", "34596 Bad Zwesten"), ("Verwaltungshelfer (w/m/d) für unsere Sprachschule", "44339 Dortmund"),
+        ("Redakteur (m/w/d)", "69469 Weinheim"), ("Lehrkraft (m/w/d) ab 15000 Euro", "")]
+
+
+def test_one_broken_byte_does_not_garble_the_page():
+    # Türkische Gemeinde in Schleswig-Holstein: UTF-8 mit einem einzelnen falschen Zeichen
+    class Answer:
+        content = "Lehrkraft für Integrationskurse in Lübeck, Neumünster".encode() + b" \xa0 "
+        encoding = "ISO-8859-1"
+        apparent_encoding = "Windows-1250"
+
+        @property
+        def text(self):
+            return self.content.decode(self.encoding, "replace")
+    assert net.decode(Answer()).startswith("Lehrkraft für Integrationskurse in Lübeck, Neumünster")
+    latin = Answer()
+    latin.content, latin.apparent_encoding = "Lehrkräfte für Lübeck".encode("latin-1"), "ISO-8859-1"
+    assert net.decode(latin) == "Lehrkräfte für Lübeck"
+
+
+# ---------- Suche im Fließtext, zweite Durchsicht ----------
+@pytest.mark.parametrize("text, title", [
+    # Bénédict-Akademie Koblenz
+    ("Wir suchen Lehrkräfte und (Job-)Coaches (m/w/d) Ihre Aufgaben Unterricht in Deutschkursen", "Lehrkräfte gesucht: Deutschkurse"),
+    # Lern- und Förderzentrum Bruchsal
+    ("Sie suchen eine Festanstellung als Lehrkraft oder in freier Mitarbeit in Integrationskursen und haben eine BAMF-Zulassung?", "Lehrkraft gesucht: Integrationskurse"),
+    # PROFIL KOLLEG
+    ("Als renommierter Anbieter sind wir immer wieder auf der Suche nach Lehrkräften für Deutsch als Fremdsprache.", "Lehrkräfte für Deutsch als Fremdsprache"),
+    # Dolmetscher-Institut Münster
+    ("Haben Sie Interesse für das Dolmetscher-Institut als Dozent*in im Bereich Integrationskurse (DaF/DaZ) tätig zu werden?", "Dozent*in im Bereich Integrationskurse (DaF/DaZ)"),
+    # SprachHaus Köln
+    ("Wenn du gern unterrichtest, zugelassene Lehrkraft für Integrationskurse und/oder BSK bist, melde dich mit Lebenslauf bei uns", "Lehrkraft für Integrationskurse"),
+    # Sprachschule Dr. Ridder
+    ("Wir suchen eine zugelassene Lehrkraft optimal mit Alpha-Qualifizierung zur Verstärkung unseres Teams", "Lehrkraft gesucht: Integrationskurse"),
+])
+def test_more_ways_to_look_for_teachers(text, title):
+    wanted = career_pages.wanted_in_text(f"<main><p>{text}</p></main>", "https://x.de/jobs", "X")
+    assert wanted is not None and wanted.title == title
+
+
+def test_figures_about_the_school_are_no_ad():
+    # Bildungszentrum des Handels Siegen, im Seitenkopf
+    html = "<main><p>Über 700 Kurse Über 200 Dozenten (m/w/d) Bis zu 100 % Förderung INTEGRATIONSKURSE BILDUNGSANGEBOTE</p></main>"
+    assert career_pages.wanted_in_text(html, "https://x.de/jobs", "X") is None
+
+
+def test_places_for_trainees_are_no_ad():
+    # Private Handelsschule Stendal sucht Betriebe für ihre Kursteilnehmer
+    title = "Wir suchen: Möglichkeiten zur Betriebsbesichtigung, Berufsorientierungstage, Praktikumsplätze und sprachkursbegleitende Einstiegsmöglichkeiten"
+    assert not career_pages.is_ad(ad(title, context="Deutsch als Fremdsprache"), AREAS)
+
+
+# ---------- Orte ----------
+def _read(tmp_path, entry, html):
+    """Eine einzelne Seite lesen, mit genau diesem Eintrag."""
+    path = tmp_path / "eine.yaml"
+    path.write_text(yaml.safe_dump({"gruppe": {"country": "Deutschland", "pages": [entry]}}, allow_unicode=True), encoding="utf-8")
+
+    class Net:
+        def text(self, url, **kw):
+            return html
+    return career_pages.search(Net(), {"file": path}, {}, AREAS, today=date(2026, 12, 27))[0]
+
+
+def test_the_employers_places_are_kept_as_a_fallback(tmp_path):
+    entry = {"name": "Akademie", "url": "https://a.de/jobs", "places": ["Aachen", "Leverkusen", "Düren", "Alsdorf"]}
+    page = '<main><a href="/1">Lehrkraft für Integrationskurse (m/w/d)</a><a href="/2">Lehrkraft für Deutsch (m/w/d) in Düren</a></main>'
+    assert [(s.place, s.sites) for s in _read(tmp_path, entry, page)] == [("", entry["places"]), ("Düren", entry["places"])]
+
+
+def test_the_employers_name_is_not_part_of_the_place(tmp_path):
+    # Personio nennt bei Suhrkamp als Ort "Suhrkamp Verlag Berlin"
+    entry = {"name": "Suhrkamp Verlag", "url": "https://s.de/", "link_contains": "/job/", "places": ["Berlin"]}
+    page = '<main><a href="/job/1"><h3>Volontariat Lektorat (m/w/d)</h3> Suhrkamp Verlag Berlin Teilzeit</a></main>'
+    assert [s.place for s in _read(tmp_path, entry, page)] == ["Berlin"]
+
+
+# ---------- Dritte Durchsicht: ganze Anzeigen auf der Seite selbst, Adressen ----------
+def test_relative_addresses_follow_the_base_of_the_page():
+    html = '<html><head><base href="https://www.x.de/"></head><body><main><a href="jobs/lehrkraft.html">Lehrkraft für Deutsch (m/w/d)</a></main></body></html>'
+    assert [s.url for s in pages.jobs_from_page(html, "https://www.x.de/ueber-uns/karriere/", "X")] == ["https://www.x.de/jobs/lehrkraft.html"]
+    assert [s.url for s in pages.jobs_from_links(html, "https://www.x.de/ueber-uns/karriere/", "X", "jobs/")] == ["https://www.x.de/jobs/lehrkraft.html"]
+
+
+@pytest.mark.parametrize("url", ["http://localhost:8080/JOBANGEBOT.pdf", "http://127.0.0.1/a.pdf", "http://192.168.0.7/a.pdf"])
+def test_addresses_of_the_own_computer_are_never_opened(url):
+    # difo Dresden verlinkt eine Anzeige auf dem Rechner, auf dem die Seite entstanden ist
+    assert not [s for s in pages.jobs_from_page(f'<main><a href="{url}">Dozent*in für Deutsch (m/w/d)</a></main>', "https://difo.de/jobs", "X") if s.url == url]
+
+
+NARR = """<main><p>Die NARR VERLAGE gehören zu den führenden Wissenschaftsverlagen.</p>
+  <h2 class="narr-job__titel">Volontär*in (m / w / d) für die Geisteswissenschaften</h2>
+  <h3>Ihre Aufgaben</h3><p>Sie sind zuständig für die redaktionelle Bearbeitung von Manuskripten und die Kommunikation mit Autor*innen.</p>
+  <h3>Ihr Profil</h3><p>Sie haben ein geisteswissenschaftliches Studium abgeschlossen, idealerweise mit sprachwissenschaftlichem Schwerpunkt.</p>
+  <h2>Mitarbeiter*in Vertrieb (m/w/d)</h2><h2>Ihre Aufgaben</h2><p>Sie betreuen den Buchhandel im Süden und fahren viel mit dem Auto umher.</p>
+  <h2>Kontakt</h2><p>Frau Muster</p></main>"""
+
+
+def test_an_ad_on_the_page_itself_is_read_with_its_sections(tmp_path):
+    # Narr Francke Attempto, Berlitz, VHS Böblingen und rund 60 weitere: Die Seite ist die Anzeige, ihr Text folgt auf die Überschrift
+    jobs = _read(tmp_path, {"name": "Narr", "url": "https://www.narr.de/stellenanzeige", "places": ["Tübingen"]}, NARR)
+    assert [s.title for s in jobs] == ["Volontär*in (m / w / d) für die Geisteswissenschaften"]
+    assert "geisteswissenschaftliches Studium" in jobs[0].description and "Buchhandel" not in jobs[0].description
+
+
+def test_sections_with_headings_of_the_same_size_belong_to_the_ad():
+    text = pages.section_text(NARR, "mitarbeiter-in-vertrieb-m-w-d")
+    assert "Sie betreuen den Buchhandel" in text and "Frau Muster" not in text and "geisteswissenschaftliches" not in text
+
+
+def test_a_heading_without_text_stays_unread(tmp_path):
+    page = "<main><h3>Lehrkraft für Deutsch (m/w/d)</h3><p>Ab sofort</p></main>"
+    assert _read(tmp_path, {"name": "X", "url": "https://x.de/jobs"}, page)[0].description == ""
+
+
+def test_an_automatic_end_date_does_not_remove_an_ad_the_employer_still_lists():
+    # Eckert Schulen: validThrough liegt immer einen Monat hinter dem Einstellen, die Anzeige steht im Dezember noch da
+    from hss_job_finder import details
+    def read(listed):
+        s = Job(source="Eckert", title="Lehrkraft (w/m/d) für Deutsch als Fremdsprache", url="https://e.de/1", still_listed=listed)
+        s.from_page = {"deadline": "2026-07-18"}
+        details._from_ad(s, "Wir suchen eine Lehrkraft für Deutsch als Fremdsprache. " * 10, {}, date(2026, 12, 27))
+        return s.deadline
+    assert (read(True), read(False)) == ("", "2026-07-18")
+
+
+@pytest.mark.parametrize("raw, title", [
+    ('Lehrkraft (m/w/d) im Bereich "Deutsch" - KBA2026-68', 'Lehrkraft (m/w/d) im Bereich "Deutsch"'),  # Kolping
+    ("Wissenschaftliche*r Mitarbeiter*in (m/w/d) E 13 TV-L, 65 %, befristet bis zum 31. Dezember 2030", "Wissenschaftliche*r Mitarbeiter*in (m/w/d)"),
+    ("eine Lehrkraft für einen Berufssprachkurs", "Lehrkraft für einen Berufssprachkurs"),  # IFAK Bochum
+])
+def test_more_leftovers(raw, title):
+    assert pages.clean_title(raw) == title
+
+
+def test_ads_with_the_same_title_and_different_addresses_all_count():
+    title = "Wissenschaftliche*r Mitarbeiter*in (m/w/d)"
+    html = f"""<main><ul><li><a href="/1.pdf">{title}</a> Germanistik, bis 10.01.2027</li><li><a href="/2.pdf">{title}</a> Anglistik, bis 11.01.2027</li>
+      <li><a href="/2.pdf">{title}</a> Anglistik, bis 11.01.2027</li></ul><h3>{title}</h3><p>Zwei Stellen</p></main>"""
+    assert [s.url for s in pages.jobs_from_page(html, "https://x.de/jobs", "X")] == ["https://x.de/1.pdf", "https://x.de/2.pdf"]
+
+
+def test_only_the_named_pages_are_read(tmp_path):
+    path = tmp_path / "career_pages.yaml"
+    path.write_text("g:\n  pages:\n" + "".join(f"    - {{name: {n}, url: 'https://{n}.de/jobs'}}\n" for n in ("eins", "zwei")), encoding="utf-8")
+    asked = []
+
+    class Net:
+        def text(self, url, **kw):
+            asked.append(url)
+            return PAGE.format("x")
+    career_pages.search(Net(), {"file": path, "names": ["zwei"]}, {}, AREAS)
+    assert asked == ["https://zwei.de/jobs"]
+
+
+def test_the_checker_reads_entries_of_the_list_too(tmp_path, monkeypatch):
+    from hss_job_finder import check_pages
+    path = tmp_path / "career_pages.yaml"
+    path.write_text("g:\n  country: Deutschland\n  pages:\n    - {name: VHS Kiel, url: 'https://kiel.de/jobs', places: [Kiel]}\n    - {name: VHS Ulm, url: 'https://ulm.de/jobs'}\n",
+                    encoding="utf-8")
+
+    class Offline:
+        blocked = frozenset()
+
+        def text(self, url, **kw):
+            return PAGE.format("Kiel")
+
+        def get(self, url, **kw):
+            raise requests.ConnectTimeout("nichts")
+    cfg = {"areas": ["daf"], "sources": {"pages": {"list": []}, "career_pages": {"enabled": True, "file": str(path)}}}
+    lines = list(check_pages.try_sources("vhs kiel", Offline(), cfg))
+    assert lines[0] == "== VHS Kiel" and lines[1].endswith("1 davon passen") and any("Lehrkraft für Integrationskurse (m/w/d) | Kiel" in line for line in lines)
+    assert not any("Ulm" in line for line in lines)

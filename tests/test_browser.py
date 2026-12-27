@@ -583,3 +583,21 @@ def test_browser_leaves_out_pictures_and_fonts(tmp_path):
         assert "/seite" in asked and not [p for p in asked if "bild" in p or "woff" in p]
     finally:
         net.close(); server.shutdown()
+
+
+def test_career_pages_that_github_missed_are_read_locally(tmp_path):
+    """career_pages.yaml, 27.12.2026: Der CJD lehnt GitHub zeitweise ab (HTTP 403), das Skript auf dem eigenen Rechner liest ihn dann mit."""
+    import argparse
+    from hss_job_finder import browser
+    path = tmp_path / "career_pages.yaml"
+    path.write_text("kurstraeger:\n  country: Deutschland\n  pages:\n    - {name: CJD, url: 'https://www.cjd.de/de/jobs'}\n"
+                    "    - {name: VHS X, url: 'https://vhs-x.de/jobs'}\n", encoding="utf-8")
+    cfg = {"sources": {"career_pages": {"enabled": True, "file": str(path)}, "pages": {"list": []}}}
+    a = argparse.Namespace(max_ads=40, list_pages=1)
+    chosen = browser.browser_config(cfg, {"pages"}, ("cjd.de",), a)["sources"]["career_pages"]
+    assert (chosen["enabled"], chosen["names"]) == (True, ["CJD"])
+    assert "career_pages" in browser.run_sources({"pages"}) and "career_pages" not in browser.run_sources({"goethe"})
+    assert browser.site_hosts({"pages"}, browser.career_entries(cfg, ("cjd.de",))) == {"CJD": {"cjd.de"}}
+    # Nichts verpasst oder andere Auswahl im Menü: Die Karriereseiten bleiben aus, GitHub liest sie
+    for only, hosts in (({"pages"}, ("goethe.de",)), ({"goethe"}, ("cjd.de",))):
+        assert browser.browser_config(cfg, only, hosts, a)["sources"]["career_pages"]["enabled"] is False

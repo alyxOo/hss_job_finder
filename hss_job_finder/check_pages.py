@@ -2,7 +2,8 @@
           python -m hss_job_finder.check_pages --sources "Cornelsen; HateAid"
 
 Zeigt, was das Tool auf einer Seite sieht, bevor sie als Quelle in die config.yaml kommt: Antwort, robots.txt, Links zu
-Stellen, eingebettete Portale und Feeds. --sources liest Einträge der config.yaml wie ein Lauf und zeigt ihre Stellen.
+Stellen, eingebettete Portale und Feeds. --sources liest Einträge der config.yaml und der career_pages.yaml wie ein Lauf und
+zeigt ihre Stellen.
 --final liest dazu alle passenden Anzeigen und zeigt, welche Stellen am Ende auf der Seite stünden.
 --browser liest in Chrome wie das Skript auf dem eigenen Rechner, für Listen, die erst per JavaScript erscheinen.
 --around zeigt den Quelltext rund um ein Wort (regulärer Ausdruck), wenn der Aufbau einer Liste zählt.
@@ -24,7 +25,7 @@ from . import details, facts, filters as job_filter
 from .cli import load_config, run
 from .model import Job, normalize_text
 from .net import USER_AGENT, Net, decode
-from .sources import pages
+from .sources import career_pages, pages
 
 JOBS = re.compile(r"stelle|\bjobs?\b|/jobs?|vacan|vacat|vacature|karriere|career|ausschreib|bewerb|position|offre|empleo|[mwd]/[mwd]/[mwdx]", re.I)
 MAX_LINKS = 60
@@ -102,14 +103,32 @@ def look_at(url: str, net: Net, around: str = "") -> Iterator[str]:
 
 def chosen(names: str, cfg: dict) -> list[dict]:
     """Einträge der config.yaml, deren Name einen der Teile enthält (mit ";" getrennt)."""
+    return _named(names, cfg["sources"]["pages"]["list"])
+
+
+def chosen_career_pages(names: str, cfg: dict) -> list[dict]:
+    """Dasselbe für career_pages.yaml."""
+    listed = cfg["sources"].get("career_pages") or {}
+    return _named(names, career_pages.load(listed.get("file") or career_pages.FILE)) if listed.get("enabled") else []
+
+
+def _named(names: str, entries: list[dict]) -> list[dict]:
     parts = [n.strip().lower() for n in names.split(";") if n.strip()]
-    return [e for e in cfg["sources"]["pages"]["list"] if any(p in e["name"].lower() for p in parts)]
+    return [e for e in entries if any(p in e["name"].lower() for p in parts)]
+
+
+def read_entry(entry: dict, net: Net, cfg: dict) -> tuple[list[Job], list[Job]]:
+    """Alle Einträge einer Seite und die passenden. In career_pages.yaml (places) gilt strenger, was eine Stelle ist."""
+    found = pages.watch(net, entry, {})
+    if "places" in entry:
+        return found, career_pages.search(net, {**cfg["sources"]["career_pages"], "names": [entry["name"]]}, {}, cfg.get("areas") or [])[0]
+    return found, [s for s in found if job_filter.score(s, (cfg.get("filter") or {}).get("exclude") or [], cfg.get("areas") or [])]
 
 
 def try_sources(names: str, net: Net, cfg: dict, in_browser: bool = False) -> Iterator[str]:
     """Die Stellen der gewählten Einträge mit Ort und Bereichen, + heißt passt, - fällt weg. Dazu die ersten Anzeigen, damit man
     sieht, ob das Tool auch ihren Text lesen kann."""
-    for entry in chosen(names, cfg):
+    for entry in chosen(names, cfg) + chosen_career_pages(names, cfg):
         yield f"== {entry['name']}"
         if entry.get("ignore_robots"):
             yield "liest nur das lokale Skript, weil die robots.txt es verbietet"
@@ -118,13 +137,13 @@ def try_sources(names: str, net: Net, cfg: dict, in_browser: bool = False) -> It
             yield "liest nur das lokale Skript"
             continue
         try:
-            found = pages.watch(net, entry, {})
+            found, kept = read_entry(entry, net, cfg)
         except Exception as e:  # noqa: BLE001  jeder Eintrag für sich
             yield f"nicht abrufbar: {type(e).__name__}: {str(e)[:200]}"
             continue
-        kept = [s for s in found if job_filter.score(s, (cfg.get("filter") or {}).get("exclude") or [], cfg.get("areas") or [])]
         yield f"{len(found)} Stellen, {len(kept)} davon passen"
-        for s in found:
+        taken = {s.key for s in kept}
+        for s in kept + [s for s in found if s.key not in taken]:
             yield f"{'+' if s in kept else '-'} {s.title} | {s.place} | {', '.join(s.areas) if s in kept else ''} | {s.url}"
             if s in kept and s.context:
                 yield f"  Kurztext: {s.context[:200]}"
@@ -143,8 +162,9 @@ def try_sources(names: str, net: Net, cfg: dict, in_browser: bool = False) -> It
 def final_list(names: str, net: Net, cfg: dict, in_browser: bool = False) -> Iterator[str]:
     """Der ganze Ablauf nur mit diesen Einträgen, vom Filter über das Lesen aller Anzeigen bis zu den Ausschlüssen."""
     entries = [e for e in chosen(names, cfg) if not e.get("ignore_robots")]
-    jobs, errors = run({**cfg, "manual_files": [], "browser_run": in_browser, "sources": {"pages": {"enabled": True, "list": entries}}},
-                       {"pages"}, {}, net)
+    listed = [e["name"] for e in chosen_career_pages(names, cfg)]
+    sources = {"pages": {"enabled": True, "list": entries}, "career_pages": {**(cfg["sources"].get("career_pages") or {}), "enabled": bool(listed), "names": listed}}
+    jobs, errors = run({**cfg, "manual_files": [], "browser_run": in_browser, "sources": sources}, {"pages", "career_pages"}, {}, net)
     yield f"== Danach auf der Seite: {len(jobs)}"
     for s in jobs:
         yield f"{s.title} | {s.place} | {', '.join(s.areas)} | verlangt {', '.join(s.requirements) or 'nichts'} | {s.url}"

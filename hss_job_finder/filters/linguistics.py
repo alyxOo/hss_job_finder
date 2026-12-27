@@ -17,7 +17,8 @@ CL_STRONG = [
 # Spracherwerb in Kita und Schule, "historische Semantik" als Begriffsgeschichte. Sie zählen nur bei
 # Forschungs- und Hochschulstellen (Titel nach RESEARCH) und nie für Terminologie in Technik und Medizin.
 LING_WEAK = [re.compile(r"\b(morpholog\w*|syntax|(?<!historische )semanti(k|cs)|pragmati(k|cs)|typolog\w*|"
-                        r"spracherwerb\w*|language acquisition)\b", I),
+                        r"spracherwerb\w*|language acquisition|"
+                        r"morfolog\w*|fonolog\w*|fonetie\w*|semantiek|pragmatiek|taalverwerving)\b", I),  # niederländisch
              # Sprachdidaktik und Mehrsprachigkeit, sonst oft Kita und Schule (23.12.2026)
              re.compile(r"sprachlehr\w*|sprachlern\w*|sprachdidakti\w*|mehrsprachig\w*|sprachbildung\w*|sprachgebrauch\w*|"
                         r"sprachvariation\w*|sprachkontakt\w*|multilingualism", I)]

@@ -83,9 +83,10 @@ def test_berlin_is_searched_for_linguistics_without_marketing(monkeypatch):
             calls.append((params["was"], params.get("wo")))
             return type("R", (), {"json": lambda self: {"stellenangebote": []}})()
     arbeitsagentur.search(Net(), {**aa, "search_terms": ["Texter", "Bildungsreferent", "DaF"], "offer_types": [1]})
-    assert ("Bildungsreferent", "Berlin") in calls and ("Bildungsreferent", "Stuttgart") in calls
     assert ("Texter", "Stuttgart") in calls and ("Texter", "Berlin") not in calls
-    assert ("DaF", None) in calls and ("DaF", "Berlin") not in calls  # bundesweit vollständig
+    # DaF und seit dem 27.12.2026 auch Bildung und Redaktion bundesweit. War die Suche vollständig, braucht es keine im Umkreis
+    for term in ("DaF", "Bildungsreferent"):
+        assert (term, None) in calls and not {(term, "Berlin"), (term, "Stuttgart")} & set(calls)
     # Die eigene Suche der Kulturgeographie bleibt, wie sie war
     geo = terms.geo_terms("arbeitsagentur", cfg["sources"], ["geo_urban"])
     assert geo["locations"] == [{"where": "Berlin", "radius": 50}]
@@ -112,7 +113,7 @@ def test_indeed_searches_more_places(monkeypatch):
     indeed.search(c)
     places_of = {t: {w for w, term, _ in calls if term == t} for t in ("DaF", "Texter")}
     assert places_of == {"DaF": {"Stuttgart", "Berlin", "Deutschland"}, "Texter": {"Stuttgart"}}
-    assert ("Berlin", "DaF", 40) in calls
+    assert ("Berlin", "DaF", 25) in calls  # Indeed rechnet in Meilen: 40 km sind 25 Meilen
     assert not terms.geo_terms("indeed", q, ["geo_urban"]).get("more_locations")
 
 

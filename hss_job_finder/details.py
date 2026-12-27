@@ -25,8 +25,9 @@ from . import countries, facts, places, requirements as req
 from . import filters as job_filter
 from . import highlights
 from .filters.geography import GEO_AREAS
+from .markup import keep_content
 from .model import Job, normalize_text
-from .net import Blocked, Net
+from .net import Blocked, Net, decode
 from .sources import arbeitsagentur as ba, eures
 
 log = logging.getLogger("hss_job_finder.details")
@@ -58,6 +59,7 @@ def _cut_similar_jobs(soup: BeautifulSoup) -> None:
 
 
 def _soup_text(soup: BeautifulSoup) -> str:
+    keep_content(soup)
     for name in ("script", "style", "noscript", "nav", "footer", "form", "header"):
         for el in soup.find_all(name):
             el.decompose()
@@ -240,9 +242,8 @@ def fetch_text(net: Net, posting: Job) -> str:
     if url.lower().split("?")[0].endswith(".docx") or "wordprocessingml" in kind:
         return docx_text(response.content)
     if "html" in kind or not kind:
-        if not response.encoding or response.encoding.lower() == "iso-8859-1":
-            response.encoding = response.apparent_encoding
-        return _with_other_page(net, posting, page_text(posting, response.text), response.text)
+        html = decode(response)
+        return _with_other_page(net, posting, page_text(posting, html), html)
     return ""
 
 
@@ -424,6 +425,10 @@ def _usable(s: Job, entry: dict | None) -> bool:
     return not ("marketing" in s.areas and "bd" not in entry)
 
 
+# Die Schnittstelle der Arbeitsagentur liefert kurze Daten statt ganzer Seiten und hat die meisten Stellen: dort je Lauf mehr
+HOST_SHARE = {"www.arbeitsagentur.de": 3}
+
+
 def _choose(postings: list[Job], net: Net, store: dict, today: date, max_new: int, max_per_host: int) -> tuple[list[Job], int]:
     """Welche Anzeigen in diesem Lauf gelesen werden: neue zuerst, dann bekannte zur Nachprüfung.
 
@@ -450,7 +455,7 @@ def _choose(postings: list[Job], net: Net, store: dict, today: date, max_new: in
     limited = []
     for s in new:
         host = urlparse(s.url).netloc
-        if taken.get(host, 0) < max_per_host:
+        if taken.get(host, 0) < max_per_host * HOST_SHARE.get(host, 1):
             taken[host] = taken.get(host, 0) + 1
             limited.append(s)
     # Bekannte Anzeigen nach einer Woche erneut prüfen, damit gelöschte aus dem Bericht verschwinden
@@ -486,7 +491,10 @@ def _from_ad(s: Job, fetched: str | None, store: dict, today: date) -> None:
     s.place = s.place or page.get("place", "")
     if page.get("country") and s.country.strip().lower() in ("", "ort offen"):
         s.country = page["country"]
-    s.deadline = s.deadline or page.get("deadline", "")
+    # Auf Karriereseiten ist validThrough oft nur "einen Monat nach dem Einstellen". Steht die Anzeige dort noch, zählt ein vergangener
+    # Tag deshalb nicht (Eckert Schulen, 27.12.2026)
+    over = s.still_listed and page.get("deadline", "") < today.isoformat()
+    s.deadline = s.deadline or ("" if over else page.get("deadline", ""))
     places.complete(s, text if was_read else "")
     event = EVENT_DATES.search(text or "") if s.preset_area == "summer_schools" else None
     event = [_iso(*event.groups()[:3]), _iso(*event.groups()[3:])] if event else None

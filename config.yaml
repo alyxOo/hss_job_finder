@@ -52,8 +52,8 @@ max_age_days: 60
 #   geography          Stellen, die Geographie nennen, Raumforschung, Demografie, Forschung an Geographie-Instituten
 #   geo_degree         verwandte Stellen in Berlin, deren verlangtes Studium Kulturgeographie erfüllt (Sozial-, Geistes-,
 #                      Kulturwissenschaften, beliebige Fachrichtung), auch ohne Geo-Wort im Titel
-# Marketing, Redaktion und Bildung haben sehr viele Stellen: Sie werden nur im Umkreis und bundesweit mit Homeoffice
-# gesucht (local_areas bei Arbeitsagentur und Indeed), Redaktion und Bildung dazu in Berlin und Umgebung.
+# Marketing hat sehr viele Stellen: Es wird nur im Umkreis und bundesweit mit Homeoffice gesucht (local_areas bei
+# Arbeitsagentur und Indeed). Redaktion und Bildung seit dem 27.12.2026 bundesweit, auf der Seite wählt man den Umkreis.
 # Studienplätze für ein Bachelorstudium (auch dual) werden nie aufgenommen, Master und Promotion schon.
 # Auf der Kommandozeile überschreibbar, z. B.:  hss_job_finder --areas linguistics
 areas: [daf, linguistics, forensic, humanities, techwriting, annotation, marketing, editorial, language_services, education,
@@ -160,8 +160,9 @@ sources:
                                          Wissenschaftskommunikation, Kulturmanagement, Volontariat, Kulturvermittlung,
                                          Redenschreiber, Digital Humanities, Hochschulkommunikation, Publikationsmanagement,
                                          Verlagswesen, Redaktionsassistenz]
-    # Marketing und Redaktion: sehr viele Stellen, deshalb nur im Umkreis Stuttgart und bundesweit mit Homeoffice
-    local_areas: [marketing, editorial, education]
+    # Marketing: sehr viele Stellen, deshalb nur im Umkreis Stuttgart und bundesweit mit Homeoffice. Redaktion und Bildung
+    # bundesweit (27.12.2026): Das bringt etwa 420 und 200 passende Stellen in den anderen Großstädten dazu.
+    local_areas: [marketing]
     search_terms_marketing: [Content Marketing, Social Media Manager, Marketing Junior, Referent Kommunikation,
                              Öffentlichkeitsarbeit, Texter, Trainee Marketing, Public Relations, Pressereferent,
                              Copywriter, Kommunikationsmanager]
@@ -171,7 +172,7 @@ sources:
     search_terms_language_services: [Terminologie, Terminologiemanager, Lokalisierungsmanager, Localization Manager,
                                      Leichte Sprache, UX Writer, Lexikografie, Wörterbuch, Sprachtechnologie, Übersetzer,
                                      Barrierefreie Kommunikation]
-    # Bildung und Hochschule: im Umkreis Stuttgart und bundesweit mit Homeoffice
+    # Bildung und Hochschule
     search_terms_education: [Bildungsreferent, Erwachsenenbildung, E-Learning Autor, Learning Content, Studiengangmanager,
                              Erasmus, International Office Hochschule, Studienberatung, Weiterbildung Referent,
                              Seminarreferent, Studiengangsmanagement, Wissenschaftsmanagement, Studiengangsentwicklung,
@@ -217,7 +218,8 @@ sources:
                               Politikwissenschaft, Gesellschaftswissenschaften]
     days: 30          # nur Anzeigen der letzten 30 Tage
     offer_types: [1, 34]   # 1 Arbeit, 34 Praktikum/Trainee/Werkstudent
-    max_pages: 3
+    # je 100 Treffer. Drei Seiten reichten bundesweit nicht: "Redakteur", "Erwachsenenbildung" und "Volkshochschule" haben mehr
+    max_pages: 10
 
   goethe:
     enabled: true
@@ -255,19 +257,27 @@ sources:
   # Öffentliche Schnittstelle der Suchseite, ohne Schlüssel, 10 Sekunden Pause laut robots.txt (geprüft 20.12.2026).
   # Gesucht wird je ein Wort im Titel (mehrere Wörter verknüpft EURES mit "oder"). Deutschland fehlt, das deckt die
   # Arbeitsagentur ab. Ort und Gehalt kommen aus der Einzelansicht, höchstens max_details neue pro Lauf.
+  # occupations: Berufsgruppen der europäischen Einteilung ESCO statt eines Titelworts, words: Wörter im ganzen Text (27.12.2026).
+  # 2353 sind Sprachlehrkräfte außerhalb der Schule, 2641 Autoren, 2642 Redakteure, 2643 Übersetzer und Linguisten. So kommen die
+  # Arbeitsämter von Schweden, Norwegen, Dänemark, Finnland, Island und Frankreich mit einer Abfrage dazu.
   eures:
     enabled: true
     period: LAST_MONTH
     max_pages: 2
     max_details: 40
     searches:
+      - countries: [se, "no", dk, fi, is, fr, ch, be, lu, nl, at, li]
+        occupations: [2353]
+        words: Deutsch German allemand tyska tysk Duits saksa saksan
+      - countries: [at, lu]
+        occupations: [2353, 2641, 2642, 2643]
       - countries: [nl]
         title: [Duits, Deutsch, German, linguist, taalkundige]
       - countries: [be]
         title: [Duits, allemand, Deutsch, German, linguist]
       - countries: [lu]
         title: [allemand, Deutsch, German]
-      - countries: [at]
+      - countries: [at, ch]      # nicht in Frankreich und Luxemburg, dort ist "DAF" der Finanzchef
         title: [DaF, Deutschtrainer, Deutschtrainerin, Deutschlehrer, Deutschlehrerin]
 
   # KULTweet: Stellenmarkt für Geistes-, Kultur- und Sozialwissenschaftler:innen.
@@ -279,7 +289,13 @@ sources:
     browser_only: true      # sperrt GitHub bei jedem Lauf (bis 18.12.2026): nur das Skript liest KULTweet
     max_pages: 6
 
-  # Seitenbeobachter: beliebige Seiten mit Stellenlisten.
+  # Karriereseiten von rund 800 Arbeitgebern: alle vom BAMF zugelassenen Kursträger, die ihre Stellen selbst zeigen, dazu
+  # Hochschulen, Institute, Verlage und Sprachschulen in Österreich, der Schweiz, Luxemburg, Belgien, den Niederlanden,
+  # Frankreich und Skandinavien (27.12.2026). Die Liste steht in career_pages.yaml, eine Zeile je Seite.
+  career_pages:
+    enabled: true
+
+  # Seitenbeobachter: beliebige Seiten mit Stellenlisten, mit eigenen Regeln je Seite.
   # trusted: true, wenn auf der Seite nur DaF-Angebote stehen.
   # area: daf / linguistics / computational_linguistics, dann wird die Seite nur für diesen Bereich gelesen.
   # mode: change meldet nur, dass sich die Seite geändert hat.
@@ -1405,7 +1421,7 @@ sources:
                    Sprachlehrer Deutsch, Kursleiter Deutsch, Berufssprachkurs,
                    Deutschlehrkraft, DaZ Lehrkraft, Dozent Deutsch]
     location: Stuttgart
-    radius: 50
+    radius: 50               # Kilometer, das Tool rechnet für Indeed in Meilen um
     # Weitere Orte in Deutschland, without wie bei der Arbeitsagentur (23.12.2026)
     more_locations:
       - where: Berlin
@@ -1417,8 +1433,8 @@ sources:
     search_terms_techwriting: [Technischer Redakteur, Technical Writer]
     search_terms_annotation: [German Annotator, German Data Annotation]
     search_terms_forensic: [forensische Linguistik, OSINT, Kriminalanalyst, Trust and Safety, Verfassungsschutz, Desinformation]
-    # Wie bei der Arbeitsagentur: diese Bereiche nur im Umkreis und ortsunabhängig, nicht bundesweit
-    local_areas: [marketing, editorial, education]
+    # Wie bei der Arbeitsagentur: dieser Bereich nur im Umkreis und ortsunabhängig, nicht bundesweit
+    local_areas: [marketing]
     search_terms_marketing: [Content Marketing, Social Media Manager, Texter, Copywriter]
     search_terms_editorial: [Redakteur, Online Redakteur, Lektorat]
     search_terms_language_services: [UX Writer, Leichte Sprache, Conversation Designer, Localization Specialist German,
@@ -1497,7 +1513,9 @@ sources:
     remote_countries: [Germany, Austria, Switzerland, UK, Ireland, USA, Canada]
     linkedin: false          # LinkedIn sperrt schnell, deshalb aus
     days: 30
-    results: 30              # Treffer pro Suchbegriff und Land
+    # Treffer pro Suchbegriff und Land. Indeed schickt je Abfrage ohnehin 100, mit 30 ging der Rest verloren: in Deutschland
+    # 243 statt 421 passende Stellen (27.12.2026)
+    results: 100
 
 # Anzeigentexte nachladen, um Anforderungen und Sprachen herauszulesen.
 # Jede Anzeige wird nur einmal gelesen, das Ergebnis kommt in den Merkzettel.
@@ -1505,5 +1523,5 @@ ad_texts:
   enabled: true
   # Möglichst alle Anzeigen lesen (Wunsch vom 19.12.2026): höhere Grenzen, dazu zwei Läufe am Tag
   max_new: 1500              # höchstens so viele neue Anzeigen pro Lauf öffnen
-  max_per_host: 200          # je Seite höchstens so viele neue Anzeigen pro Lauf, damit keine Seite sperrt
+  max_per_host: 200          # je Seite höchstens so viele neue Anzeigen pro Lauf, damit keine Seite sperrt (Arbeitsagentur dreimal so viele)
   max_minutes: 60            # danach aufhören und den Rest im nächsten Lauf lesen

@@ -34,12 +34,38 @@ class Blocked(requests.HTTPError):
     """Die Seite hat weitere Abrufe abgelehnt (403/429). Für diesen Lauf nichts mehr abrufen."""
 
 
+def reason(error: Exception) -> str:
+    """Warum ein Abruf gescheitert ist, in einem kurzen Satz für den Bericht statt der Meldung des Programms."""
+    if isinstance(error, Blocked):
+        return str(error)
+    if isinstance(error, requests.Timeout):
+        return "antwortet nicht"
+    if isinstance(error, requests.exceptions.SSLError):
+        return "Das Zertifikat der Seite ist ungültig"
+    if isinstance(error, requests.ConnectionError):
+        gone = any(x in str(error) for x in ("resolve", "Name or service", "NXDOMAIN", "getaddrinfo"))
+        return "Die Adresse gibt es nicht mehr" if gone else "keine Verbindung"
+    status = getattr(getattr(error, "response", None), "status_code", None)
+    if status in (404, 410):
+        return f"Die Seite gibt es nicht mehr (HTTP {status})"
+    if status:
+        return f"{'Fehler auf dem Server' if status >= 500 else 'lehnt die Abfrage ab'} (HTTP {status})"
+    if isinstance(error, ValueError) and not isinstance(error, requests.RequestException):
+        return "Die Antwort ist nicht lesbar"
+    return str(error)[:200] if isinstance(error, requests.RequestException) else f"{type(error).__name__}: {str(error)[:150]}"
+
+
 def decode(response) -> str:
-    """Text einer Antwort. requests nimmt ohne charset-Angabe ISO-8859-1 an, das verstümmelt Umlaute. Gepackte Dateien
-    (sitemap.xml.gz) werden entpackt."""
+    """Text einer Antwort. requests nimmt ohne charset-Angabe ISO-8859-1 an, das verstümmelt Umlaute. Was sich als UTF-8 lesen
+    lässt, ist UTF-8, auch mit einzelnen falschen Zeichen (Türkische Gemeinde in Schleswig-Holstein), nur sonst zählt die Vermutung
+    aus dem Text. Gepackte Dateien (sitemap.xml.gz) werden entpackt."""
     if response.content[:2] == b"\x1f\x8b":
         return gzip.decompress(response.content).decode("utf-8", "replace")
     if not response.encoding or response.encoding.lower() == "iso-8859-1":
+        text = response.content.decode("utf-8", "replace")
+        broken = text.count("\ufffd")
+        if not broken or broken < sum(ch > "\x7f" for ch in text) - broken:
+            return text
         response.encoding = response.apparent_encoding
     return response.text
 
@@ -59,6 +85,9 @@ class Net:
         self.blocked: set[str] = set(self.blocked_earlier)
         # Server, zu denen keine Verbindung zustande kommt: Zahl der Abrufe in Folge, die ganz gescheitert sind
         self.unreachable: dict[str, int] = {}
+        # Server, die in diesem Lauf keinen einzigen Abruf beantwortet haben, auch Seiten mit nur einem Abruf. Das Skript auf dem
+        # eigenen Rechner versucht sie (browser.missed_on_github)
+        self.silent: set[str] = set()
 
     @property
     def session(self) -> requests.Session:
@@ -123,6 +152,7 @@ class Net:
                     log.info("Netzfehler bei %s (Versuch %d): %s", url, attempt, errors)
             if response is not None:
                 self.unreachable.pop(host, None)
+                self.silent.discard(host)
                 if response.status_code in BLOCK_ON:
                     self.blocked.add(host)
                     log.warning("%s antwortet mit HTTP %d, keine weiteren Abrufe in diesem Lauf", host, response.status_code)
@@ -136,6 +166,8 @@ class Net:
             if attempt < self.attempts:
                 time.sleep(2 ** attempt)
         assert last_error is not None
+        if isinstance(last_error, (requests.ConnectionError, requests.Timeout)):
+            self.silent.add(host)
         if isinstance(last_error, requests.ConnectTimeout):
             self.unreachable[host] = self.unreachable.get(host, 0) + 1
         raise last_error

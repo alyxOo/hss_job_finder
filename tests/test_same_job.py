@@ -292,3 +292,15 @@ def test_short_forms_and_reference_numbers_in_titles():
     assert len(bundle([a, b])) == 1 and len(bundle([a, c])) == 2
     d, e = (job("Philipps-Universität Marburg", f"Wissenschaftliche*r Projektmitarbeiter*in Ausschreibungs-ID: fb{n}", "Philipps-Universität Marburg", "Marburg") for n in ("10-0045", "09-0012"))
     assert len(bundle([d, e])) == 2  # zwei Kennungen sind zwei Stellen
+
+
+def test_two_research_posts_of_one_university_stay_apart():
+    """Uni Trier, Uni Tübingen: Viele Stellen heißen gleich, das Fach steht nur daneben. Zusammengelegt verschwände die eine mit der anderen."""
+    title = "Wissenschaftliche*r Mitarbeiter*in (m/w/d)"
+    a = Job(source="Universität Trier", employer="Universität Trier", title=title, url="https://t.de/a51.pdf", place="Trier", context=f"a51/26 {title} FB II Anglistik")
+    b = Job(source="Universität Trier", employer="Universität Trier", title=title, url="https://t.de/a60.pdf", place="Trier", context=f"a60/26 {title} FB II Germanistik")
+    assert len(bundle([a, b])) == 2
+    # Dieselbe Stelle auf der Seite der Universität und bei der Arbeitsagentur bleibt eine
+    c = Job(source="Arbeitsagentur", employer="Universität Trier", title=title + " Anglistische Linguistik", url="https://aa.de/1", place="Trier")
+    d = Job(source="Universität Trier", employer="Universität Trier", title=title + " Anglistische Linguistik", url="https://t.de/a51.pdf", place="Trier")
+    assert len(bundle([c, d])) == 1

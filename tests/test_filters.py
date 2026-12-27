@@ -1043,3 +1043,47 @@ def test_stuttgart_writer_titles_count_as_technical_writing():
     und nimmt auch Kommunikationswissenschaft, BITZER einen "Technical Content Editor"."""
     for t in ["Technical Publication Engineer (m/w/d)", "Technical Content Editor - Products & Applications (m/w/d)"]:
         assert "techwriting" in F.areas_of(Job(source="StepStone", title=t, url="u"))
+
+
+# Durchsicht der Karriereseiten von Kursträgern, Hochschulen und Verlagen (27.12.2026)
+@pytest.mark.parametrize("title,want", [
+    ("IT-Systemadministrator Netzwerk & Kommunikation (m/w/d) | Peiting-Herzogsägmühle", set()),
+    ("Ergotherapeut (m/w/d) - Beratungsstelle für Unterstützte Kommunikation", set()),
+    ("Un analyste fonctionnel SAP (m/f) Service Technologies de l’information et de la communication (TIC)", set()),
+    ("KI-Trainer/in | KI-Berater/in | Dozent/in (m/w/d) auf Honorarbasis für Sachsen-Anhalt", set()),
+    ("Lehrassistenz (m/w/d) für Pflegeberufe", set()),
+    ("Auszubildende*r zum*zur Sozialassistent*in mit Sprachkurs - 38,5 Wochenstunden", set()),
+    ("32/0070A Museumshelfer*in (w/m/d)", set()),
+    ("Mitarbeiter (m/w/d) Besucherdienst in TZ 14 %, Museum Biberach", set()),
+    ("Deutschlehrkraft (m/w/d) für Berufssprachkurse für Auszubildende", {"daf"}),
+    ("KI-Trainer (m/w/d) Deutsch, Texte bewerten", {"annotation"}),
+    ("Volontariat im Bereich Erinnerungskultur und Geschichte im Stadtraum (w/m/d)", {"humanities"}),
+])
+def test_titles_from_career_pages(title, want):
+    areas = ("daf", "linguistics", "humanities", "marketing", "editorial", "education", "language_services", "annotation")
+    s = Job(source="VHS X", title=title, url="u")
+    assert set(s.areas if F.score(s, areas=areas) else []) == want
+
+
+def test_english_name_of_another_language_is_not_daf():
+    # Nachhilfeportal: Neben "English teacher jobs" steht "German teacher jobs"
+    assert not F.score(Job(source="x", title="English teacher jobs", url="u", context="French teacher jobs, German teacher jobs"))
+    assert F.score(Job(source="x", title="German teacher jobs", url="u"))
+
+
+@pytest.mark.parametrize("title, employer, want", [
+    # An Hochschulen ist "Kommunikation" oft das Fach und "Lektor" eine Lehrkraft
+    ("Wissenschaftliche*r Mitarbeiter*in im Bereich Lieferketten, Kommunikation und Risikomanagement", "TH Köln", set()),
+    ("Research Associate (m/f/x) Communication Architectures for Networked Robotics", "TU Dresden", set()),
+    ("Studentische*r Beschäftigte*r (m/w/d) am Fachgebiet „Beratung, Kommunikation und Intervention in der Sozialen Arbeit“", "BTU Cottbus", set()),
+    ("JUNIORPROFESSUR (W1) Allgemeine Betriebswirtschaftslehre, insbesondere Marketing und Innovation", "BTU Cottbus", set()),
+    ("Studentische Hilfskraft im Marketing", "Universität Münster", {"marketing"}),
+    ("Wissenschaftliche Hilfskraft (w/m/d) für Wissenschaftskommunikation und Social Media", "RWTH Aachen", {"marketing", "humanities"}),
+    ("Lektor*in Ost-/Südostasien", "Leuphana Universität Lüneburg", {"humanities"}),
+    ("Lektorin bzw. Lektor (m/w/d) Politikwissenschaftliche Verfassungs- und Rechtstheorie", "TU Dresden", {"humanities"}),
+    ("Lektor*in (m/w/d) im Universitätsverlag", "Universität Göttingen", {"humanities", "editorial"}),
+    ("Lektor (m/w/d) Kinderbuch", "Beltz", {"humanities", "editorial"}),
+])
+def test_research_topics_and_university_lecturers_are_no_media_jobs(title, employer, want):
+    s = Job(source=employer, employer=employer, title=title, url="u", require_job_word=True)
+    assert set(s.areas if F.score(s, areas=("humanities", "marketing", "editorial")) else []) == want

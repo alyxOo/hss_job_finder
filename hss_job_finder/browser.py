@@ -41,6 +41,7 @@ import yaml
 from . import facts
 from .model import Job
 from .net import BLOCK_ON, Blocked, Net
+from .sources import career_pages
 
 log = logging.getLogger(__name__)
 
@@ -582,12 +583,23 @@ def browser_config(cfg: dict, only: set[str], hosts: tuple[str, ...], a: argpars
         sources["goethe"]["list_pages"] = GOETHE_LIST_PAGES
     # KULTweet sperrt nach rund 35 Seiten. Wenige Listenseiten lesen, damit Abrufe für die Anzeigen bleiben.
     sources["kultweet"] = {**(sources.get("kultweet") or {}), "max_pages": a.list_pages}
+    # Karriereseiten liest sonst GitHub, hier nur die, zu denen es dort keine Verbindung gab
+    missed = [e["name"] for e in career_entries(cfg, hosts)] if "pages" in only else []
+    sources["career_pages"] = {**(sources.get("career_pages") or {}), "enabled": bool(missed), "names": missed}
     if only & {"pages", "geo"}:
         entries = (sources.get("pages") or {}).get("list", [])
         sources["pages"] = {**(sources.get("pages") or {}),
                             "list": [e for e in entries if (e.get("browser_only") or on_hosts(e.get("url", ""), hosts))
                                      and ("geo" if geo_entry(e) else "pages") in only]}
     return cfg
+
+
+def career_entries(cfg: dict, hosts: tuple[str, ...]) -> list[dict]:
+    """Einträge aus career_pages.yaml auf den Hosts, die dieser Lauf im Browser liest."""
+    chosen = cfg.get("sources", {}).get("career_pages") or {}
+    if not chosen.get("enabled"):
+        return []
+    return [e for e in career_pages.load(chosen.get("file") or career_pages.FILE) if on_hosts(e["url"], hosts)]
 
 
 def geo_entry(entry: dict) -> bool:
@@ -598,15 +610,16 @@ def geo_entry(entry: dict) -> bool:
 
 def run_sources(only: set[str]) -> set[str]:
     """Quellen für cli.run: "geo" sind Seiten wie "pages", nur eine andere Auswahl der Einträge."""
-    return (only - {"geo"}) | ({"pages"} if "geo" in only else set())
+    return (only - {"geo"}) | ({"pages"} if "geo" in only else set()) | ({"career_pages"} if "pages" in only else set())
 
 
-MEMORY = ("details", "page_hashes", "goethe", "eures")
+MEMORY = ("details", "page_hashes", "goethe", "eures", "sources")
 
 
 def load_memory(text: str | None, fresh: bool) -> dict:
     """Was frühere Läufe gelesen haben. page_hashes: Stand der Seiten, die nur auf Änderungen beobachtet werden.
-    goethe: wann welche Länderseite zuletzt gelesen wurde, der nächste Lauf beginnt mit den ältesten. eures: Orte und Gehälter."""
+    goethe: wann welche Länderseite zuletzt gelesen wurde, der nächste Lauf beginnt mit den ältesten. eures: Orte und Gehälter.
+    sources: seit wann eine Quelle auch auf dem eigenen Rechner nicht antwortet."""
     if not text or fresh:
         return {}
     try:
@@ -669,9 +682,10 @@ def main(argv: list[str] | None = None) -> int:
     only = {x.strip().lower() for x in a.only.split(",") if x.strip()}
     if not out:
         only, hosts = take_over(only, hosts, missed_on_github(remote_read(folder, GITHUB_FILE), date.today()))
+    missed_entries = career_entries(cfg, hosts) if "pages" in only else []
     cfg = browser_config(cfg, only, hosts, a)
     only = run_sources(only)
-    sites = site_hosts(only, (cfg["sources"].get("pages") or {}).get("list", []))
+    sites = site_hosts(only, (cfg["sources"].get("pages") or {}).get("list", []) + missed_entries)
     print(f"Konfiguration: {config_path}")
     print(f"Liest im Browser: {', '.join(sites)}")
     print("Ein Browserfenster öffnet sich" + (" verkleinert" if a.auto else "") + ". Bitte offen lassen, bis das Skript fertig ist.")

@@ -6,7 +6,10 @@ bringt Titel, Arbeitgeber, Land und den vollen Anzeigentext. Den Ort und das Geh
 (GET .../jv/id/<id>), sie wird einmal je Stelle abgerufen und im Merkzettel behalten.
 
 Die robots.txt von europa.eu sperrt /eures/ nicht, verlangt aber 10 Sekunden zwischen zwei Abrufen (net.SLOW_HOSTS).
-Gesucht wird ein Wort im Titel: Mehrere Wörter verknüpft die Schnittstelle mit "oder".
+Gesucht wird ein Wort im Titel (title), je Land und Wort eine Abfrage: Mehrere Wörter verknüpft die Schnittstelle mit "oder".
+Oder eine ganze Berufsgruppe (occupations, Nummern der internationalen Klassifikation ISCO-08), eine Abfrage für alle Länder.
+Damit kommen auch Stellen, deren Titel in der Landessprache steht. words grenzt sie auf Anzeigen ein, die irgendwo eines
+dieser Wörter nennen (geprüft 27.12.2026).
 """
 from __future__ import annotations
 
@@ -32,13 +35,19 @@ MAX_CHARS = 12000
 INTERVALS = {"month": "Monat", "year": "Jahr", "hour": "Stunde", "week": "Woche", "day": "Tag"}
 
 
-def search_body(word: str, country: str, page: int = 1, period: str | None = "LAST_MONTH") -> dict:
+OCCUPATION = "http://data.europa.eu/esco/isco/C{}"  # ISCO-08, etwa 2353 Sprachlehrkräfte, 2643 Übersetzer und Linguisten
+
+
+def search_body(word: str, countries: str | list[str], page: int = 1, period: str | None = "LAST_MONTH",
+                occupations: list[int] | tuple = (), anywhere: bool = False) -> dict:
     return {
         "resultsPerPage": PAGE_SIZE, "page": page, "sortSearch": "MOST_RECENT",
-        "keywords": [{"keyword": word, "specificSearchCode": "TITLE"}],
-        "publicationPeriod": period, "occupationUris": [], "skillUris": [], "requiredExperienceCodes": [],
+        "keywords": [{"keyword": word, "specificSearchCode": "EVERYWHERE" if anywhere else "TITLE"}] if word else [],
+        "publicationPeriod": period, "occupationUris": [OCCUPATION.format(n) for n in occupations], "skillUris": [],
+        "requiredExperienceCodes": [],
         "positionScheduleCodes": [], "sectorCodes": [], "educationAndQualificationLevelCodes": [],
-        "positionOfferingCodes": [], "locationCodes": [country], "euresFlagCodes": [], "otherBenefitsCodes": [],
+        "positionOfferingCodes": [], "locationCodes": [countries] if isinstance(countries, str) else list(countries),
+        "euresFlagCodes": [], "otherBenefitsCodes": [],
         "requiredLanguages": [], "minNumberPost": None, "sessionId": "hss_job_finder",
     }
 
@@ -131,30 +140,39 @@ def apply_detail(s: Job, facts: dict) -> None:
         s.context = f"{s.context} | Beginn {facts['start']}".strip(" |")
 
 
+def queries(cfg: dict) -> list[dict]:
+    """Die Abfragen aus der Konfiguration: Berufsgruppen einmal für alle Länder, Titelwörter einzeln je Land."""
+    found = []
+    for entry in cfg.get("searches") or []:
+        countries = entry.get("countries") or []
+        if entry.get("occupations"):
+            found.append({"word": entry.get("words", ""), "countries": countries, "occupations": entry["occupations"], "anywhere": True})
+        found += [{"word": word, "countries": country} for country in countries for word in entry.get("title") or []]
+    return found
+
+
 def search(net, cfg: dict, state: dict) -> list[Job]:
     found: dict[str, tuple[str, Job]] = {}
     failed: Exception | None = None
     max_pages = int(cfg.get("max_pages", 2))
     period = cfg.get("period", "LAST_MONTH")
-    for entry in cfg.get("searches") or []:
-        for country in entry.get("countries") or []:
-            for word in entry.get("title") or []:
-                for page in range(1, max_pages + 1):
-                    try:
-                        data = net.post_json(SEARCH_URL, search_body(word, country, page, period))
-                    except Blocked:
-                        raise  # gesperrt heißt gesperrt: keine weiteren Abrufe in diesem Lauf
-                    except requests.RequestException as error:
-                        # Am 22.12.2026 kam auf eine von vielen Suchen HTTP 400 zurück, die übrigen gingen
-                        log.info("EURES-Suche %s in %s nicht beantwortet: %s", word, country, error)
-                        failed = error
-                        break
-                    hits = data.get("jvs") or []
-                    for hit in hits:
-                        if hit.get("id"):
-                            found.setdefault(hit["id"], (hit["id"], job_from_hit(hit)))
-                    if len(hits) < PAGE_SIZE:
-                        break
+    for query in queries(cfg):
+        for page in range(1, max_pages + 1):
+            try:
+                data = net.post_json(SEARCH_URL, search_body(page=page, period=period, **query))
+            except Blocked:
+                raise  # gesperrt heißt gesperrt: keine weiteren Abrufe in diesem Lauf
+            except requests.RequestException as error:
+                # Am 22.12.2026 kam auf eine von vielen Suchen HTTP 400 zurück, die übrigen gingen
+                log.info("EURES-Suche %s in %s nicht beantwortet: %s", query["word"], query["countries"], error)
+                failed = error
+                break
+            hits = data.get("jvs") or []
+            for hit in hits:
+                if hit.get("id"):
+                    found.setdefault(hit["id"], (hit["id"], job_from_hit(hit)))
+            if len(hits) < PAGE_SIZE:
+                break
     if failed and not found:
         raise failed
     # Ort und Gehalt aus der Einzelansicht, einmal je Stelle, höchstens max_details neue Abrufe pro Lauf und nur

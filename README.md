@@ -34,7 +34,9 @@ A switch at the top of the page changes the field.
 
 GitHub Actions runs the search twice a day (`.github/workflows/hss_job_finder.yml`). Each run
 
-1. collects postings from job portals, employer pages and feeds (`hss_job_finder/sources`, `config.yaml`),
+1. collects postings from job portals, employer pages and feeds (`hss_job_finder/sources`, `config.yaml`) and from the
+   career pages of about 800 employers (`career_pages.yaml`): providers of integration courses, language schools,
+   universities, institutes and publishers in Germany, its neighbours and Scandinavia,
 2. reads the ads and extracts requirements, pay and deadlines (`details.py`, `requirements.py`, `facts.py`),
 3. sorts out jobs that do not fit the degree or need a work permit the employer will hardly arrange (`filters/`,
    `rules.py`), and notes which degree an ad asks for (`filters/degrees.py`),
@@ -70,13 +72,16 @@ pip install -e ".[test,browser,abroad]"
 pytest
 ```
 
-All search terms, sources and limits are in `config.yaml`. Jobs found by hand, for example standing calls without
-single ads, go into `manual_jobs.yaml`. The filters for each area are in
-`hss_job_finder/filters/`.
+All search terms, sources and limits are in `config.yaml`. The career page of a single employer is one line in
+`career_pages.yaml`. Jobs found by hand, for example standing calls without single ads, go into `manual_jobs.yaml`.
+The filters for each area are in `hss_job_finder/filters/`.
+
+The log of every run ends with the state of the sources: which ones did not answer, why and since when, and which ones
+answer but have been empty for a while.
 
 Before a new source goes in, `python -m hss_job_finder.check_pages URL` shows what the tool sees on a page, and
-`--sources "part of the name"` lists the jobs that an entry in `config.yaml` finds, with `--final` also those that remain
-after all ads are read. `--browser` reads in Chrome like `fetch_jobs.sh`. The workflow "Seiten prüfen" does the same on
+`--sources "part of the name"` lists the jobs that an entry in `config.yaml` or `career_pages.yaml` finds, with `--final`
+also those that remain after all ads are read. `--browser` reads in Chrome like `fetch_jobs.sh`. The workflow "Seiten prüfen" does the same on
 GitHub, where some sites answer differently than at home.
 
 ## Using it for another degree

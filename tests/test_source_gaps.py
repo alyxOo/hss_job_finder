@@ -115,6 +115,29 @@ def test_an_unreachable_host_is_left_alone_after_two_failures(monkeypatch):
     assert len(calls) == 2 * n.attempts
 
 
+def test_a_site_with_a_single_page_counts_as_unreachable_too(monkeypatch):
+    # Kulturmanagement und Ecologic haben nur eine Listenseite. Ihr Ausfall fiel erst beim zweiten Abruf auf, den es nie gab,
+    # und das Skript auf dem eigenen Rechner hat sie deshalb nicht übernommen (27.12.2026).
+    n, answers = net_module.Net(pause=0), {}
+
+    def fetch(url, **kw):
+        host = url.split("/")[2]
+        if answers.get(host) == "ok":
+            r = requests.Response(); r.status_code = 200; r._content = b"ok"
+            return r
+        raise answers.get(host) or requests.ConnectTimeout("keine Verbindung")
+    monkeypatch.setattr(n.session, "get", fetch)
+    monkeypatch.setattr(net_module.time, "sleep", lambda s: None)
+    answers["www.ecologic.eu"] = requests.ConnectionError("Connection reset by peer")
+    for host in ("www.kulturmanagement.net", "www.ecologic.eu"):
+        with pytest.raises(requests.ConnectionError):
+            n.get(f"https://{host}/liste")
+    assert n.silent == {"www.kulturmanagement.net", "www.ecologic.eu"}
+    answers["www.ecologic.eu"] = "ok"  # ein späterer Abruf gelingt: die Seite ist doch erreichbar
+    n.get("https://www.ecologic.eu/liste")
+    assert n.silent == {"www.kulturmanagement.net"}
+
+
 def test_a_slow_page_does_not_close_the_host(monkeypatch):
     n, calls = net_module.Net(pause=0), []
 

@@ -62,6 +62,9 @@ def _jobspy():
     return scrape_jobs
 
 
+KM_PER_MILE = 1.609  # Indeed rechnet den Umkreis in Meilen, die Konfiguration in Kilometern
+
+
 INTERVAL = {"hourly": "Std", "daily": "Tag", "weekly": "Woche", "monthly": "Monat", "yearly": "Jahr"}
 
 
@@ -105,7 +108,7 @@ def _postings(table, source: str, country: str, language: str, remote: bool = Fa
 def search(cfg: dict) -> tuple[list[Job], list[str]]:
     scrape_jobs = _jobspy()
     days = int(cfg.get("days", 30))
-    n_count = int(cfg.get("results", 30))
+    n_count = int(cfg.get("results", 100))
     found: dict[str, Job] = {}
     errors: list[str] = []
 
@@ -136,7 +139,7 @@ def search(cfg: dict) -> tuple[list[Job], list[str]]:
                     continue
                 try:
                     remember(_postings(scrape_jobs(site_name=["indeed"], search_term=term,
-                                                location=where, distance=distance,
+                                                location=where, distance=round(distance / KM_PER_MILE),
                                                 results_wanted=n_count, hours_old=days * 24, country_indeed="Germany",
                                                 description_format="markdown"), "Indeed", "", "de"))
                 except Exception as e:  # noqa: BLE001
@@ -147,8 +150,7 @@ def search(cfg: dict) -> tuple[list[Job], list[str]]:
     # (rules.out_of_reach), andere Begriffe braucht das Tool dort nicht zu suchen
     few = cfg.get("terms_outside_eu")
     outside = lambda country: few is not None and code_from_text(country) not in FREE_MOVEMENT
-    # Ortsunabhängige Stellen: Indeeds eigener Filter "Remote". Er lässt sich nicht mit dem Altersfilter
-    # (hours_old) kombinieren, zu alte Anzeigen fallen später über das Veröffentlichungsdatum heraus.
+    # Ortsunabhängige Stellen: Indeeds eigener Filter "Remote", seit JobSpy 1.5 auch mit dem Alter der Anzeige (hours_old)
     if cfg.get("remote", True):
         for country in cfg.get("remote_countries") or REMOTE_COUNTRIES:
             german = country in ("Germany", "Austria", "Switzerland")
@@ -158,7 +160,7 @@ def search(cfg: dict) -> tuple[list[Job], list[str]]:
             for term in terms:
                 try:
                     table = scrape_jobs(site_name=["indeed"], search_term=term, results_wanted=n_count, is_remote=True,
-                                        country_indeed=country, description_format="markdown")
+                                        hours_old=days * 24, country_indeed=country, description_format="markdown")
                     postings = _postings(table, "Indeed" if country == "Germany" else f"Indeed {country}",
                                          "" if country == "Germany" else country, "de" if german else "en", remote=True)
                     if term in local_terms:

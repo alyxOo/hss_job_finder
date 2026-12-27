@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 from collections.abc import Iterable
 from datetime import date
@@ -85,3 +86,92 @@ def prune(state: dict, today: str | None = None, days: int = KEEP_DAYS) -> None:
     details = state.get("details") or {}
     for k in [k for k in details if k not in seen]:
         del details[k]
+
+
+# ---------- Ersatz, wenn eine Quelle ausfällt ----------
+FALLBACK_DAYS = 7
+STORED_FIELDS = ("source", "title", "url", "employer", "place", "country", "date_text", "context", "trusted", "require_job_word",
+                 "preset_area", "ad_language", "salary", "work", "remote", "start", "term_end", "term_months", "field", "still_listed", "sites")
+
+
+def remember_or_replace(state: dict, name: str, postings: list[Job], failed: bool,
+                         days: int = FALLBACK_DAYS, today: date | None = None) -> list[Job]:
+    """Speichert die Stellen einer Quelle nach einem erfolgreichen Abruf. Ist die Quelle ausgefallen,
+    kommen die Stellen vom letzten erfolgreichen Lauf zurück, höchstens `tage` alt."""
+    today = today or date.today()
+    store = state.setdefault("last_results", {})
+    # Einträge gestrichener Quellen (oder zu alte) aufräumen, sie würden nie mehr genutzt
+    for old_name in [k for k, v in store.items()
+                     if k != name and (today - date.fromisoformat(v.get("date", "1970-01-01"))).days > days]:
+        del store[old_name]
+    if postings and not failed:
+        store[name] = {"date": today.isoformat(),
+                          "jobs": [{f: getattr(s, f) for f in STORED_FIELDS} for s in postings[:400]
+                                      if not s.always_show]}
+        return postings
+    old = store.get(name)
+    if not failed or not old or (today - date.fromisoformat(old["date"])).days > days:
+        return postings
+    fallback = [Job(**entry_cfg) for entry_cfg in old["jobs"]]
+    for s in fallback:
+        s.from_run = old["date"]
+    logging.info("%s ausgefallen, nutze %d Stellen vom %s", name, len(fallback), old["date"])
+    return postings + fallback
+
+
+def had_jobs(state: dict, name: str, days: int, at_least: int = 5) -> bool:
+    """Lieferte die Quelle vor Kurzem noch mehrere Stellen? Dass alle auf einmal verschwinden, ist dann ein Fehler."""
+    old = (state.get("last_results") or {}).get(name)
+    return bool(old) and len(old["jobs"]) >= at_least and (date.today() - date.fromisoformat(old["date"])).days <= days
+
+
+# ---------- Stand jeder Quelle ----------
+FAILING_DAYS = 3  # ab so vielen Tagen ohne Antwort nennt der Überblick eine Quelle
+EMPTY_DAYS = 30  # ab so vielen Tagen ohne einen einzigen Eintrag: Vielleicht hat sich der Aufbau der Seite geändert
+FORGET_DAYS = 60  # gestrichene Quellen
+
+
+def note_source(state: dict, name: str, jobs: int, error: str, today: date | None = None) -> None:
+    """Merkt je Quelle, wann sie zuletzt gelesen wurde und wie viele Einträge kamen, seit wann sie nicht erreichbar (since)
+    oder leer (empty) ist."""
+    day = (today or date.today()).isoformat()
+    entry = state.setdefault("sources", {}).setdefault(name, {})
+    entry["tried"] = day
+    if error:
+        entry.setdefault("since", day)
+        entry["error"] = error
+        return
+    for key in ("since", "error"):
+        entry.pop(key, None)
+    entry.update(read=day, jobs=jobs)
+    if jobs:
+        entry.pop("empty", None)
+    else:
+        entry.setdefault("empty", day)
+
+
+def failing_since(state: dict, name: str, today: date | None = None) -> str:
+    """", seit 02.12.2026" für eine Quelle, die nicht erst seit heute ausfällt, sonst leer."""
+    since = (state.get("sources") or {}).get(name, {}).get("since", "")
+    return f", seit {german_day(since)}" if since and since != (today or date.today()).isoformat() else ""
+
+
+def german_day(iso: str) -> str:
+    return ".".join(reversed(iso.split("-")))
+
+
+def source_overview(state: dict, today: date | None = None) -> list[str]:
+    """Zeilen für das Log: wie viele Quellen antworten und welche seit Tagen ausfallen oder seit Wochen leer sind. Vergisst
+    nebenbei Quellen, die niemand mehr abfragt."""
+    today = today or date.today()
+
+    def age(day: str) -> int:
+        return (today - date.fromisoformat(day)).days
+    store = state["sources"] = {n: e for n, e in (state.get("sources") or {}).items() if age(e["tried"]) <= FORGET_DAYS}
+    failing = {n: e for n, e in store.items() if e.get("since")}
+    lines = [f"Quellen: {len(store)} abgefragt, {len(failing)} nicht erreichbar"]
+    lines += [f"seit {german_day(e['since'])} nicht erreichbar: {n}, {e.get('error', '')}" for n, e in sorted(failing.items(), key=lambda x: x[1]["since"])
+              if age(e["since"]) >= FAILING_DAYS]
+    lines += [f"seit {german_day(e['empty'])} leer: {n}" for n, e in sorted(store.items(), key=lambda x: x[1].get("empty", ""))
+              if e.get("empty") and not e.get("since") and age(e["empty"]) >= EMPTY_DAYS]
+    return lines

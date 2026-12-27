@@ -71,6 +71,8 @@ class Job:
     biz_req: str = ""              # Textstelle, an der nur ein Wirtschafts- oder Designfach verlangt wird (Marketing)
     tech_req: str = ""             # Textstelle, an der ein Technikfach verlangt wird (Technische Redaktion)
     remote: bool = False           # laut Quelle oder Anzeigentext vollständig ortsunabhängig
+    still_listed: bool = False     # steht auf der Karriereseite des Arbeitgebers, ist also noch offen, auch wenn sie älter ist
+    sites: list[str] = field(default_factory=list)  # Orte des Arbeitgebers, gelten, wenn die Anzeige keinen nennt (geo.py)
     from_run: str = ""            # Datum, wenn die Stelle aus einem früheren Lauf übernommen wurde (Quelle ausgefallen)
     from_page: dict = field(default_factory=dict)  # Arbeitgeber, Ort, Land, Frist aus den schema.org-Daten der Anzeigenseite
     start: str = ""                # Beginn laut Anzeige: ISO-Datum oder "sofort"

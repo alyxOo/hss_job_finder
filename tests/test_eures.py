@@ -153,3 +153,32 @@ def test_ad_text_of_an_older_eures_job_comes_from_the_interface():
     s = Job(source="EURES", title="Docent Duits", url=eures.PAGE_URL.format(id="ABC123"))
     assert "docent Duits" in details.fetch_text(FakeNet(), s)
     assert asked == [eures.DETAIL_URL.format(id="ABC123")]
+
+
+# ---------- Berufsgruppen (27.12.2026) ----------
+def test_body_for_whole_occupation_groups_in_several_countries():
+    body = eures.search_body("Deutsch tysk", ["se", "no"], occupations=[2353, 2643], anywhere=True)
+    assert body["locationCodes"] == ["se", "no"]
+    assert body["occupationUris"] == ["http://data.europa.eu/esco/isco/C2353", "http://data.europa.eu/esco/isco/C2643"]
+    assert body["keywords"] == [{"keyword": "Deutsch tysk", "specificSearchCode": "EVERYWHERE"}]
+    assert eures.search_body("", ["at"], occupations=[2353])["keywords"] == []  # ohne Wort: die ganze Gruppe
+
+
+def test_occupations_are_asked_once_for_all_countries():
+    # Sprachlehrkräfte heißen in jedem Land anders, die Berufsgruppe ist überall dieselbe
+    asked = []
+
+    class FakeNet:
+        def post_json(self, url, payload):
+            asked.append((payload["locationCodes"], len(payload["occupationUris"]), [k["keyword"] for k in payload["keywords"]], payload["page"]))
+            return {"jvs": [{**HIT, "id": f"T{len(asked)}", "title": "Deutsch-Trainer_innen", "locationMap": {"AT": ["AT130"]}}]}
+
+        def json(self, url, **kw):
+            return DETAIL
+
+    cfg = {"searches": [{"countries": ["se", "at"], "occupations": [2353], "words": "Deutsch tysk"},
+                        {"countries": ["at"], "occupations": [2353, 2643]},
+                        {"countries": ["nl"], "title": ["Duits", "German"]}]}
+    found = eures.search(FakeNet(), cfg, {})
+    assert asked == [(["se", "at"], 1, ["Deutsch tysk"], 1), (["at"], 2, [], 1), (["nl"], 0, ["Duits"], 1), (["nl"], 0, ["German"], 1)]
+    assert len(found) == 4 and found[0].country == "Österreich"

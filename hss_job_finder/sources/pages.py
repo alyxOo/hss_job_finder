@@ -11,14 +11,17 @@ import hashlib
 import logging
 import re
 from datetime import date
-from urllib.parse import urljoin
+from email.utils import parsedate_to_datetime
+from urllib.parse import urljoin, urlsplit
 
 import requests
 from bs4 import BeautifulSoup, Comment, Tag
 
 from ..countries import CODE_TO_NAME, code_from_text
+from ..markup import keep_content
 from ..model import Job, normalize_text
 from ..net import Blocked, Net
+from . import bite
 
 log = logging.getLogger(__name__)
 
@@ -39,6 +42,60 @@ MENU = re.compile(
 )
 
 
+# Sitzungsnummern in Adressen ("PHPSESSID=…", ";jsessionid=…") wechseln bei jedem Abruf, dieselbe Anzeige wäre jeden Tag neu
+SESSION = re.compile(r";jsessionid=[^?#]*|(?<=[?&])(?:PHPSESSID|jsessionid|ASPSESSIONID\w*)=[^&#]*&?", re.I)
+
+
+def without_session(url: str) -> str:
+    return SESSION.sub("", url).rstrip("?&")
+
+
+def _links_from(soup: BeautifulSoup, url: str) -> str:
+    """Adresse, von der aus die Links der Seite zählen: die der Seite oder die im <base> (TYPO3)."""
+    base = soup.find("base", href=True)
+    return urljoin(url, base["href"].strip()) if base is not None else url
+
+
+# Seiten, die nie eine Anzeige sind, auch wenn sie neben einer verlinkt sind
+NO_AD_LINK = re.compile(r"entgelttabelle|tarifvertrag|tarif-?tabelle|datenschutz|privacy|/author/|/autor/|/tag/", re.I)
+
+
+def _is_no_ad(url: str, base_url: str) -> bool:
+    """Entgelttabellen und Datenschutzhinweise neben einer Anzeige (VHS Hamburg), Startseiten anderer Anbieter ("DaF" als Link auf
+    deutsch-als-fremdsprache.de) und Adressen des eigenen Rechners oder Netzes ("http://localhost:8080/…" bei difo Dresden)."""
+    try:
+        target, base = urlsplit(url), urlsplit(base_url)
+        own_network = not target.hostname or "." not in target.hostname or re.fullmatch(r"[\d.]+|.*:.*", target.hostname)
+    except ValueError:  # kaputte Adresse
+        return True
+    host = lambda part: part.netloc.lower().removeprefix("www.")
+    return bool(NO_AD_LINK.search(url) or own_network) or (target.path in ("", "/") and not target.query and host(target) != host(base))
+
+
+# Titel einer Karte, die keine Überschrift hat: Klasse "title", "h3" oder "jobs-overview__job-title" (Kolping, Caritas, Beltz).
+# Dachzeilen ("supTitle", "subtitle") passen nicht.
+CARD_TITLE = re.compile(r"(?:^|[-_])(?:title|titel|headline|heading|h[1-4])$", re.I)
+
+
+def _title_in_card(a: Tag) -> str:
+    heading = a.find(["h1", "h2", "h3", "h4", "h5"]) or a.find(
+        lambda t: any(CARD_TITLE.search(name) for name in t.get("class") or []))
+    return normalize_text(heading.get_text(" ")) if heading is not None else ""
+
+
+WORD = re.compile(r"[^\W\d_]{5,}")
+
+
+def _row_title(a: Tag, link_text: str) -> tuple[str, str]:
+    """(Titel, Text der Zeile) für einen Link, der nur eine Kennziffer nennt ("a51/26" bei der Uni Trier): die erste andere Spalte
+    seiner Tabellenzeile mit einem Wort."""
+    row = a.find_parent("tr")
+    if row is None or WORD.search(link_text):
+        return "", ""
+    cells = [normalize_text(cell.get_text(" ")) for cell in row.find_all(["td", "th"]) if a not in cell.descendants]
+    return next((text for text in cells if WORD.search(text)), ""), normalize_text(row.get_text(" "))
+
+
 def _anchor(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower())[:60].strip("-")
 
@@ -55,7 +112,7 @@ def _container_text(el: Tag) -> str:
 
 def candidates(html: str, base_url: str) -> list[tuple[str, str, str]]:
     """Liefert (Titel, URL, Kontext) für jeden Link und jede Überschrift."""
-    soup = BeautifulSoup(html, "lxml")
+    soup = keep_content(BeautifulSoup(html, "lxml"))
     for c in soup.find_all(string=lambda s: isinstance(s, Comment)):
         c.extract()
     for name in DROP:
@@ -66,19 +123,38 @@ def candidates(html: str, base_url: str) -> list[tuple[str, str, str]]:
     for el in soup.find_all("header"):
         if not el.find_parent(["main", "article", "section", "li"]):
             el.decompose()
+    whole = len((soup.body or soup).get_text())
     for el in soup.find_all(lambda t: isinstance(t, Tag) and t.attrs is not None and MENU.search(
             " ".join(t.get("class") or []) + " " + str(t.get("id") or "") + " " + str(t.get("role") or ""))):
-        if el.name not in ("html", "body", "main") and not getattr(el, "decomposed", False):
-            el.decompose()
+        if el.name in ("html", "body", "main") or getattr(el, "decomposed", False):
+            continue
+        if el.find(["main", "article", "h1"]) and len(el.get_text()) > 0.5 * whole:
+            continue  # die Hülle um den ganzen Inhalt trägt zufällig so eine Klasse (AWO Heinsberg)
+        el.decompose()
     main = soup.find("main") or soup.body or soup
+    links_from = _links_from(soup, base_url)
 
+    # Links mit gleichem Titel sind verschiedene Stellen, wenn sie verschiedene Adressen haben ("Wissenschaftliche*r Mitarbeiter*in" bei
+    # jeder Universität). Eine Überschrift zählt nur, wenn es keinen Link mit ihrem Titel gibt.
     outcome: list[tuple[str, str, str]] = []
+    seen: set[str] = set()
+    seen_links: set[tuple[str, str]] = set()
     for a in main.find_all("a", href=True):
         href = a["href"].strip()
         if href.startswith(("mailto:", "tel:", "javascript:", "#")):
             continue  # "#..." sind Sprungmarken innerhalb der Seite ("Auf dieser Seite")
+        target = without_session(urljoin(links_from, href))
+        if _is_no_ad(target, base_url):
+            continue
         link_text = normalize_text(a.get_text(" ")) or normalize_text(a.get("title", ""))
         environment = _container_text(a)
+        # Ganze Karte als Link (kolping.jobs): Der Titel ist ihre Überschrift, der Rest Kontext
+        heading_text = _title_in_card(a)
+        if len(heading_text) >= 6 and heading_text != link_text:
+            environment, link_text = link_text, heading_text
+        row_title, row_text = _row_title(a, link_text)
+        if row_title:
+            environment, link_text = row_text, row_title
         if not link_text or MEANINGLESS.match(link_text) or len(link_text) < 6:
             if not environment:
                 continue
@@ -87,45 +163,76 @@ def candidates(html: str, base_url: str) -> list[tuple[str, str, str]]:
             title = link_text
             # "<b>DaF Praktikum</b> an der Uni X <a>Zur Ausschreibung</a>" ist oben
             # abgedeckt. Hier: Linktext ist der Titel, die Umgebung ergänzt.
-        outcome.append((title[:220], urljoin(base_url, href), environment or title))
+        title = title[:220]
+        if (title.lower(), target) not in seen_links:
+            seen_links.add((title.lower(), target))
+            seen.add(title.lower())
+            outcome.append((title, target, environment or title))
 
     for h in main.find_all(["h2", "h3", "h4"]):
         title = normalize_text(h.get_text(" "))
         if len(title) < 6:
             continue
         # Text nach der Überschrift bis zur nächsten Überschrift
-        parts, link = [], ""
+        parts, link, over_list = [], "", False
         for neighbour in h.next_elements:
             if isinstance(neighbour, Tag) and neighbour.name in ("h2", "h3", "h4") and neighbour is not h:
                 break
+            if isinstance(neighbour, Tag) and neighbour.name == "table" and len(neighbour.find_all("th")) >= 3 and neighbour.find("a", href=True):
+                over_list = True  # "Wissenschaftliche Mitarbeiter/-innen" über einer Tabelle mit Stellen (Uni Trier)
+                break
             if isinstance(neighbour, Tag) and neighbour.name == "a" and neighbour.get("href") and not link:
-                link = urljoin(base_url, neighbour["href"])
+                link = urljoin(links_from, neighbour["href"])
+                link = "" if _is_no_ad(link, base_url) else link
             if isinstance(neighbour, str):
                 parts.append(neighbour)
             if sum(len(t) for t in parts) > 600:
                 break
+        if over_list:
+            continue
         context = normalize_text(" ".join(parts))
         url = link if link and link.lower().endswith(".pdf") else f"{base_url}#{_anchor(title)}"
-        outcome.append((title[:220], url, context))
-
-    seen, unique = set(), []
-    for title, url, context in outcome:
-        k = title.lower()
-        if k not in seen:
-            seen.add(k)
-            unique.append((title, url, context))
+        title = title[:220]
+        if title.lower() not in seen:
+            seen.add(title.lower())
+            outcome.append((title, url, context))
     # Zwischenüberschriften wie "Stellenangebote (PDF-Downloads):" sind keine Stellen
-    return [x for x in unique if not HEADING.search(x[0])]
+    return [x for x in outcome if not HEADING.search(x[0])]
 
 
 HEADING = re.compile(r"^(aktuelle\s+|offene\s+|unsere\s+|freie\s+)?(stellenangebote?|stellenausschreibung(?:en)?|stellenanzeigen?|"
                      r"ausschreibung(?:en)?|jobs|karriere)\b[^–-]{0,30}:?$", re.I)
 
 
+# Hinter dem Titel im selben Link: Größe einer Datei, Angaben zur Stelle oder der Anfang des Anzeigentexts
+FILE_SIZE = re.compile(r"\s*\(?(?:pdf,?\s*)?\d+(?:[.,]\d+)?\s?[KM]B\s*(?:/\s*PDF)?\)?\s*$", re.I)
+TITLE_DETAILS = re.compile(r"[\s,;|–-]+(?:Bewerbungsfrist|Bewerbungsschluss|Bewertung|Eingruppierung|Entgeltgruppe|Arbeitszeit|Arbeitsbeginn|Einsatzort|"
+                           r"Dienstort)\s*:.*$")
+AD_TEXT = re.compile(r"(\((?:[mwfdx]\s?/\s?){1,2}[mwfdx]\))\s+(?:Die|Der|Das|Als|Wir|Sie|Zur?|Für|Unsere?|Ihre?|In|Im|Bei)\s.*$")
+LONG_TITLE = 100
+# Was immer der Anfang des Anzeigentexts ist, die Vergütung in Klammern und der Name des Portals
+AD_SECTION = re.compile(r"(?<=\S)\s+(?:(?:Ihre?|Deine?)\s+(?:Aufgaben?|Profil|Tätigkeit\w*)|Wir\s+(?:bieten|suchen|erwarten))\b.*$|"
+                        r"\s*\((?:EG?|A|W|TV-?[LH]|BesGr\.?|Entgeltgruppe|Bes\.-?Gr\.?)\s?\d{1,2}[a-z]?\b.*$|"
+                        r"[\s,]+EG?\s?\d{1,2}[a-z]?\s+TV-?[LH]\b(?=\s*(?:$|,?\s*(?:\d|(?:un)?befristet|Vollzeit|Teilzeit|ab\b|zum\b))).*$|"
+                        r"\s*\|\s*(?:Stellen|Karriere|Job)-?portal\b.*$")
+# Kennziffern: "TUV2612-05" (Uni Köln), "[V000011594]" (RWTH), "(Kennziffer SG21)" (Uni Bremen)
+AD_NUMBER = re.compile(r"\s*\[V?\d{5,}\]\s*$|\s+[A-Z]{2,5}\d{4}-\d{1,3}\s*$|"
+                       r"\s*\((?:Kennziffer|Kennzahl|Kenn-?Nr\.?|Ref\.?(?:-?\s?Nr\.?)?)\s*:?\s?[^()]{2,25}\)\s*$", re.I)
+AD_TITLE_PREFIX = re.compile(r"^(?:stellenanzeige|stellenausschreibung|stellenangebot)\s*:\s*(?=\S)", re.I)
+LEADING_SIGN = re.compile(r"^[+•·»>–-]+\s+")
+
+
 def clean_title(title: str) -> str:
     """Manche Seiten wiederholen den Titel im Linktext ("Bibliothekar*in (m/w/d) Bibliothekar*in (m/w/d) Universität ...").
-    Dann bleibt nur der erste Titel. Ein Doppelpunkt am Ende (Überschrift vor einer Liste) fällt weg."""
-    title = title.rstrip().rstrip(":").rstrip()
+    Dann bleibt nur der erste Titel. Ein Doppelpunkt am Ende (Überschrift vor einer Liste), eine Dateigröße, Kennziffern, das Wort
+    "Stellenanzeige:" davor und der Anfang des Anzeigentexts fallen weg."""
+    title = FILE_SIZE.sub("", title.rstrip().rstrip(":").rstrip())
+    title = AD_TITLE_PREFIX.sub("", LEADING_SIGN.sub("", title))
+    for extra in (TITLE_DETAILS, AD_SECTION, AD_NUMBER):
+        short = extra.sub("", title)
+        title = short if len(short) >= 10 else title
+    title = without_articles(title.rstrip(" -–|,;:"))
+    title = AD_TEXT.sub(r"\1", title) if len(title) > LONG_TITLE else title
     words = title.split()
     for n in range(len(words) // 2, 1, -1):
         if words[:n] == words[n:2 * n]:
@@ -133,11 +240,60 @@ def clean_title(title: str) -> str:
     return title
 
 
+# Überschriften, die zu einer Anzeige gehören und keine neue anfangen, auch wenn sie so groß sind wie deren Titel
+AD_PART = re.compile(r"^\W*(?:ihre?|deine?|unser\w*|das|die|was|wir|wen|wer|darauf|warum|aufgaben\w*|tätigkeit\w*|profil|anforderung\w*|voraussetzung\w*|"
+                     r"qualifikation\w*|benefits|über\s+uns|rahmenbedingungen|vergütung|arbeitszeit|bewerbung\w*)\b", re.I)
+GENDERED = re.compile(r"\([mwfdx]\s?/", re.I)
+SECTION_CHARS = 5000
+
+
+def section_text(html: str, anchor: str) -> str:
+    """Text einer Anzeige, die auf der Seite selbst steht: alles hinter ihrer Überschrift bis zur nächsten Anzeige. anchor ist der
+    Teil der Adresse hinter dem "#", wie ihn candidates bildet."""
+    soup = keep_content(BeautifulSoup(html, "lxml"))
+    for name in DROP:
+        for el in soup.find_all(name):
+            el.decompose()
+    levels = ["h1", "h2", "h3", "h4", "h5", "h6"]
+    start = next((h for h in soup.find_all(levels) if _anchor(normalize_text(h.get_text(" "))) == anchor), None)
+    if start is None:
+        return ""
+    parts, length, inside = [], 0, set(map(id, start.descendants))
+    for el in start.next_elements:
+        if isinstance(el, Tag) and el.name in levels and id(el) not in inside and el.name <= start.name:
+            title = normalize_text(el.get_text(" "))
+            if not AD_PART.match(title) or GENDERED.search(title):
+                break
+        if isinstance(el, str) and not isinstance(el, Comment) and id(el) not in inside:
+            parts.append(el)
+            length += len(el)
+            if length > SECTION_CHARS:
+                break
+    return normalize_text(" ".join(parts))
+
+
 def jobs_from_page(html: str, url: str, source: str, trusted: bool = False,
                       country: str = "", area: str = "") -> list[Job]:
-    return [Job(source=source, title=clean_title(t), url=u, context=k, country=country, preset_area=area,
-                   trusted=trusted, require_job_word=True)
-            for t, u, k in candidates(html, url)]
+    found = []
+    for title, target, context in candidates(html, url):
+        title, place = split_address(title)
+        title, day = split_date(clean_title(title))
+        found.append(Job(source=source, title=title, url=target, context=context, date_text=day, country=country, preset_area=area,
+                         trusted=trusted, require_job_word=True, place=place))
+    return found
+
+
+# "Redakteur (m/w/d) Werderstraße 10, 69469 Weinheim", "Verwaltungshelfer (w/m/d) für unsere Sprachschule 44339 Dortmund Teilzeit"
+ADDRESS_BEHIND = re.compile(
+    r"^(?P<title>.{10,}?)[\s,|–-]+(?:[A-ZÄÖÜ][\wäöüß.-]*(?:str\.|straße|strasse|weg|platz|allee|gasse|ring|damm|ufer)\s+\d+\s?[a-z]?,?\s+)?"
+    r"(?P<place>\d{5}\s+(?:(?:Bad|Sankt|St\.|Groß|Klein|Neu|Alt|Hohen|Markt|Schwäbisch)\s)?(?!Euro\b)[A-ZÄÖÜ][\wäöüß-]+"
+    r"(?:\s(?:am|an\sder|im|in\sder|bei|ob\sder)\s[A-ZÄÖÜ][\wäöüß-]+)?)(?:[\s,].*)?$")
+
+
+def split_address(title: str) -> tuple[str, str]:
+    """Trennt eine Anschrift oder "PLZ Ort" hinter dem Titel ab. Gibt den Titel und den Ort (sonst leer) zurück."""
+    m = ADDRESS_BEHIND.match(title)
+    return (m["title"].strip(), m["place"]) if m else (title, "")
 
 
 def jobs_from_links(html: str, url: str, source: str, link_contains: str, trusted: bool = False,
@@ -149,6 +305,7 @@ def jobs_from_links(html: str, url: str, source: str, link_contains: str, truste
     for el in soup.find_all(["style", "script", "noscript", "svg"]):  # auch aus dem Kontext der Karten
         el.decompose()
     found, seen = [], set()
+    links_from = _links_from(soup, url)
     # link_selector: nur diese Links (CSS), etwa die Titelspalte, wenn eine Zeile mehrere Links auf dieselbe Anzeige hat
     anchors = soup.select(link_selector) if link_selector else soup.find_all("a", href=True)
     for a in anchors:
@@ -183,11 +340,10 @@ def jobs_from_links(html: str, url: str, source: str, link_contains: str, truste
             place = next((t for h in heads if h is not top and 2 <= len(t := normalize_text(h.get_text(" "))) <= 40
                           and not re.search(r"\d|\([mwfdx]/", t, re.I)), "")
         # Die Abfrage bleibt, wenn sie zum Muster gehört, etwa bei Foren ("read.php?6,123")
-        target = urljoin(url, a["href"])
+        target = without_session(urljoin(links_from, a["href"]))
         if "?" not in link_contains:
             target = target.split("?")[0]
-        lead = LEADING_DATE.match(title)  # "19.11.2026 Lehrkraft (m/w/d) in Radolfzell" (Kolping): Datum gehört nicht zum Titel
-        title = title[lead.end():] if lead else title
+        title, lead = split_date(title)
         if len(title) < 6 or target in seen or GENERIC_LINK.match(title):
             continue
         seen.add(target)
@@ -208,8 +364,7 @@ def jobs_from_links(html: str, url: str, source: str, link_contains: str, truste
             day = FORUM_DATE.search(row_text) if FORUM_LINK.search(link_contains) else None
             if day:
                 date_text = f"20{day.group(3)}-{day.group(2)}-{day.group(1)}"
-        if lead and not date_text:
-            date_text = f"{lead.group(3)}-{int(lead.group(2)):02d}-{int(lead.group(1)):02d}"
+        date_text = date_text or lead
         if not place and re.search(r"\.(?:personio|onlyfy)\.", url) and text.startswith(title):
             m = PERSONIO_PLACE.match(text[len(title):].strip())
             place = m.group(1).strip() if m else ""
@@ -221,7 +376,32 @@ def jobs_from_links(html: str, url: str, source: str, link_contains: str, truste
 # Personio und onlyfy zeigen hinter dem Titel Ort und Vertragsart: "Stuttgart Teilzeit Freelancing", "Leiden | Teilzeit Details"
 PERSONIO_PLACE = re.compile(r"^((?:[A-ZÄÖÜ][\wäöüß./()-]*|am|an|der|im|ob)(?:,?\s(?:[A-ZÄÖÜ][\wäöüß./()-]*|am|an|der|im|ob)){0,4}?)\s*[·,|]?\s*"
                             r"(?=Vollzeit|Teilzeit|Voll-|Freelanc|Festanstellung|Praktikum|Werkstudent|Aushilfe|Minijob|Permanent|Full|Part|Befristet)")
-LEADING_DATE = re.compile(r"^(\d{1,2})\.(\d{1,2})\.(20\d\d)\s+(?=\S)")
+MONTHS = ("januar", "februar", "märz", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "dezember")
+LEADING_DATE = re.compile(rf"^(\d{{1,2}})\.\s?(?:(\d{{1,2}})\.\s?|({'|'.join(MONTHS)})\s)(20\d\d)\s*[|:–-]?\s+(?=\S)", re.I)
+LEADING_DAY = re.compile(rf"^(\d{{1,2}})\.\s?({'|'.join(m[:3] for m in MONTHS)})(?:[a-zä]{{0,6}}\.?)\s+(?=[^\W\d_])", re.I)
+FAR_AHEAD = 31  # ein Tag ohne Jahr, der weiter in der Zukunft läge, meint das letzte Jahr
+
+
+def split_date(title: str, today: date | None = None) -> tuple[str, str]:
+    """Trennt ein Datum vor dem Titel ab: "19.11.2026 Lehrkraft (m/w/d) in Radolfzell" (Kolping), "16. Dezember 2026 Teamassistenz"
+    (Uni Bremen), "20. Nov. Lektor*in" (Leuphana). Gibt den Titel und das Datum (ISO, sonst leer) zurück."""
+    lead = LEADING_DATE.match(title)
+    if lead:
+        month = int(lead[2]) if lead[2] else MONTHS.index(lead[3].lower()) + 1
+        return title[lead.end():], f"{lead[4]}-{month:02d}-{int(lead[1]):02d}"
+    short = LEADING_DAY.match(title)
+    if not short:
+        return title, ""
+    today = today or date.today()
+    month = next(i for i, name in enumerate(MONTHS, 1) if name.startswith(short[2].lower()))
+    try:
+        day = date(today.year, month, int(short[1]))
+        day = day.replace(year=today.year - 1) if (day - today).days > FAR_AHEAD else day
+    except ValueError:
+        return title, ""
+    return title[short.end():], day.isoformat()
+
+
 # Themenlisten von Foren: "20.07.26 13:53" in der Zeile
 FORUM_LINK = re.compile(r"read\.php|viewtopic\.php|showthread\.php")
 FORUM_DATE = re.compile(r"\b(\d{2})\.(\d{2})\.(\d{2})\s+\d{1,2}:\d{2}\b")
@@ -465,10 +645,21 @@ def jobs_from_feed(text: str, source: str, trusted: bool = False, country: str =
         if PERSON.match(employer) and not INSTITUTION_WORD.search(employer):
             employer = ""  # Ansprechperson (romanistik.de), nicht der Arbeitgeber
         day = item.find(["published", "updated", "pubDate"])
-        iso = re.match(r"\s*(\d{4}-\d{2}-\d{2})", day.get_text()) if day is not None else None
         found.append(Job(source=source, title=title[:220], url=link, context=context[:1500] or title, employer=employer,
-                         date_text=iso.group(1) if iso else "", country=country, preset_area=area, trusted=trusted))
+                         date_text=feed_day(day.get_text() if day is not None else ""), country=country, preset_area=area,
+                         trusted=trusted))
     return found
+
+
+def feed_day(text: str) -> str:
+    """Tag eines Eintrags als ISO-Datum: Atom schreibt "2026-12-21T10:00:00Z", RSS "Mon, 21 Dec 2026 10:00:00 +0000"."""
+    iso = re.match(r"\s*(\d{4}-\d{2}-\d{2})", text)
+    if iso:
+        return iso[1]
+    try:
+        return parsedate_to_datetime(text.strip()).date().isoformat()
+    except (TypeError, ValueError):
+        return ""
 
 
 # Behördenkürzel und Nummer am Ende einer Adresse aus der Sitemap: "-NFI-2026-5959", "-DJI2639-2070-9742"
@@ -565,7 +756,7 @@ def jobs_from_interamt(html: str, source: str, country: str = "", area: str = ""
 
 
 def page_text_hash(html: str) -> str:
-    soup = BeautifulSoup(html, "lxml")
+    soup = keep_content(BeautifulSoup(html, "lxml"))
     for name in DROP:
         for el in soup.find_all(name):
             el.decompose()
@@ -617,8 +808,13 @@ def watch(net: Net, entry_cfg: dict, state: dict, today: date | None = None) -> 
     modus "aenderung": nur melden, wenn sich der Text der Seite geändert hat,
     etwa bei Programmseiten, die einmal im Jahr eine Ausschreibung bekommen.
     """
+    # bite: Listen des Bewerbungsportals b-ite, wenn die Seite sie nicht selbst im HTML nennt (LMU). Die Seite braucht es dann nicht.
+    return jobs_in(net, "" if entry_cfg.get("bite") else net.text(entry_cfg["url"]), entry_cfg, state, today)
+
+
+def jobs_in(net: Net, html: str, entry_cfg: dict, state: dict, today: date | None = None) -> list[Job]:
+    """Die Stellen einer schon abgerufenen Seite. Folgeseiten und Portale ruft sie bei Bedarf selbst ab."""
     url, name = entry_cfg["url"], entry_cfg.get("name") or entry_cfg["url"]
-    html = net.text(url)
     if entry_cfg.get("mode") == "change":
         old = state.setdefault("page_hashes", {}).get(url)
         new = page_text_hash(html)
@@ -670,6 +866,9 @@ def watch(net: Net, entry_cfg: dict, state: dict, today: date | None = None) -> 
     else:
         found = jobs_from_page(html, url, name, bool(entry_cfg.get("trusted")),
                                entry_cfg.get("country", ""), entry_cfg.get("area", ""))
+    listings = entry_cfg.get("bite") or bite.listings_in(html)
+    if listings:
+        found = bite.read(net, listings, name, entry_cfg.get("country", ""), entry_cfg.get("area", "")) + found
     if entry_cfg.get("skip_titles"):  # z. B. Stellengesuche in einer Jobbörse
         skip = re.compile(entry_cfg["skip_titles"], re.I)
         found = [s for s in found if not skip.search(s.title)]

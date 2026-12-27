@@ -1,0 +1,863 @@
+# Karriereseiten von Arbeitgebern, je Zeile eine Seite. Gelesen von hss_job_finder/sources/career_pages.py.
+#
+#   name           steht auf der Webseite als Arbeitgeber und Quelle
+#   url            die Seite mit den Stellen. Liegt sie bei einem Bewerbungsportal, steht hier die Liste dort
+#   places         Orte des Arbeitgebers. Bei nur einem gilt er für alle Stellen, sonst zählt der Ort, den eine Anzeige nennt
+#   link_contains  nur bei Bewerbungsportalen: Teil der Adresse, an dem man die Links zu den Stellen erkennt
+#   employer       leer ("") bei Seiten mit Stellen verschiedener Arbeitgeber
+#
+# Was neben pages steht (country), gilt für die ganze Gruppe. Weitere Angaben wie bei den Seiten in der config.yaml.
+# Ob eine Seite noch antwortet, zeigt das Log jedes Laufs ("Quellen: ..."). Eine neue Seite vorher prüfen, siehe README.
+
+# Vom BAMF zugelassene Träger von Integrationskursen: Volkshochschulen, Bildungswerke, Sprachschulen. Aus der Liste der
+# zugelassenen Kursträger vom 23.11.2026 (bamf.de), je Träger die Seite mit seinen Stellen. Bei kommunalen Volkshochschulen ist das die
+# Stellenseite der Stadt oder des Landkreises.
+kurstraeger:
+  country: Deutschland
+  pages:
+    - {name: 3B Begleiten-Bilden-Begegnen, url: 'https://3b-begleiten-bilden-begegnen.jobs.personio.com/', places: [Dillingen]}
+    - {name: abi Fulda, url: 'https://abi-fulda.de/jobs/', places: [Fulda]}
+    - {name: abw Berlin, url: 'https://www.abw-berlin.de/de/topic/53.jobs.html', places: [Berlin]}
+    - {name: agp Weiterbildung & Beruf, url: 'https://www.agp-weiterbildung.de/index.php/karriere', places: [Husum, Eckernförde, Schleswig, Flensburg, Niebüll]}
+    - {name: AIM-Bildung Aschaffenburg, url: 'https://aim-bildung.de/jobs/', places: [Aschaffenburg]}
+    - {name: Akademia Nürnberg, url: 'https://linguademia.de/ueber-uns/karriere/', places: [Nürnberg]}
+    - {name: Akademie Klausenhof, url: 'https://www.akademie-klausenhof.de/akademie-klausenhof/unsere-stellenangebote-ihre-karrierechancen', places: [Rhede, Isselburg, Wesel, Hamminkeln, Moers]}
+    - {name: Akademie Überlingen, url: 'https://akademie-ueberlingen.softgarden.io/de/widgets/jobs', link_contains: /job/}
+    - {name: Akademikerbund Hamburg, url: 'https://www.akademikerbund.de/karriere/', places: [Hamburg]}
+    - {name: Akademischer Verein zu Euregio, url: 'https://akademie-bildung.de/stellenausschreibung/', places: [Aachen, Leverkusen, Düren, Alsdorf, Baesweiler]}
+    - {name: Akzente Sprachschule, url: 'https://www.akzente-sprachschule.de/deutsch/stellenangebote/', places: [Frankfurt am Main]}
+    - {name: Anderwerk, url: 'https://www.anderwerk.de/karriere-stellenangebote/', places: [München]}
+    - {name: Anglo-German Institute (AGI), url: 'https://www.anglo-german.com/das-agi/jobs/', places: [Stuttgart]}
+    - {name: ANGLOKOM Germany, url: 'https://www.anglokom.com/en/admin-and-legal/career-opportunities/', places: [Waiblingen]}
+    - {name: Arbeit und Bildung Marburg, url: 'https://www.arbeit-und-bildung.de/jobs', places: [Schwalmstadt]}
+    - {name: Arbeiterwohlfahrt Kreisverband Essen, url: 'https://www.awo-essen.de/ueber-uns/awo-als-arbeitgeber/stellenangebote', places: [Essen]}
+    - {name: Arbeiterwohlfahrt Kreisverband Region Harz, url: 'https://www.awo-region-harz.de/stellenausschreibungen/', places: [Bad Lauterberg im Harz, Bad Sachsa, Goslar, Bad Harzburg]}
+    - {name: Arbeiterwohlfahrt Kreisverband Stuttgart, url: 'https://awo-stuttgart.de/stellenangebote', places: [Stuttgart]}
+    - {name: Arbeiterwohlfahrt Region Hannover, url: 'https://www.awo-hannover.de/jobs-karriere/', places: [Hannover]}
+    - {name: Arbeitskreis für Aus- und Weiterbildung, url: 'https://www.aaw.de/stellenangebote', places: [Heilbronn, Bruchsal, Philippsburg, Karlsruhe, Rastatt, Landau in der Pfalz]}
+    - {name: ARKUS Heilbronn, url: 'https://arkus-heilbronn.de/stellenangebote/', places: [Heilbronn]}
+    - {name: ASB Bildung, url: 'https://karriere.asb-bildung.de/stellenangebote.html', places: [Frankfurt am Main]}
+    - {name: ASG-Bildungsforum, url: 'https://www.asg-bildungsforum.de/ueber-uns/wer-wir-sind/jobs', places: [Düsseldorf]}
+    - {name: Aufbaugilde Heilbronn, url: 'https://jobs.aufbaugilde.de/stellenangebote.html', places: [Heilbronn, Brackenheim]}
+    - {name: Auslandsgesellschaft Dortmund, url: 'https://auslandsgesellschaft.de/karriere-jobs/', places: [Dortmund]}
+    - {name: AWO Fürth, url: 'https://www.awo-fuerth.de/navid.180/arbeiten-bei-der-awo.htm', places: [Fürth]}
+    - {name: 'AWO Heidenheim, Kreisverband Heidenheim', url: 'https://awo-heidenheim.de/karriere/stellenangebote', places: [Heidenheim an der Brenz, Giengen an der Brenz]}
+    - {name: AWO Kreis Mettmann, url: 'https://awo-kreis-mettmann.de/stellenangebote/', places: [Mettmann, Ratingen, Wülfrath, Velbert, Remscheid]}
+    - {name: AWO Kreisverband Bamberg Stadt und Land, url: 'https://www.awo-bamberg.de/karriere/stellenangebote/', places: [Bamberg]}
+    - {name: AWO Kreisverband Bielefeld, url: 'https://awo-bielefeld.org/stellenangebote/', places: [Bielefeld]}
+    - {name: AWO Kreisverband Göppingen, url: 'https://www.awo-gp.de/stellenangebote.html', places: [Salach, Göppingen, Ebersbach an der Fils, Donzdorf]}
+    - {name: AWO Landesverband Schleswig-Holstein, url: 'https://www.awo-sh.de/stellenangebote', places: [Kiel, Neumünster, Reinbek, Preetz, Lübeck, Bad Schwartau]}
+    - {name: AWO Niederrhein, url: 'https://www.awo-nr.de/die-awo-als-arbeitgeberin/jobs-bei-der-awo-am-niederrhein', places: [Grevenbroich]}
+    - {name: AWO Unterbezirk Gelsenkirchen/Bottrop, url: 'https://awo-gelsenkirchen.de/die-awo/die-awo-als-arbeitgeber/stellenangebote', places: [Gelsenkirchen, Bottrop]}
+    - {name: 'AWO, Stellenbörse', url: 'https://www.awo-jobs.de/stellenangebote-nach-bundeslaendern'}
+    - {name: AWZ Fischer & Klimesch, url: 'https://www.awz-fischer-klimesch.de/category/jobs/', places: [Hanau, Wächtersbach, Nidderau, Biebergemünd]}
+    - {name: Bayerisches Rotes Kreuz, url: 'https://www.brk-muenchen.de/stellen.html', places: [München]}
+    - {name: bb gesellschaft für beruf und bildung, url: 'https://willkommen.bb-gesellschaft.de/de/jobs', places: [Berlin, Rostock, Güstrow, Stralsund, Schwerin, Lübeck]}
+    - {name: BBAG Potsdam, url: 'https://www.bbag-ev.de/category/stellenanzeigen/', places: [Brandenburg an der Havel]}
+    - {name: BBI Berufsbildungsinstitut Lohwasser, url: 'https://www.bbi-hassfurt.de/institut/jobs-beim-bbi', places: [Haßfurt]}
+    - {name: BBI Bildungs- und Beratungsinstitut, url: 'https://www.bbi-bildung.de/karriere-suche', places: [Köthen, Zeitz, Bitterfeld-Wolfen]}
+    - {name: BBQ Baumann, url: 'https://join.com/companies/bbq', places: [Düsseldorf, Dresden, Berlin, Hamburg, Köln], link_contains: /companies/}
+    - {name: BBQ Bildung und Berufliche Qualifizierung, url: 'https://www.biwe-bbq.de/karriere/stellenangebote', places: [Balingen, Heidelberg, Sigmaringen, Reutlingen, Schwäbisch Gmünd, Mannheim]}
+    - {name: bbw Akademie Berlin, url: 'https://bbw-akademie.jobs.personio.de/', places: [Berlin, Eberswalde, Potsdam, Seelow, Königs Wusterhausen], link_contains: /job/}
+    - {name: bbwe Mülheim an der Ruhr, url: 'https://www.bbwe.de/service/stellenangebote-1/', places: [Mülheim an der Ruhr]}
+    - {name: Begegnungs- und Fortbildungszentrum muslimischer Frauen Köln, url: 'https://bfmf-koeln.de/jobs-karriere/', places: [Köln]}
+    - {name: Benedict, url: 'https://www.benedict-schulen.de/stellenangebote/', places: [Düsseldorf]}
+    - {name: Berami berufliche Integration, url: 'https://www.berami.de/stellenangebote-2/', places: [Frankfurt am Main]}
+    - {name: Bergische Volkshochschule Solingen-Wuppertal, url: 'https://www.bergische-vhs.de/stellenmarkt/freiberufliche-mitarbeit', places: [Wuppertal, Solingen]}
+    - {name: Berliner Volkshochschulen, url: 'https://www.berlin.de/vhs/ueber-uns/stellenangebote/', places: [Berlin]}
+    - {name: Berlitz Deutschland, url: 'https://www.berlitz.com/de-de/karriere/jobs/lehrkraefte', places: [Wuppertal, Duisburg, Aachen, Frankfurt am Main, Freiburg im Breisgau, Hannover]}
+    - {name: Berufsbildungszentrum Kreis Kleve, url: 'https://bbz.jobs.personio.de/', places: [Emmerich am Rhein, Rees, Kalkar, Kleve, Goch, Geldern], link_contains: /job/}
+    - {name: Berufsfortbildungswerk des DGB (bfw), url: 'https://bfw-stellenangebote.dvinci-hr.com/de/jobs/iframe', link_contains: /jobs/}
+    - {name: Beschäftigungsförderung Göttingen (kAöR), url: 'https://www.bfgoe.de/ueber-uns/stellenangebote.html', places: [Göttingen]}
+    - {name: BIB Augsburg, url: 'https://www.bibaugsburg.de/stellenangebote/', places: [Garmisch-Partenkirchen, Aichach, Donauwörth, Dillingen a.d.Donau, Augsburg, Landsberg am Lech]}
+    - {name: Bildung und Arbeit, url: 'https://www.bildung-und-arbeit.eu/startseite/stellenangebote', places: [Stade, Bremervörde, Buxtehude, Cadenberge]}
+    - {name: Bildung und Beruf Kempten, url: 'https://bildungundberuf.com/ueber-uns/jobs/', places: [Kempten, Immenstadt i. Allgäu, Sonthofen, Kaufbeuren]}
+    - {name: BildungsCenter Rhein-Main, url: 'https://www.bildungscenter-rm.de/stellenangebot/', places: [Rüsselsheim am Main]}
+    - {name: BildungsForum Lernwelten, url: 'https://www.bf-bonn.de/index.php/jobs.html', places: [Bonn]}
+    - {name: Bildungshaus Wolfsburg (VHS), url: 'https://www.bildungshaus-wolfsburg.de/info/karriere/', places: [Wolfsburg]}
+    - {name: Bildungsinstitut Pscherer, url: 'https://pscherer-online.jobs.personio.de/', places: [Leipzig, Zwickau, Lengenfeld, Hof, Marktredwitz]}
+    - {name: Bildungskolleg, url: 'https://www.bildungskolleg-oberbayern.de/karriere/', places: [Weilheim i. OB, Penzberg, Schongau, Pöcking, Geretsried]}
+    - {name: Bildungspartner Main-Kinzig (VHS), url: 'https://bildungspartner-mk.de/ueber-uns/stellenmarkt/', places: [Schlüchtern, Gelnhausen, Maintal, Bad Orb, Jossgrund]}
+    - {name: Bildungsprofis, url: 'https://bildungsprofis.jobs.personio.de/', places: [Frankfurt am Main], link_contains: /job/}
+    - {name: Bildungswerk der Baden-Württembergischen Wirtschaft, url: 'https://www.biwe.de/karriere/stellenangebote', places: [Göppingen, Emmendingen]}
+    - {name: Bildungswerk der Hessischen Wirtschaft, url: 'https://bwhw-gruppe.dvinci-hr.com/de/jobs/iframe', places: [Fulda, Alsfeld, Marburg, Biedenkopf, Gießen, Wetzlar], link_contains: /jobs/}
+    - {name: Bildungswerk der Sächsischen Wirtschaft, url: 'https://www.bsw-sachsen.de/karriere/', places: [Dresden, Riesa, Meißen, Bischofswerda, Döbeln, Auerbach]}
+    - {name: Bildungszentrum des Handels Recklinghausen, url: 'https://www.bzdh.de/jobs', places: [Bochum, Recklinghausen, Datteln, Marl]}
+    - {name: Bildungszentrum des Handels Siegen, url: 'https://bzh-bildung.de/bzh-stellenboerse/', places: [Siegen, Schwerte, Arnsberg, Meschede]}
+    - {name: Bildungszentrum Landkreis Wolfenbüttel, url: 'https://www.bildungszentrum-wolfenbuettel.de/service/job-angebote', places: [Wolfenbüttel]}
+    - {name: Bildungszentrum Mühlhausen, url: 'https://www.bz-muehlhausen.de/karriere', places: [Mühlhausen]}
+    - {name: Bildungszentrum Nürnberg, url: 'https://online-service.nuernberg.de/jobs/index.php?ac=job_merker', places: [Nürnberg]}
+    - {name: Bildungszentrum Saalfeld, url: 'https://www.bz-saalfeld.de/karriere/?StellenanzeigenID=1A1E3BC17EC', places: [Saalfeld, Unterwellenborn]}
+    - {name: BIP Chemnitz, url: 'https://www.bip-chemnitz.de/karriere/', places: [Chemnitz]}
+    - {name: Bistum Eichstätt, url: 'https://www.bistum-eichstaett.de/wir-sind/jobportal/stellenangebote/', places: [Eichstätt]}
+    - {name: 'Bistum Münster, Stellenmarkt', url: 'https://www.kirchentalente.de/stellenmarkt', places: [Wesel, Kamp-Lintfort, Voerde, Moers]}
+    - {name: Bochumer Bildungszentrum, url: 'https://bbz-ev.de/karriere-bei-bbz-e-v', places: [Bochum]}
+    - {name: Bodenseekreis, url: 'https://www.bodenseekreis.de/politik-verwaltung/karriere-im-landratsamt/', places: [Friedrichshafen, Markdorf, Tettnang, Immenstaad am Bodensee, Oberteuringen, Überlingen]}
+    - {name: Bonner Verein für Pflege- und Gesundheitsberufe, url: 'https://www.bv-pg.de/service/alle-stellenangebote/', places: [Bonn]}
+    - {name: BQOH Ostholstein, url: 'https://www.bqoh.de/BQOH/Karriere/', places: [Neustadt in Holstein, Ahrensbök, Eutin, Lensahn, Grömitz, Pansdorf]}
+    - {name: Bremer Volkshochschule, url: 'https://www.vhs-bremen.de/ueber-uns/stellenausschreibungen', places: [Bremen]}
+    - {name: BruderhausDiakonie, url: 'https://www.bruderhausdiakonie.de/jobs-und-karriere', places: [Nürtingen, Deizisau, Kirchheim unter Teck]}
+    - {name: BW Bildungswelt Berlin, url: 'https://bildungswelt.org/jobs-praktika/', places: [Berlin]}
+    - {name: Bénédict-Akademie Koblenz, url: 'https://www.benedict-akademie-koblenz.de/karriere', places: [Koblenz]}
+    - {name: Bürgerservice, url: 'https://www.bues-trier.de/ueber-uns/stellenangebote', places: [Trier]}
+    - {name: Caritas im Norden, url: 'https://www.caritas-im-norden.de/jobs', places: [Hamburg]}
+    - {name: Caritas Neuss, url: 'https://www.caritas-neuss.de/caritas-als-arbeitgeber/stellenangebote/', places: [Neuss]}
+    - {name: Caritas Pfalz, url: 'https://www.karriere-caritas-pfalz.de/jobs', places: [Kaiserslautern]}
+    - {name: Caritas Südwestfalen, url: 'https://jobs.caritas-mit-sinn.de/stellenangebote.html', places: [Attendorn, Lennestadt, Olpe, Finnentrop, Kirchhundem]}
+    - {name: Caritas Verband Bruchsal, url: 'https://www.caritas-bruchsal.de/jobboerse/jobs.aspx', places: [Waghäusel]}
+    - {name: Caritasverband Darmstadt, url: 'https://www.caritas-darmstadt.de/karriere/stellenanzeigen', places: [Bensheim, Heppenheim, Darmstadt, Zwingenberg]}
+    - {name: Caritasverband für die Region Krefeld, url: 'https://www.caritas-krefeld.de/jobs/jobboerse/', places: [Krefeld]}
+    - {name: Caritasverband Geldern-Kevelaer, url: 'https://www.caritas-geldern.de/jobs/', places: [Kevelaer, Straelen]}
+    - {name: Caritasverband Konstanz, url: 'https://www.jobs-caritas-konstanz.de/jobs/', places: [Konstanz]}
+    - {name: Caritasverband Mannheim, url: 'https://www.caritas-mannheim.de/jobs-und-karriere/jobboerse/', places: [Mannheim]}
+    - {name: Caritasverband Wiesbaden-Rheingau-Taunus, url: 'https://www.caritas-wiesbaden-rheingau-taunus.de/arbeitsplatz-caritas/jobboerse/jobs.aspx', places: [Wiesbaden]}
+    - {name: CBZ Computer Bildungszentrum München, url: 'https://www.cbz-muenchen.de/stellenangebote.html', places: [München, Heilbronn, Möckmühl, Biberach an der Riß]}
+    - {name: CEB Akademie Merzig, url: 'https://www.ceb-akademie.de/infos-service/stellenangebote/', places: [Merzig]}
+    - {name: CEB Akademie Trier, url: 'https://www.ceb-akademie-trier.de/infos-service/stellenangebote/', places: [Trier, Saarburg, Konz]}
+    - {name: CHANCE Gronau, url: 'https://www.chance-gronau.de/wir-bieten-ihnen/stellenangebote', places: [Gronau], link_contains: /stellenangebote/}
+    - {name: ciT Zwickau, url: 'https://bildung-zwickau.de/karriere/', places: [Zwickau]}
+    - {name: CJD, url: 'https://www.cjd.de/de/jobboerse'}
+    - {name: comcenter, url: 'https://www.comcenter.eu/de/jobs/', places: [Dresden, Cottbus]}
+    - {name: DAA Baden-Württemberg, url: 'https://daa-bawue.de/jobs-karriere', places: [Aalen, Göppingen, Schwäbisch Hall, Nürtingen, Kirchheim unter Teck, Bopfingen]}
+    - {name: DAA Bayern, url: 'https://daa-bayern.de/karriere/initiativbewerbung'}
+    - {name: DAA Mitte-Ost, url: 'https://daa-mitte-ost.de/jobs-karriere', places: [Northeim, Einbeck]}
+    - {name: DAA Nordost, url: 'https://daa-nordost.de/jobs-karriere/arbeiten-bei-der-daa-nordost'}
+    - {name: DAA Nordrhein-Westfalen, url: 'https://daa-mitte-west.de/karriere/arbeiten-bei-der-daa-nrw', places: [Gütersloh]}
+    - {name: 'DAA Rheinland-Pfalz, Saarland, Hessen', url: 'https://daa-rsh.de/jobs-karriere', places: [Kaiserslautern]}
+    - {name: Das Spracheninstitut DSI, url: 'https://www.spracheninstitut.com/index.php/de/jobs', places: [Kassel]}
+    - {name: dasJOBKONZEPT, url: 'https://dasjobkonzept.de/jobs/', places: [Marburg]}
+    - {name: DATEY Eyrich, url: 'https://www.datey.com/unsere-stellenangebote', places: [Zweibrücken, Ramstein-Miesenbach, Kirchheimbolanden]}
+    - {name: DDA Destiny Diversity Academy, url: 'https://ddacademy.jobs.personio.de/', places: [Berlin], link_contains: /job/}
+    - {name: Delphin Nachhilfe Sprachkurse, url: 'https://delphin-ev.de/jobs/', places: [Wiesbaden]}
+    - {name: Deuko Sprachschule, url: 'https://deuko-hannover.de/jobs/', places: [Hannover]}
+    - {name: Deutsche Gesellschaft für Online-Innovationen, url: 'https://dgo-gmbh.jobs.personio.de/', places: [Plön], link_contains: /job/}
+    - {name: Deutsches Erwachsenen-Bildungswerk (DEB), url: 'https://www.deb.de/stellenangebote/', places: [Ingolstadt, Bad Tölz, Dachau, Bamberg, München, Ilmenau]}
+    - {name: DFV-Bildungsforum, url: 'https://www.dfv-nrw.de/karriere/', places: [Köln]}
+    - {name: Diakonie Aachen, url: 'https://www.diakonie-aachen.de/stellenangebote', places: [Aachen]}
+    - {name: Diakonie Hamburg, url: 'https://karriere.diakonie-hamburg.de/startseite/', places: [Hamburg]}
+    - {name: Diakonie Mülheim an der Ruhr, url: 'https://diakonie-muelheim.de/jobportal', places: [Mülheim an der Ruhr]}
+    - {name: Diakonie München und Oberbayern, url: 'https://diakonie-muenchen.softgarden.io/de/widgets/jobs', places: [München], link_contains: /job/}
+    - {name: Diakonie Saar, url: 'https://www.diakonie-saar.de/ich-suche-einen-job/jobboerse', places: [Saarbrücken]}
+    - {name: DIALOG-Bildungsinstitut Kassel, url: 'https://dialog-kilian.de/stellenangebote/', places: [Kassel, Vellmar]}
+    - {name: die kurbel Oberhausen, url: 'https://www.die-kurbel-oberhausen.de/jobs/', places: [Oberhausen]}
+    - {name: difo, url: 'https://dresdner-institut.com/job/', places: [Dresden]}
+    - {name: DIWAN Marburg Akademie, url: 'https://diwan-marburg.de/stellenanzeigen/', places: [Marburg, Bonn]}
+    - {name: Dolmetscher-Institut Münster, url: 'https://www.di-muenster.de/karriere-integrationskurse.php', places: [Münster]}
+    - {name: Donner + Partner Bildungszentren, url: 'https://donner-partner.de/stellenangebote/feed/', places: [Backnang, Mainz, Bad Kreuznach, Sindelfingen, Waiblingen, Göppingen]}
+    - {name: DPFA, url: 'https://www.dpfa.de/ihre-karriere-bei-der-dpfa/unsere-stellenangebote'}
+    - {name: Dr. Hirsch Akademie, url: 'https://hirschakademie.de/stellenangebote', places: [Pirna]}
+    - {name: DRK Frankfurt, url: 'https://www.drkfrankfurt.de/start/mitwirken/stellenangebote/jobboerse.html', places: [Frankfurt am Main]}
+    - {name: DRK Kreis Borken, url: 'https://www.drkborken.de/das-drk/stellenboerse/stellenboerse.html', places: [Borken]}
+    - {name: DRK Saarland, url: 'https://www.lv-saarland.drk.de/mitwirken/mitwirkung/stellenangebote/stellenangebote-in-weiteren-fachbereichen.html', places: [Saarbrücken]}
+    - {name: DTP AKADEMIE Düsseldorf, url: 'https://www.dtpakademie.de/karriereportal/', places: [Düsseldorf]}
+    - {name: DÜS Eckert Spracheninstitut, url: 'https://dues-eckert.jobs.personio.com/', places: [Düsseldorf, Ratingen, Essen], link_contains: /job/}
+    - {name: ebiz, url: 'https://www.ebiz-gmbh.de/jobs', places: [Pocking, Mühldorf a. Inn, Passau]}
+    - {name: Eleganz Bildungsplattform, url: 'https://eleganz.jobs.personio.de/', places: [Osnabrück, Diepholz], link_contains: /job/}
+    - {name: Elisi Evi, url: 'https://elisi-evi.de/offene-stellen/', places: [Berlin]}
+    - {name: Erfurter Zentrum für Sprachen und Integration (EZSI), url: 'https://www.ezsi.de/ueber-uns/karriere', places: [Erfurt]}
+    - {name: Erzbistum Köln, url: 'https://www.erzbistum-koeln.de/kultur_und_bildung/schule/stellenanzeigen/', places: [Köln, Bonn, Remscheid, Leverkusen, Radevormwald, Bergheim]}
+    - {name: Essener Arbeit (EABG), url: 'https://jobs.eabg-gruppe.de/', places: [Essen]}
+    - {name: ESZ Emder Schulungszentrum, url: 'https://www.esz-emden.de/main/viewpage.php?page_id=12', places: [Emden]}
+    - {name: EuBiA Rhein Ruhr Ost, url: 'https://www.eubia.de/ueber-uns/jobs/', places: [Duisburg, Lübeck, Dortmund, Moers, Kleve, Düsseldorf]}
+    - {name: Euregio-Volkshochschule Gronau, url: 'https://www.gronau.de/rathaus/karriere/', places: [Gronau]}
+    - {name: Euro Akademie, url: 'https://euroakademie.softgarden.io/de/widgets/jobs', places: [Trier], link_contains: /job/}
+    - {name: Euro-Schulen, url: 'https://euro-schulen-organisationgmbh.softgarden.io/de/widgets/jobs', places: [Menden, Düren, Zwickau, Berlin, Nettetal, Kempen], link_contains: /job/}
+    - {name: Evangelische Familienbildung Wetterau, url: 'https://www.familienbildungwetterau.de/ueber-uns/jobs', places: [Butzbach, Bad Vilbel, Karben, Rosbach, Wölfersheim]}
+    - {name: Evangelischer Verein für Jugendsozialarbeit Frankfurt, url: 'https://recruitingapp-5565.de.umantis.com/Jobs/All?message=', places: [Frankfurt am Main]}
+    - {name: Evangelisches Bildungswerk Duisburg, url: 'https://karriere.ebw-duisburg.de/freie-stellen/', places: [Duisburg]}
+    - {name: EZplus, url: 'https://www.ezplus.de/jobs/', places: [Stuttgart, Göppingen, Köln, Geislingen an der Steige]}
+    - {name: F+U Heidelberg, url: 'https://karriere.fuu.de/', places: [Heidelberg, Darmstadt, Michelstadt, Meckesheim]}
+    - {name: 'FAB, Frauen Arbeit Bildung', url: 'https://fab-stellenportal.de/', places: [Friedberg]}
+    - {name: FAWZ Fürstenwalde, url: 'https://fawz.de/jobportal/', places: [Fürstenwalde]}
+    - {name: FOKUS Sprachen & Seminare Stuttgart, url: 'https://fokussprachen.com/ueber-uns/jobs/', places: [Stuttgart]}
+    - {name: Frankfurter Stiftung für Blinde und Sehbehinderte, url: 'https://sbs-frankfurt.de/wer-wir-sind/service/stellenangebote', places: [Frankfurt am Main]}
+    - {name: Frauenwerk Stein, url: 'https://jobs.frauenwerk-stein.de/de', places: [Nürnberg]}
+    - {name: Fusion Bildung, url: 'https://fusionbildung.de/jobs/', places: [Berlin]}
+    - {name: G.A.L.B. Förderung, url: 'https://www.galb-berlin.de/stellenangebote/', places: [Berlin]}
+    - {name: GBBR, url: 'https://www.gbbr.de/karriere', places: [Halle]}
+    - {name: genres Neubrandenburg, url: 'https://genres-mv.de/arbeiten-bei-genres.html', places: [Neubrandenburg, Altentreptow, Greifswald]}
+    - {name: German Language Academy, url: 'https://gla.bildungsinstitut.de/jobs/', places: [Herten, Münster, Warendorf, Dortmund, Telgte, Altenberge]}
+    - {name: GESA Wuppertal, url: 'https://www.gesaonline.de/karriere/', places: [Wuppertal]}
+    - {name: GfB Duisburg, url: 'https://recruitingapp-5560.de.umantis.com/Jobs/1?lang=ger&ContentOnly=', places: [Duisburg], link_contains: /Description/}
+    - {name: GFBM, url: 'https://gfbm.de/jobs-karriere/', places: [Berlin]}
+    - {name: GfM, url: 'https://www.gfm.de/karriere', places: [Kassel]}
+    - {name: 'GIZ Berlin, Gesellschaft für interkulturelles Zusammenleben', url: 'https://www.giz.berlin/about-giz/stellenangebote.htm', places: [Berlin]}
+    - {name: GLCT, url: 'https://www.germanlanguagecenter.de/jobs', places: [Würzburg]}
+    - {name: Global German Language School, url: 'https://global-german.de/ueber-uns/stellenangebote/', places: [Berlin]}
+    - {name: GSI Schulungen Weiden, url: 'https://gsi-schulungen.de/karriere/', places: [Weiden]}
+    - {name: GWAB Wetzlar, url: 'https://www.gwab.de/jobs', places: [Dillenburg]}
+    - {name: Hamburger Volkshochschule, url: 'https://www.vhs-hamburg.de/jobs/feste-mitarbeiter-innen-864', places: [Hamburg]}
+    - {name: Heidelberger Pädagogium, url: 'https://www.heidelberger-paedagogium.de/stellenangebote', places: [Heidelberg]}
+    - {name: Hiller Bildung und Beratung, url: 'https://www.hiller-bildung.de/site/index.php?site=stellen', places: [Fürstenwalde, Guben, Ludwigsfelde, Erkner, Königs Wusterhausen, Heidesee]}
+    - {name: Hotel- und Wirtschaftsschule Rostock, url: 'https://www.wissenmachts.de/karriere/', places: [Rostock]}
+    - {name: IB Bildungszentrum, url: 'https://ib-schulen.de/heilbronn/unsere-schule/jobs', places: [Heilbronn]}
+    - {name: IB Südwest, url: 'https://recruitingapp-5601.de.umantis.com/Jobs/1?lang=ger&ContentOnly=', places: [Bad Kreuznach, Simmern, Bad Sobernheim, Kirn, Homburg], link_contains: /Description/}
+    - {name: IBH Interkulturelle Bildung Hamburg, url: 'https://ibhev.de/stellenanzeigen/', places: [Hamburg]}
+    - {name: Ibis Akademie, url: 'https://ibis-ev.de/mach-mit/jobs/', places: [Varel, Oldenburg, Wittmund, Sande, Schortens, Jever]}
+    - {name: iBita Bonn, url: 'https://www.ibita-bonn.de/stellenangebote/', places: [Bonn]}
+    - {name: IBS Schirmer, url: 'https://ibs-bildung.org/jobs', places: [Leipzig, Dresden, Dippoldiswalde, Chemnitz, Brandenburg an der Havel]}
+    - {name: IEC International Education Centers, url: 'https://internationaleducationcenters.de/karriere/', places: [Wuppertal]}
+    - {name: IFAK Bochum, url: 'https://ifak-bochum.de/stellen/', places: [Bochum]}
+    - {name: ifap, url: 'https://www.ifap-syke.de/stellenangebote/', places: [Syke]}
+    - {name: ifas, url: 'https://www.ifas-loerrach.de/stellenangebote.php', places: [Lörrach]}
+    - {name: IfB Institut für Bildung und Sprachen Ulm, url: 'https://ifb-sprachen.de/karriere/', places: [Ulm, Blaubeuren, Erbach, Ehingen, Munderkingen]}
+    - {name: IKEB Interkulturelle Erwachsenenbildung, url: 'https://daf.ikeb.org/jobs/', places: [Greifswald, Hoyerswerda, Pritzwalk, Neuruppin, Flecken Zechlin, Wittstock]}
+    - {name: IKW Rathenow, url: 'https://ikwrathenow.de/wir-ueber-uns/karriere/', places: [Falkensee, Rathenow, Nauen, Liebenwalde]}
+    - {name: IN VIA Paderborn, url: 'https://www.invia-paderborn.de/jobs/', places: [Paderborn]}
+    - {name: IN VIA Unna, url: 'https://www.invia-unna.de/stellenangebote', places: [Unna]}
+    - {name: infrau Frankfurt, url: 'https://www.infrau.de/stellenangebote/', places: [Frankfurt am Main]}
+    - {name: InFö Tübingen, url: 'https://www.infoe-tuebingen.de/wir-suchen/', places: [Tübingen]}
+    - {name: INHAUS, url: 'https://pflegeschule-berlin.com/jobs/', places: [Berlin]}
+    - {name: INITEC Lippstadt, url: 'http://www.ini.de/unternehmen/offene_stellen/', places: [Lippstadt]}
+    - {name: Initiativgruppe München, url: 'https://home.initiativgruppe.de/ig-verein/arbeit-in-der-ig/arbeiten-in-der-ig.html', places: [München]}
+    - {name: inlingua Berlin, url: 'https://www.inlingua-berlin.de/ueber-uns/jobs/', places: [Berlin]}
+    - {name: inlingua Bodensee-Oberschwaben, url: 'https://www.inlingua-friedrichshafen.de/ueber-uns/jobs/', places: [Ravensburg, Friedrichshafen, Bad Wurzach]}
+    - {name: inlingua Braunschweig, url: 'https://www.inlingua-braunschweig.de/karriere/', places: [Braunschweig]}
+    - {name: inlingua Bremen, url: 'https://www.inlingua-bremen.de/inlingua/stellenangebote/', places: [Bremen]}
+    - {name: inlingua Dortmund, url: 'https://www.inlingua-dortmund.de/stellenangebote-inlingua-dortmund/', places: [Dortmund]}
+    - {name: inlingua Dresden, url: 'https://www.inlingua-dresden.de/ueber-uns/stellenangebote/', places: [Dresden]}
+    - {name: inlingua Duisburg, url: 'https://www.inlingua-duisburg.de/inlingua-duisburg/jobs.html', places: [Duisburg]}
+    - {name: inlingua Essen, url: 'https://www.inlingua-essen.de/ueber-uns/jobs/', places: [Essen]}
+    - {name: inlingua Fulda, url: 'https://www.inlingua-fulda.de/ueber-uns/karriere-stellenangebote/', places: [Fulda]}
+    - {name: inlingua Ingolstadt, url: 'https://www.inlingua-ingolstadt.de/jobs/', places: [Ingolstadt, Abensberg, Manching]}
+    - {name: inlingua Kempten, url: 'https://inlingua-kempten.de/jobs/', places: [Kempten]}
+    - {name: inlingua Kiel, url: 'https://www.inlingua-kiel.de/inlingua-kiel/jobs', places: [Kiel]}
+    - {name: inlingua Konstanz, url: 'https://www.inlingua-konstanz.de/ueber-uns/jobs/', places: [Konstanz]}
+    - {name: inlingua Ludwigsburg, url: 'https://www.inlingua-ludwigsburg.de/inlingua-ludwigsburg/jobs.html', places: [Ludwigsburg]}
+    - {name: inlingua Mönchengladbach, url: 'https://www.inlingua-moenchengladbach.de/ueber-uns/stellenangebote/', places: [Mönchengladbach]}
+    - {name: inlingua München, url: 'https://www.inlingua-muenchen.de/ueber-uns/jobs/', places: [München]}
+    - {name: inlingua Oldenburg, url: 'https://www.inlingua-oldenburg.de/stellenangebote/', places: [Oldenburg, Wilhelmshaven, Leer, Vechta]}
+    - {name: inlingua Osnabrück, url: 'https://www.inlingua-osnabrueck.de/ueber-uns/stellenangebote/', places: [Osnabrück]}
+    - {name: inlingua Ostwestfalen-Lippe, url: 'https://www.inlingua-in-owl.de/ueber-uns/karriere/', places: [Gütersloh]}
+    - {name: inlingua Rostock, url: 'https://www.inlingua-rostock.de/ueber-uns/jobs-bei-inlingua-rostock/', places: [Rostock, Güstrow, Graal-Müritz]}
+    - {name: inlingua Stuttgart, url: 'https://www.inlingua-stuttgart.de/inlingua-stuttgart/jobs.html', places: [Stuttgart]}
+    - {name: inlingua Ulm, url: 'https://www.inlingua-ulm.de/inlingua-ulm/stellenangebote/', places: [Memmingen, Ulm]}
+    - {name: inlingua Wuppertal, url: 'https://www.inlingua-wuppertal.de/ueber-uns/stellenangebote/', places: [Wuppertal]}
+    - {name: inlingua Würzburg, url: 'https://www.inlingua-wuerzburg.de/kontakt/jobs.html', places: [Würzburg]}
+    - {name: Innova Sozialwerk, url: 'https://innova-altenburg.de/karriere', places: [Altenburg]}
+    - {name: Institut für Bildung (IfB) Senden, url: 'https://ifb-in.de/karriere/', places: [Ulm, Senden, Neu-Ulm, Illertissen]}
+    - {name: Institut für Bildung und Integration Jena, url: 'https://ibi-jena.de/jobs/', places: [Jena]}
+    - {name: Institut für Sprachen Kassel, url: 'https://www.ifs-kassel.de/jobs-praktika.html', places: [Kassel]}
+    - {name: Integra Deutschinstitut, url: 'https://www.deutschinstitut.de/jobs/', places: [München]}
+    - {name: Intelligenzknoten Nürnberg, url: 'https://intelligenzknoten.de/karriere', places: [Nürnberg]}
+    - {name: interKultur, url: 'https://ik-bonn.de/service/stellenangebote/', places: [Bonn]}
+    - {name: Interkulturelle Begegnungsstätte, url: 'https://ikbev.de/jobs/', places: [Hamburg]}
+    - {name: Internationales Begegnungszentrum Friedenshaus, url: 'https://ibz-bielefeld.de/jobs/', places: [Bielefeld]}
+    - {name: IOR Sprachakademie, url: 'https://www.ior-languageacademy.com/ior-karriere', places: [Freiburg im Breisgau, Lörrach]}
+    - {name: IQ Lingua, url: 'https://www.iq-lingua.de/ueber-iq-lingua/dozent-werden/', places: [Berlin]}
+    - {name: ISB Institut für Schulung und Beruf, url: 'https://isb.de/?page_id=4315', places: [Montabaur, Koblenz, Neuwied, Linz, Bad Ems, Selters]}
+    - {name: ISK Hannover, url: 'https://www.isk-hannover.de/isk/karriere', places: [Hannover]}
+    - {name: ISS-Bildungsakademie, url: 'https://www.iss-netzwerk.de/karriere', places: [Köln, Duisburg, Remscheid]}
+    - {name: Iuno Verlag und Lehre, url: 'https://www.dr-juno.de/jobs/jobs/', places: [Dortmund]}
+    - {name: IWM Gera, url: 'https://www.iwmgmbh.eu/jobs/', places: [Gera, Jena, Ilmenau, Saalfeld, Erfurt, Arnstadt]}
+    - {name: IZBK Rudolstadt, url: 'https://www.izbk.net/de/das-izbk/stellenangebote', places: [Rudolstadt, Erfurt, Weimar, Apolda]}
+    - {name: JobB, url: 'https://karriere.wak-sh.de/jobs?tms-unternehmen=JOBB', places: [Bad Segeberg]}
+    - {name: Johanniter-Unfall-Hilfe, url: 'https://www.johanniter.de/mitarbeiten-lernen/stellenangebote/', places: [Kassel, Frankenberg, Fuldatal, Korbach, Fritzlar, Felsberg]}
+    - {name: Kaufmännische Privatschule Schindele, url: 'https://schindele.de/karriere/', places: [Isny im Allgäu]}
+    - {name: Klartext Sprachschule München, url: 'https://klartext-zentrum.de/sprachschule-muenchen-jobs/', places: [München]}
+    - {name: Kolping Akademie Ingolstadt, url: 'https://kolping-akademie-ingolstadt.de/kolping/karriere2/', places: [Ingolstadt]}
+    - {name: Kolping Berufsbildung, url: 'https://www.kolping-bildungswerk.de/jobs/', places: [Ravensburg, Stuttgart, Sigmaringen, Rottenburg am Neckar, Wangen im Allgäu, Horgenzell]}
+    - {name: Kolping Bildung Deutschland, url: 'https://jobs.kolping-bildung-deutschland.de/de/jobs', places: [Dortmund, Bochum, Recklinghausen, Billerbeck, Doberlug-Kirchhain, Fürstenwalde], link_contains: /jobs/}
+    - {name: Kolping Bildungszentren Westfalen, url: 'https://www.kolping-hamm.de/Ueber-uns/Stellenangebote/', places: [Hamm]}
+    - {name: Kolping-Akademien in Bayern, url: 'https://kolping.jobs/stellenangebote'}
+    - {name: Kolping-Bildungswerk in der Diözese Augsburg, url: 'https://www.die-kolping-akademie.de/ueber-uns/karriere/stellenangebote/', places: [Schongau, Sonthofen, Donauwörth, Kempten, Marktoberdorf, Fürstenfeldbruck]}
+    - {name: Kolping-Bildungszentren Ruhr, url: 'https://www.kolping-ruhr.de/Stellenangebote/', places: [Witten]}
+    - {name: KOM Hamburg, url: 'https://www.kom-bildung.de/jobs', places: [Hamburg]}
+    - {name: Komm-Aktiv, url: 'https://www.komm-aktiv.de/komm-aktiv/stellenanzeigen.html', places: [Mayen, Gappenach, Löf, Mendig]}
+    - {name: Kreis Heinsberg, url: 'https://karriere.kreis-heinsberg.de/jobs', places: [Heinsberg, Hückelhoven, Erkelenz]}
+    - {name: Kreis Offenbach, url: 'https://www.kreis-offenbach.de/Service/Karriere/Stellenmarkt/', places: [Rödermark, Dietzenbach, Seligenstadt, Dreieich]}
+    - {name: Kreis Viersen, url: 'https://recruitingapp-5137.de.umantis.com/Jobs/1?lang=ger&ContentOnly=', places: [Schwalmtal, Viersen, Tönisvorst, Nettetal, Brüggen, Kempen], link_contains: /Description/}
+    - {name: Kreis-VHS Bad Dürkheim, url: 'https://kreis-bad-duerkheim.ppa-duew.jobs/index', places: [Bad Dürkheim]}
+    - {name: Kreishandwerkerschaft Höxter-Warburg, url: 'https://kh-hx.de/kh/jobs/', places: [Brakel, Nieheim, Warburg, Höxter]}
+    - {name: KSI Bochum, url: 'https://www.ksibochum.de/stellenangebote.html', places: [Bochum]}
+    - {name: Kultur123 Stadt Rüsselsheim, url: 'https://kultur123ruesselsheim.de/kultur123/jobs/JOBS-K1325.htm', places: [Rüsselsheim am Main, Rüsselsheim]}
+    - {name: KVHS Ammerland, url: 'https://www.kvhs-ammerland.de/jobs', places: [Bad Zwischenahn, Edewecht, Westerstede, Rastede]}
+    - {name: KVHS Aurich-Norden, url: 'https://kvhs-aurich-norden.de/jobs/dozierende-gesucht', places: [Aurich, Norden]}
+    - {name: KVHS Börde, url: 'https://www.landkreis-boerde.de/landkreis/karriere/oeffentliche-stellenausschreibungen', places: [Wolmirstedt, Haldensleben, Oschersleben]}
+    - {name: KVHS Elbe-Elster, url: 'https://www.lkee.de/Service-Verwaltung/Stellenausschreibungen/weitere-Stellenanzeigen/', places: [Finsterwalde, Elsterwerda, Herzberg]}
+    - {name: KVHS Greiz, url: 'https://www.kvhs-greiz.de/ueber-uns/kursleiter-werden', places: [Zeulenroda-Triebes]}
+    - {name: KVHS Groß-Gerau, url: 'https://www.kvhsgg.de/ueber-uns/stellenangebote/', places: [Groß-Gerau, Mörfelden-Walldorf, Riedstadt, Gernsheim, Kelsterbach, Raunheim]}
+    - {name: KVHS Landkreis Harburg, url: 'https://www.kvhs-harburg.de/jobs/kursleitung-gesucht', places: [Buchholz in der Nordheide, Winsen, Seevetal, Rosengarten, Tostedt]}
+    - {name: KVHS Mansfeld-Südharz, url: 'https://kvhsmshshop.erwachsenenbildung-lsa.de/content/24-freie-stellenjobs', places: [Sangerhausen, Lutherstadt Eisleben, Hettstedt]}
+    - {name: KVHS Nordwestmecklenburg, url: 'https://kreisvolkshochschule-nwm.de/info/kursleiter-werden', places: [Wismar]}
+    - {name: KVHS Northeim, url: 'https://www.kvhs-northeim.de/ueber-uns/kursleitende-gesucht', places: [Northeim, Uslar]}
+    - {name: KVHS Oberspreewald-Lausitz, url: 'https://www.osl-online.de/seite/91028/stellenausschreibungen.html', places: [Senftenberg]}
+    - {name: KVHS Peine, url: 'https://www.kvhs-peine.de/wir-ueber-uns/stellenangebote', places: [Peine]}
+    - {name: KVHS St. Wendel, url: 'https://www.landkreis-st-wendel.de/bekanntmachungen-und-stellenangebote/stellenangebote', places: [St. Wendel]}
+    - {name: KVHS Uckermark, url: 'https://www.kvhs-uckermark.de/fuer-dozenten/wir-suchen-sie', places: [Angermünde, Templin, Prenzlau]}
+    - {name: KVHS Uelzen-Lüchow-Dannenberg, url: 'https://www.allesbildung.de/ueber-uns/jobs-und-stellenangebote', places: [Uelzen]}
+    - {name: KVHS Vechta, url: 'https://www.kvhs-vechta.de/informationen/stellenausschreibung', places: [Vechta, Lohne, Visbek]}
+    - {name: KVHS Waldeck-Frankenberg, url: 'https://www.vhs-waldeck-frankenberg.de/bewerbung-als-kursleitung', places: [Korbach, Bad Arolsen, Bad Wildungen, Frankenberg]}
+    - {name: KVHS Wesermarsch, url: 'https://www.kvhs-wesermarsch.de/ueber-uns/arbeiten-bei-der-kvhs', places: [Brake, Nordenham]}
+    - {name: KVHS-Oberspreewald-Lausitz, url: 'https://www.osl-online.de/seite/696783/stellenausschreibungen-externer-partner.html', places: [Senftenberg]}
+    - {name: Kölner Wirtschaftsfachschule (WIFA), url: 'https://wifa.de/karriere/', places: [Bonn, Schmallenberg, Sinzig]}
+    - {name: Landkreis Holzminden, url: 'https://www.landkreis-holzminden.de/landkreis/job-karriere/stellenangebote/', places: [Holzminden, Bodenwerder, Stadtoldendorf]}
+    - {name: Landkreis Sonneberg, url: 'https://www.mein-check-in.de/kreis-sonneberg/stellenangebote', places: [Sonneberg], link_contains: /kreis-sonneberg/position-}
+    - {name: Landkreis Vorpommern-Rügen, url: 'https://www.lk-vr.de/Willkommen/Karriere/Stellenausschreibungen-Eigenbetriebe-und-Verb%C3%A4nde/', places: [Bergen auf Rügen, Ribnitz-Damgarten, Stralsund, Grimmen]}
+    - {name: 'LEB Niedersachsen, Göttingen', url: 'https://goettingen.leb-niedersachsen.de/stellenangebote.html', places: [Bad Gandersheim, Göttingen, Northeim, Herzberg am Harz, Einbeck, Goslar]}
+    - {name: 'LEB Niedersachsen, Weser-Ems Nord', url: 'https://leb-niedersachsen.de/stellenausschreibungen.html', places: [Großenkneten, Bad Zwischenahn, Apen, Bunde, Hannover, Wallenhorst]}
+    - {name: Lebenswelt Berlin, url: 'https://lebenswelt-ggmbh.jobs.personio.de/', places: [Berlin], link_contains: /job/}
+    - {name: Lehmbaugruppe Augsburg, url: 'https://lehmbau.softgarden.io/de/widgets/jobs', places: [Augsburg, Neu-Ulm, Günzburg], link_contains: /job/}
+    - {name: Lehmbaugruppe Leipzig, url: 'https://karriere.lehmbaugruppe.de/', places: [Leipzig]}
+    - {name: Lern Point, url: 'https://lernpoint-ev.de/lern-point-e-v/jobs/', places: [Friedberg]}
+    - {name: Lern- und Förderzentrum Bruchsal, url: 'https://www.lfz1.de/Stellenangebote', places: [Bretten, Bruchsal, Bad Schönborn, Oberderdingen, Stutensee]}
+    - {name: LernakademieDarmstadt LAD, url: 'https://www.lernakademie-darmstadt.de/jobs/', places: [Darmstadt]}
+    - {name: LernArt, url: 'https://www.lernart-krefeld.de/karriere/', places: [Krefeld]}
+    - {name: Lernimpuls Witten, url: 'https://lernimpulsev.de/de/uber-den-verein/stellenangebote', places: [Witten]}
+    - {name: Lernstudio Bochum LS, url: 'https://www.lernstudio-bochum.de/jobs/', places: [Bochum]}
+    - {name: Lernstudio Wattenscheid, url: 'https://www.lernstudio-wattenscheid.de/unternehmen/jobs.html', places: [Bochum]}
+    - {name: low-tec Düren, url: 'https://low-tec.de/wer-wir-sind/jobs', places: [Aachen, Stolberg, Monschau, Eschweiler, Düren]}
+    - {name: Ludgerus Werk Lohne (VHS), url: 'https://www.ludgerus-werk.de/service/stellenangebote', places: [Lohne]}
+    - {name: Ludwig Fresenius Schulen, url: 'https://karriere.crf-education.com/stellenangebote/', places: [Chemnitz, Berlin, Ahrensburg, Lübeck, Flensburg, Oldenburg]}
+    - {name: M.I.Q.-Bildung, url: 'https://miq-bildung.de/job/', places: [Berlin]}
+    - {name: Mannheimer Abendakademie und VHS, url: 'https://www.abendakademie-mannheim.de/fuer-kursleiterinnen/stellenausschreibungen', places: [Mannheim, Reilingen, Hockenheim]}
+    - {name: Margarete-Klug-Bildungswerk, url: 'https://www.awo-hs.de/jobs/', places: [Übach-Palenberg]}
+    - {name: MASK Zentrum Nürnberg, url: 'https://maskzentrum.de/karriere/', places: [Nürnberg]}
+    - {name: Mook wat Hamburg, url: 'https://mookwat.de/stellenangebote/', places: [Hamburg]}
+    - {name: Mozaik Bildungszentrum, url: 'https://www.mozaikbildung.de/jobs', places: [Gelsenkirchen]}
+    - {name: Multikulturelles Forum, url: 'https://www.multikulti-forum.de/de/stellenangebote', places: [Düsseldorf, Lünen, Dortmund, Hamm, Köln, Bergkamen]}
+    - {name: Münchner Bildungswerk, url: 'https://www.muenchner-bildungswerk.de/stellenangebote', places: [München]}
+    - {name: Münchner Volkshochschule, url: 'https://www.mvhs.de/ueber-uns/stellenangebote', places: [München]}
+    - {name: Navitas, url: 'https://www.navitas-ggmbh.de/jobs-karriere/', places: [Berlin]}
+    - {name: NESTOR Bildungsinstitut, url: 'https://www.nestor-bildung.de/nestor/karriere', places: [Bautzen, Artern, Bernau bei Berlin, Oranienburg, Neuruppin, Mönchengladbach]}
+    - {name: NetBil Bildungs- und Beratungszentrum, url: 'https://www.netbil.de/karriere/', places: [Berlin]}
+    - {name: Netzwerk für Menschen (BdW), url: 'https://netzwerk-fuer-menschen.dvinci-hr.com/de/jobs/iframe', places: [Neubrandenburg, Schwerin, Lübz], link_contains: /jobs/}
+    - {name: Neue Arbeit Saar, url: 'https://www.neue-arbeit-saar.de/unternehmen/stellenangebote.html', places: [Saarbrücken]}
+    - {name: Noris-Arbeit Nürnberg, url: 'https://www.noa-nuernberg.de/karriere-stellenangebote/', places: [Nürnberg]}
+    - {name: Oberlinhaus Freudenstadt, url: 'https://oberlinhaus-fds.de/karriere/', places: [Freudenstadt]}
+    - {name: Omega Institut, url: 'https://www.omegainstitut.de/jobs', places: [Oberursel]}
+    - {name: Oskar Kämmer Schule, url: 'https://www.oks.de/karriere'}
+    - {name: P&S Praxis und Seminare, url: 'https://www.punds.info/karriere/stellenausschreibungen/', places: [Lichtenfels, Hof, Coburg, Sonneberg]}
+    - {name: Paritätisches Bildungswerk Bremen, url: 'https://www.pbwbremen.de/karriere/', places: [Bremen]}
+    - {name: Peart Sprachenschule, url: 'https://www.peart-sprachen.de/jobs/', places: [Esslingen am Neckar]}
+    - {name: Peters Bildungsgruppe, url: 'https://www.peters-bg.de/Stellenmarkt-1-387.htm'}
+    - {name: Prisma Bildungsplattform Hagen, url: 'https://prisma-bp.de/aktuelles/stellenangebote', places: [Hagen, Schwerte, Lüdenscheid, Iserlohn, Köln, Wuppertal]}
+    - {name: Private Handelsschule Stendal (inlingua), url: 'https://www.inlingua-stendal.de/firmenservice/stellenboerse-internationale-talente/', places: [Stendal]}
+    - {name: Privatschule Kaulbach, url: 'https://www.privatschule-kaulbach.de/index.php/karriere', places: [Bensheim, Wald-Michelbach]}
+    - {name: ProfeS, url: 'https://profes-gmbh.eu/jobs/', places: [Landau in der Pfalz, Germersheim, Römerberg, Schwegenheim, Edenkoben, Wörth am Rhein]}
+    - {name: PROFIL KOLLEG, url: 'https://www.profil-kolleg.de/karriere/stellenangebote/', places: [Laichingen, Burgau, Blaustein, Blaubeuren, Leipheim, Dietenheim]}
+    - {name: PZ Pädagogisches Zentrum Pforzheim, url: 'https://sprachschule-pforzheim.de/de/karriere/', places: [Bretten, Pforzheim]}
+    - {name: QCW Eisenhüttenstadt, url: 'https://qcw.de/karriere/', places: [Eisenhüttenstadt]}
+    - {name: QEW Bildungszentrum, url: 'https://www.qew-bildungszentrum.de/perspektiven/stellenangebote/', places: [Karlsruhe]}
+    - {name: Rahn Berufliche Bildung Nienburg, url: 'https://www.rahn-beruflichebildung.de/stellenangebote', places: [Nienburg]}
+    - {name: Rahn Education, url: 'https://rahn-education.dvinci-easy.com/de/jobs', places: [Oschersleben], link_contains: /jobs/}
+    - {name: RBZ Eckert Schulen, url: 'https://www.eckert-schulen.de/karriere/stellenangebote', places: [Dresden, Annaberg-Buchholz, Lübeck, Laatzen, Duisburg, Augsburg]}
+    - {name: RE/init, url: 'https://www.reinit.de/jobs/', places: [Marl, Recklinghausen, Haltern am See]}
+    - {name: Reistrommel Berlin, url: 'https://reistrommel-ev.de/karriere/', places: [Berlin]}
+    - {name: ridaf Reutlingen, url: 'https://ridaf.org/46-de-Jobs.html', places: [Reutlingen]}
+    - {name: RUHRWERKSTATT Kultur-Arbeit im Revier, url: 'https://www.ruhrwerkstatt.net/stellenangebote/', places: [Oberhausen]}
+    - {name: Saarpfalz-Kreis, url: 'https://www.saarpfalz-kreis.de/karriere/', places: [Homburg]}
+    - {name: Salo Nordwest, url: 'https://salo-ag.onlyfy.jobs/de', places: [Lüneburg], link_contains: /job/}
+    - {name: SBB Hamburg, url: 'https://www.sbb-hamburg.de/stellenangebote/', places: [Hamburg]}
+    - {name: SBB Kompetenz, url: 'https://www.sbb-nord.de/sbb-kompetenz/jobs'}
+    - {name: Schiller VHS Kreis Ludwigsburg, url: 'https://www.schiller-vhs.de/de/33/stellenboerse0.html', places: [Bietigheim-Bissingen, Gerlingen, Ditzingen, Marbach am Neckar, Korntal-Münchingen, Großbottwar]}
+    - {name: Sprach- und Integrationsschule (SIS ), url: 'https://sis-ev.com/praktika-jobs/', places: [Berlin]}
+    - {name: Sprachakademie Hannover, url: 'https://www.sprachakademie.org/karriere-2/', places: [Hannover]}
+    - {name: Sprache & Bildung, url: 'https://www.sprache-und-bildung.de/karriere.php', places: [Kassel, Wolfhagen, Limburg, Eschwege, Marburg, Biedenkopf]}
+    - {name: Sprachen Prisma Augsburg, url: 'https://www.sprachenprisma.de/bewerbungen/', places: [Augsburg, Zusmarshausen]}
+    - {name: Sprachenakademie Aachen, url: 'https://www.spraachen.org/de/sprachenakademie/stellenausschreibungen/studentischer-mitarbeiter-pruefungszentrum/', places: [Aachen]}
+    - {name: SprachHaus, url: 'https://www.sprachhaus.com/stellenangebote', places: [Köln]}
+    - {name: Sprachinstitut Alterlingua, url: 'https://alterlingua.net/jobs/', places: [Augsburg, Weßling, Lauingen, Eching, Krumbach, Nördlingen]}
+    - {name: Sprachinstitute Tübingen und Reutlingen (IB), url: 'https://sit-sis.de/ueber-uns/jobs', places: [Tübingen]}
+    - {name: SprachKomm, url: 'https://www.sprachkomm.de/ueber-uns/jobs/', places: [Mönchengladbach]}
+    - {name: Sprachschule Deutsch richtig, url: 'https://deutsch-richtig.de/jobs/', places: [Ludwigsburg, Korntal-Münchingen, Asperg, Markgröningen, Leipzig, Bietigheim-Bissingen]}
+    - {name: Sprachschule Dr. Ridder, url: 'https://dr-ridder.de/wir-suchen-sie', places: [Mainz]}
+    - {name: Sprachzentrum ProfiL, url: 'https://www.sprachzentrum-profil.de/sprachschule/stellenangebote/', places: [Mainz, Wiesbaden]}
+    - {name: SR Bildungszentrum Wismar, url: 'https://www.bz-wismar.de/%C3%BCber-uns/karriere/', places: [Wismar]}
+    - {name: Stadt Erkrath, url: 'https://www.erkrath.de/rathaus-politik/verwaltung/stellenangebote-und-vergaben', places: [Erkrath]}
+    - {name: Stadt Fulda, url: 'https://karriere-stadt.fulda.de/jobs', places: [Fulda]}
+    - {name: Stadt Ingolstadt, url: 'https://www.ingolstadt.de/Karriere/Aktuelle-Stellenangebote/', places: [Ingolstadt]}
+    - {name: Stadt Köln, url: 'https://www.stadt-koeln.de/politik-und-verwaltung/jobs/index.html', places: [Köln]}
+    - {name: Stadt Lippstadt, url: 'https://bewerbung.lippstadt.de/', places: [Warstein]}
+    - {name: Stadt Marl, url: 'https://karriere.marl.de/index.php?ac=start', places: [Marl]}
+    - {name: Stadt Mülheim an der Ruhr, url: 'https://cms.muelheim-ruhr.de/rathaus/karriere/ausbildungs-und-stellenangebote/stellenangebote', places: [Mülheim an der Ruhr]}
+    - {name: Stadt Oberhausen, url: 'https://www.oberhausen.de/de/index/rathaus/verwaltung/burgerservice-offentliche-ordnung-personal-und-it/personal-und-organisation/personalwirtschaft/stellenausschreibung.php', places: [Oberhausen]}
+    - {name: Stadt Offenbach, url: 'https://www.offenbach.de/eko-jobs', places: [Offenbach am Main]}
+    - {name: Stadt Regensburg, url: 'https://www.regensburg.de/rathaus/karriere-und-ausbildung', places: [Regensburg]}
+    - {name: Stadt Unna, url: 'https://www.unna.de/karriere', places: [Unna]}
+    - {name: Stadt Villingen-Schwenningen, url: 'https://recruitingapp-5216.de.umantis.com/Jobs/1?lang=ger&ContentOnly=', places: [Villingen-Schwenningen], link_contains: /Description/}
+    - {name: Stadtteil-Schule, url: 'https://www.stadtteil-schule.de/jobs/', places: [Dortmund]}
+    - {name: 'startHaus, innovative Pädagogik', url: 'https://www.starthaus.org/starthaus_jobs.htm', places: [Offenbach am Main]}
+    - {name: STB Software Training Beratung, url: 'https://www.stb-bildung.de/jobs.php', places: [Bremen]}
+    - {name: Stiftung Kurdische Kultur, url: 'https://stiftung-kurdische-kultur.de/karriere/', places: [Berlin]}
+    - {name: Strausberger Bildungs- und Sozialwerk, url: 'https://www.sbsw-online.de/jobs/', places: [Luckenwalde, Ludwigsfelde, Strausberg]}
+    - {name: Studio Mondiale Sprachenschule, url: 'https://www.mondiale.de/de/stellenangebote/', places: [Darmstadt]}
+    - {name: Study in Germany Rostock, url: 'https://www.study-in-germany-info.de/karriere/', places: [Rostock]}
+    - {name: Städt. Volkshochschule Crailsheim, url: 'https://crailsheim.bewerbung.dvvbw.de/2485-erzieher-w-m-d/de/job.html', places: [Crailsheim]}
+    - {name: SWIFF Förderungszentrum, url: 'https://www.swiff-online.de/job-praktikum/', places: [Neuss]}
+    - {name: TANDEM Bielefeld, url: 'https://tandem-bielefeld.de/jobboerse/', places: [Bielefeld]}
+    - {name: Target, url: 'https://www.target-gmbh.com/index.php/ueber-uns/karriere', places: [Trier, Wittlich, Sinzig, Thalfang, Bitburg, Mendig]}
+    - {name: TASys, url: 'https://www.tasys-academy.de/stellenangebote/', places: [Altenstadt]}
+    - {name: taylorix institut Saarbrücken, url: 'https://www.taylorix-institut.com/job-und-karriere', places: [Saarbrücken]}
+    - {name: TERTIA Berufsförderung, url: 'https://tertia.onlyfy.jobs/de', places: [Euskirchen, Erkelenz, Saarlouis, Köthen, Bitterfeld-Wolfen, Dessau-Roßlau], link_contains: /job/}
+    - {name: tricos Bildung & Coaching, url: 'https://tricos-bildung.de/ueber-uns/karriere', places: [Stuttgart, Heilbronn, Waiblingen, Schwaikheim, Ludwigsburg, Esslingen am Neckar]}
+    - {name: TUH Bildungszentrum, url: 'https://www.tuh-bildung.de/stellenangebote', places: [Berlin]}
+    - {name: Türkische Gemeinde in Schleswig-Holstein, url: 'http://www.tgsh.de/index.php?page=job&lang=de', places: [Lübeck, Kiel, Elmshorn, Neumünster, Pinneberg]}
+    - {name: Ullrich Akademie, url: 'https://ullrich-gruppe.de/karriere', places: [Kaufungen]}
+    - {name: USS impuls, url: 'https://www.uss.de/uss/stellenangebote/', places: [Heilbronn, Sinsheim, Baden-Baden, Bruchsal, Offenbach am Main, Mannheim]}
+    - {name: VAKS Siegen, url: 'https://www.vaks.info/jobs/', places: [Siegen]}
+    - {name: Verband der Volkshochschulen des Saarlandes, url: 'https://vhs-saar.de/stellenanzeigen/', places: [Lebach]}
+    - {name: Verein für Internationale Jugendarbeit Württemberg, url: 'https://www.vij-wuerttemberg.de/karriere', places: [Stuttgart]}
+    - {name: VFBB Speyer, url: 'https://www.vfbb-speyer.net/karriere/', places: [Speyer]}
+    - {name: VHS Ahaus, url: 'https://www.vhs-aktuellesforum.de/ueber-uns/vhs-team-1/stellenangebote', places: [Vreden, Ahaus, Stadtlohn]}
+    - {name: 'VHS Alpen, Rheinberg, Sonsbeck, Xanten', url: 'https://www.vhs-rheinberg.de/ueber-uns/kursleitungen-gesucht', places: [Rheinberg, Xanten, Alpen, Sonsbeck]}
+    - {name: VHS Altenburger Land, url: 'https://www.vhs-altenburgerland.de/ueber-uns/kursleiter-werden', places: [Altenburg]}
+    - {name: VHS Arberland, url: 'https://www.vhs-arberland.de/das-sind-wir/stellenangebote', places: [Regen]}
+    - {name: VHS Arnsberg/Sundern, url: 'https://www.vhs-arnsberg-sundern.de/ihre-vhs/stellenausschreibung', places: [Arnsberg]}
+    - {name: VHS Arnstadt-Ilmenau, url: 'https://www.vhs-ilm-kreis.de/ueber-uns/kursleitende-gesucht', places: [Ilmenau]}
+    - {name: VHS Aschaffenburg, url: 'https://www.vhs-aschaffenburg.de/ueber-uns/jobs-karriere', places: [Miltenberg, Aschaffenburg]}
+    - {name: VHS Baar, url: 'https://vhs-baar.de/gesucht', places: [Donaueschingen]}
+    - {name: 'VHS Bad Driburg, Brakel, Nieheim, Steinheim', url: 'https://www.vhs-driburg.de/service/stellenangebote', places: [Nieheim, Bad Driburg, Brakel, Steinheim]}
+    - {name: VHS Bad Kissingen und Hammelburg, url: 'https://www.vhs-kisshab.de/stellenangebote', places: [Bad Kissingen]}
+    - {name: VHS Bad Mergentheim, url: 'https://www.vhsmgh.de/ihre-vhs/kursleiterin-kursleiter-werden', places: [Bad Mergentheim, Weikersheim, Niederstetten, Igersheim]}
+    - {name: VHS Bad Oldesloe, url: 'https://www.badoldesloe.de/Politik-und-Verwaltung/Karriere-Stellenangebote/Stellenangebote/', places: [Bad Oldesloe]}
+    - {name: VHS Bad Urach-Münsingen, url: 'https://www.biosphaerenvolkshochschule.de/ueber-uns/stellenangebote', places: [Bad Urach]}
+    - {name: VHS Baden-Baden, url: 'https://www.vhs-baden-baden.de/dozentenbereich/ihr-login-als-dozent/wir-suchen', places: [Baden-Baden]}
+    - {name: VHS Badische Bergstraße, url: 'https://www.vhs-bb.de/jobs/', places: [Weinheim, Hirschberg an der Bergstraße, Gorxheimertal, Heddesheim, Schriesheim, Hemsbach]}
+    - {name: VHS Balingen, url: 'https://www.vhs-balingen.de/team/jobs', places: [Balingen]}
+    - {name: VHS Beckum-Wadersloh, url: 'https://www.beckum.de/rathaus-service/verwaltung/jobs-karriere/stellenangebote/', places: [Beckum, Wadersloh]}
+    - {name: VHS Beilngries, url: 'https://www.vhs-beilngries.de/kursleitersuche', places: [Beilngries]}
+    - {name: VHS Bergheim, url: 'https://www.vhs-bergheim.de/kontakt/dozentenbewerbung', places: [Bergheim, Bedburg, Elsdorf, Kerpen]}
+    - {name: VHS Bergisch Land, url: 'https://www.vhs-bergisch-land.de/ueber-uns/jobs-an-der-vhs', places: [Leichlingen, Burscheid, Wermelskirchen]}
+    - {name: VHS Bergkamen, url: 'https://www.bergkamen.de/rat-verwaltung-finanzen-stadtinfos/anliegen-von-a-z/anliegen-lebenslagen-o-s/stellenangebote/', places: [Bergkamen]}
+    - {name: VHS Bezirk Schwetzingen, url: 'https://www.vhs-schwetzingen.de/wir-suchen-sie/', places: [Schwetzingen, Oftersheim, Plankstadt, Ketsch, Brühl]}
+    - {name: VHS Biberach an der Riß, url: 'https://www.mein-check-in.de/biberach-riss/stellenangebote', places: [Biberach an der Riß], link_contains: /biberach-riss/position-}
+    - {name: VHS Bielefeld, url: 'https://karriere.bielefeld.de/stellenangebote.html', places: [Bielefeld]}
+    - {name: VHS Bingen, url: 'https://www.vhs-bingen.de/karriere/', places: [Bingen am Rhein]}
+    - {name: VHS Bitburg, url: 'https://www.bitburg.de/karriere/stellenausschreibungen/', places: [Bitburg]}
+    - {name: VHS Bornheim/Alfter, url: 'https://www.vhs-bornheim-alfter.de/kontakt/dozentenbewerbung', places: [Bornheim]}
+    - {name: VHS Braunschweig, url: 'https://www.vhs-braunschweig.de/kl-jobs', places: [Braunschweig]}
+    - {name: VHS Bremerhaven, url: 'https://www.vhs-bremerhaven.de/ihre-vhs/kursleiterin-werden/', places: [Bremerhaven]}
+    - {name: VHS Brilon-Marsberg-Olsberg, url: 'https://www.vhs-bmo.de/service/kursleitung-werden', places: [Marsberg, Brilon, Olsberg]}
+    - {name: VHS Buchen, url: 'https://www.vhs-buchen.de/wir-suchen/', places: [Buchen]}
+    - {name: VHS Buxtehude, url: 'https://www.staedtischebetriebe-buxtehude.de/jobs', places: [Buxtehude]}
+    - {name: VHS Böblingen-Sindelfingen, url: 'https://www.vhs-aktuell.de/jobs', places: [Sindelfingen]}
+    - {name: VHS Calw, url: 'https://www.vhs-calw.de/ueber-uns/wir-suchen-sie', places: [Bad Wildbad, Calw, Bad Liebenzell, Althengstett]}
+    - {name: VHS Celle, url: 'https://www.vhs-celle.de/ueber-uns/karriere', places: [Celle]}
+    - {name: VHS Coburg, url: 'https://www.vhs-coburg.net/karriere', places: [Coburg]}
+    - {name: VHS Coesfeld, url: 'https://www.coesfeld.de/stadt/karriere', places: [Coesfeld, Billerbeck]}
+    - {name: VHS Cuxhaven, url: 'https://www.cuxhaven.de/jobs-ausbildung-und-studium/ausbildungsangebote.html', places: [Stade, Cuxhaven]}
+    - {name: VHS Darmstadt, url: 'https://www.darmstadt-vhs.de/ueber-uns/karriere', places: [Darmstadt]}
+    - {name: VHS Darmstadt-Dieburg, url: 'https://lk-darmstadt-dieburg.onlyfy.jobs/de', places: [Weiterstadt, Dieburg, Pfungstadt, Groß-Umstadt, Groß-Zimmern, Griesheim], link_contains: /job/}
+    - {name: VHS Delmenhorst, url: 'https://www.vhs-delmenhorst.de/service/stellenangebote', places: [Delmenhorst]}
+    - {name: VHS der Gemeinden im Landkreis Roth, url: 'https://www.vhs-roth.de/superkraft', places: [Roth]}
+    - {name: VHS der Hansestadt Rostock, url: 'https://www.vhs-hro.de/projekte/kursleitung-werden', places: [Rostock, Bad Doberan]}
+    - {name: VHS Detmold-Lemgo, url: 'https://www.vhs-detmold-lemgo.de/ueber-uns/stellenangebote', places: [Lemgo, Detmold]}
+    - {name: VHS Diemel-Egge-Weser, url: 'https://www.warburg.de/Rathaus/Stellenangebote/', places: [Warburg]}
+    - {name: 'VHS Dinslaken, Voerde, Hünxe', url: 'https://vhs-dinslaken.de/Kursleitung', places: [Dinslaken]}
+    - {name: VHS Donauwörth, url: 'https://www.vhs-don.de/vhs-don/kursleiter-werden', places: [Donauwörth]}
+    - {name: VHS Dormagen, url: 'https://www.dormagen.de/rathaus-online/ausbildung-stellen-bei-der-stadt', places: [Dormagen]}
+    - {name: VHS Dresden, url: 'https://vhs-dresden.de/ueber-uns/jobs', places: [Dresden]}
+    - {name: 'VHS Dülmen, Haltern am See, Havixbeck', url: 'https://www.duelmen.de/stellenangebote', places: [Haltern am See]}
+    - {name: VHS Düsseldorf, url: 'https://karriere.duesseldorf.de/stellenangebote', places: [Düsseldorf]}
+    - {name: VHS Essen, url: 'https://www.vhs-essen.de/service/stellenangebote_fuer_kursleitende/stellenangebote_fuer_kursleitende.de.html', places: [Essen]}
+    - {name: VHS Esslingen, url: 'https://www.vhs-esslingen.de/faq/stellenangebote', places: [Esslingen am Neckar]}
+    - {name: VHS Fichtelgebirge, url: 'https://www.vhs-fichtelgebirge.de/stellenangebote/karriere', places: [Selb, Marktredwitz]}
+    - {name: VHS Filderstadt, url: 'https://arbeiten.filderstadt.de/offene-stellen', places: [Filderstadt]}
+    - {name: VHS Frankenthal, url: 'https://www.vhs-ft.de/dozentinnen-gesucht', places: [Frankenthal]}
+    - {name: VHS Frankfurt am Main, url: 'https://vhs.frankfurt.de/de/jobs', places: [Frankfurt am Main]}
+    - {name: VHS Frechen, url: 'https://www.vhs-frechen.de/kontakt/wir-suchen-kursleitende', places: [Frechen]}
+    - {name: VHS Freyung-Grafenau, url: 'https://www.vhs-freyung-grafenau.de/informationen/dozentenbewerbung', places: [Waldkirchen, Freyung, Grafenau]}
+    - {name: VHS für den LK Cloppenburg, url: 'https://www.vhs-cloppenburg.de/stellenangebote/', places: [Cloppenburg, Friesoythe, Löningen, Essen]}
+    - {name: VHS Fürth, url: 'https://www.vhs-fuerth.de/kursleiter-werden', places: [Fürth]}
+    - {name: VHS Garmisch-Partenkirchen, url: 'https://www.vhs-gap.de/infocenter/kursleiter-werden', places: [Garmisch-Partenkirchen]}
+    - {name: VHS Geislingen, url: 'https://www.geislingen.de/de/buerger/rathaus-info/stadtverwaltung/stellenangebote', places: [Geislingen an der Steige]}
+    - {name: VHS Gelsenkirchen, url: 'https://www.gelsenkirchen.de/de/Rathaus/Karriere/Stellenangebote/', places: [Gelsenkirchen]}
+    - {name: VHS Gröbenzell, url: 'https://www.vhs-groebenzell.de/jobboerse', places: [Gröbenzell]}
+    - {name: VHS Göppingen, url: 'https://www.goeppingen.de/start/lernen/unsere+stellenangebote.html', places: [Göppingen]}
+    - {name: VHS Görlitz, url: 'https://www.vhs-goerlitz.de/karriere', places: [Görlitz]}
+    - {name: VHS Göttingen Osterode, url: 'https://vhs-goettingen.de/ueber-uns/jobs', places: [Hann. Münden, Göttingen, Duderstadt, Osterode am Harz]}
+    - {name: VHS Gütersloh, url: 'https://karriere.guetersloh.de/arbeitgeber/stellenangebote.php', places: [Gütersloh]}
+    - {name: VHS Haar, url: 'https://www.vhs-haar.de/stellenangebote', places: [Haar]}
+    - {name: VHS Hameln-Pyrmont, url: 'https://karriere.hameln-pyrmont.de/index.php/stellenangebote/', places: [Hameln]}
+    - {name: VHS Hanau, url: 'https://www.vhs-hanau.de/stellenmarkt', places: [Hanau]}
+    - {name: VHS Hannover Land, url: 'https://www.vhs-hannover-land.de/ueber-uns/karriere', places: [Wedemark, Burgwedel, Garbsen, Wunstorf, Neustadt am Rübenberge]}
+    - {name: VHS Hattingen, url: 'https://www.hattingen.de/stadt_hattingen/Rathaus/Stellenangebote%20und%20Ausbildungspl%C3%A4tze/Stellenangebote/', places: [Hattingen]}
+    - {name: VHS Heide, url: 'https://karriere.heide.de/arbeiten-bei-der-stadt/jobs-bewerbung.html', places: [Heide]}
+    - {name: VHS Heidekreis, url: 'https://www.vhs-heidekreis.de/info/stellenanzeigen/', places: [Walsrode]}
+    - {name: VHS Heidelberg, url: 'https://www.vhs-hd.de/ueber-uns/jobs', places: [Heidelberg]}
+    - {name: VHS Heilbronn, url: 'https://www.vhs-heilbronn.de/stellenangebote/', places: [Heilbronn]}
+    - {name: VHS Herne, url: 'https://www.mein-check-in.de/herne/stellenangebote', places: [Herne], link_contains: /herne/position-}
+    - {name: VHS Herrenberg, url: 'https://www.vhs.herrenberg.de/ueber-uns-1/stellenangebote', places: [Herrenberg]}
+    - {name: VHS Herten, url: 'https://www.herten.de/stellenausschreibungen', places: [Herten]}
+    - {name: VHS Herzogenaurach, url: 'https://www.vhs-herzogenaurach.de/offene-stellen-unterrichten-mit-leidenschaft', places: [Herzogenaurach]}
+    - {name: VHS Hochtaunus, url: 'https://www.vhs-hochtaunus.de/ueber-uns/bewerbung-als-vhs-dozentin.html', places: [Oberursel, Steinbach, Königstein im Taunus, Friedrichsdorf, Kronberg im Taunus, Usingen]}
+    - {name: VHS Hofer Land, url: 'https://www.vhshoferland.de/stellenangebote', places: [Hof]}
+    - {name: VHS Hunsrück, url: 'https://www.kirchberg-hunsrueck.de/de/rathaus/karriere/', places: [Simmern, Kirchberg, Rheinböllen, Boppard, Emmelshausen, Kastellaun]}
+    - {name: VHS Ibbenbüren, url: 'https://www.ibbenbueren.de/%C3%9Cber-uns/Stellenausschreibungen/', places: [Ibbenbüren]}
+    - {name: VHS im Kreis Herford, url: 'https://vhsimkreisherford.de/infocenter/stellenangebote/', places: [Bünde, Rödinghausen, Herford, Hiddenhausen, Enger, Vlotho]}
+    - {name: VHS im Landkreis Unterallgäu, url: 'https://www.vhs-ua.de/kursleiter/-in-gesucht/allgemeine-informationen', places: [Mindelheim, Bad Wörishofen]}
+    - {name: VHS im Norden des Landkreises München, url: 'https://www.vhs-nord.de/ueber-uns/stellenangebote', places: [Garching b. München]}
+    - {name: VHS Ingolstadt, url: 'https://www.ingolstadt.de/Karriere/', places: [Ingolstadt]}
+    - {name: VHS Jülicher Land, url: 'https://www.juelich.de/stellenangebote', places: [Jülich]}
+    - {name: VHS Kaarst-Korschenbroich, url: 'https://www.vhs-kk.de/ueber-uns/stellenangebot', places: [Kaarst]}
+    - {name: VHS Kaiserslautern, url: 'https://www.vhs-kaiserslautern.de/ueber-uns/stellenangebote', places: [Kaiserslautern]}
+    - {name: VHS Kaltenkirchen-Südholstein, url: 'https://www.vhskaltenkirchen.de/stellenangebote', places: [Kaltenkirchen]}
+    - {name: VHS Kaufering, url: 'https://www.kaufering.de/karriere', places: [Kaufering]}
+    - {name: VHS Kitzingen, url: 'https://www.mein-check-in.de/kitzingen-info/stellenangebote', places: [Kitzingen], link_contains: /kitzingen-info/position-}
+    - {name: VHS Kleve, url: 'https://www.kleve.de/stadt-kleve/verwaltung-und-politik/stadtverwaltung/karriereportal/stellenangebote', places: [Kleve]}
+    - {name: VHS Krefeld, url: 'https://www.krefeld.de/job-portal', places: [Krefeld]}
+    - {name: VHS Kreis Kronach, url: 'https://www.vhs-kronach.de/kursleitung-gesucht', places: [Kronach, Ludwigsstadt]}
+    - {name: VHS Kreis Limburg-Weilburg, url: 'https://www.vhs-limburg-weilburg.de/kontakt/als-dozent-bewerben', places: [Weilburg, Limburg, Löhnberg]}
+    - {name: VHS Künzelsau, url: 'https://www.vhs-kuen.de/info/jobs-karriere', places: [Künzelsau]}
+    - {name: VHS Lahn-Dill, url: 'https://www.vhs-lahn-dill.de/info/jobs/', places: [Dillenburg, Herborn]}
+    - {name: VHS Lahnstein, url: 'https://vhs-lahnstein.de/Artikel/cmx63cfb2474952e.html', places: [Lahnstein, Nastätten]}
+    - {name: VHS Lahr, url: 'https://stellenangebote.lahr.de/Jobs', places: [Lahr]}
+    - {name: VHS Landkreis Aichach-Friedberg, url: 'https://www.vhs-aichach-friedberg.de/ueber-uns/offene-stellen', places: [Friedberg, Aichach, Mering]}
+    - {name: VHS Landkreis Ansbach, url: 'https://www.landkreis-ansbach.de/Landratsamt/Stellenangebote/', places: [Ansbach, Feuchtwangen]}
+    - {name: VHS Landkreis Cham, url: 'https://www.vhs-cham.de/mehr-vhs/stellenboerse', places: [Cham]}
+    - {name: VHS Landkreis Diepholz, url: 'https://www.vhs-diepholz.de/ueber-uns/stellenausschreibungen', places: [Stuhr, Weyhe, Bassum, Twistringen, Syke, Sulingen]}
+    - {name: VHS Landkreis Forchheim, url: 'https://www.vhs-forchheim.de/wir-suchen-1-2', places: [Forchheim]}
+    - {name: VHS Landkreis Gießen, url: 'https://www.vhs-kreis-giessen.de/ueber-uns/jobs-in-der-vhs/', places: [Pohlheim, Laubach, Hungen, Grünberg, Lich, Staufenberg]}
+    - {name: VHS Landkreis Haßberge, url: 'https://www.vhs-hassberge.de/stellenangebote', places: [Haßfurt]}
+    - {name: VHS Landkreis Konstanz, url: 'https://www.vhs-landkreis-konstanz.de/wir-suchen-sie/unsere-stellenangebote', places: [Radolfzell am Bodensee, Konstanz, Stockach, Singen]}
+    - {name: VHS Landkreis Leipzig, url: 'https://www.vhs-lkl.de/karriere/dozentinnen-und-dozenten', places: [Borna, Grimma, Markkleeberg, Geithain, Wurzen]}
+    - {name: VHS Langenfeld, url: 'https://www.langenfeld.de/Startseite/Rat-und-Verwaltung/Verwaltung/Stellenausschreibungen.htm', places: [Langenfeld]}
+    - {name: VHS Langenhagen, url: 'https://www.vhs-langenhagen.de/ueber-uns/jobs', places: [Langenhagen]}
+    - {name: VHS Laupheim, url: 'https://www.laupheim.de/rathaus-service/ausbildung-karriere/stellen-bei-der-stadt', places: [Laupheim]}
+    - {name: VHS Leinfelden-Echterdingen, url: 'https://jobs-le.de/', places: [Leinfelden-Echterdingen]}
+    - {name: VHS Leipzig, url: 'https://karriere.leipzig.de/stellenangebote/', places: [Leipzig]}
+    - {name: VHS Lengerich, url: 'https://www.vhs-lengerich.de/ueber-uns/kursleitungensuche/stellenangebote', places: [Lengerich]}
+    - {name: VHS Lennetal, url: 'https://www.vhs-lennetal.de/ihre-vhs/offene-stellen', places: [Werdohl]}
+    - {name: VHS Leutkirch, url: 'https://www.vhs-leutkirch.de/de/Die-vhs-Leutkirch/vhs-Dozent-werden', places: [Leutkirch im Allgäu]}
+    - {name: VHS Leverkusen, url: 'https://www.vhs-leverkusen.de/ueber-uns/stellenausschreibungen', places: [Leverkusen]}
+    - {name: 'VHS Lilienthal, Grasberg, Ritterhude, Worpswede', url: 'https://www.vhs-lilienthal.de/kurssuche-1/ueber-uns/lehrkraefte-gesucht', places: [Ritterhude, Lilienthal, Grasberg, Worpswede]}
+    - {name: VHS Lingen, url: 'https://www.vhs-lingen.de/ueber-uns/jobs', places: [Spelle, Emsbüren, Salzbergen, Lingen]}
+    - {name: VHS Lippe-Ost, url: 'https://www.vhslippe-ost.de/stellenangebote', places: [Barntrup, Lügde, Schieder-Schwalenberg, Extertal, Blomberg]}
+    - {name: VHS Lippe-West, url: 'https://www.vhs-lw.de/stellenangebote', places: [Leopoldshöhe, Lage, Augustdorf, Oerlinghausen]}
+    - {name: VHS Ludwigsburg, url: 'https://www.vhs-ludwigsburg.de/Kursleitungen-gesucht', places: [Ludwigsburg]}
+    - {name: VHS Lüdenscheid, url: 'https://www.luedentscheiddich.de/stellenangebote/offene-stellen.html', places: [Lüdenscheid]}
+    - {name: VHS Lünen, url: 'https://www.luenen.de/de/rathaus/karriere/', places: [Lünen]}
+    - {name: VHS Main-Taunus-Kreis, url: 'https://www.vhs-mtk.de/kontakt-service/stellenangebote', places: [Hofheim am Taunus, Eschborn, Kriftel, Hochheim am Main, Flörsheim am Main, Hattersheim am Main]}
+    - {name: VHS Mainz, url: 'https://www.vhs-mainz.de/ueber-uns/unsere-stellenangebote/bewerbung-als-dozent-in/', places: [Mainz]}
+    - {name: VHS Marburg-Biedenkopf, url: 'https://www.karriere-marburg-biedenkopf.de/stellenangebote/', places: [Ebsdorfergrund, Biedenkopf, Kirchhain, Marburg, Gladenbach, Stadtallendorf]}
+    - {name: VHS Meerbusch, url: 'https://meerbusch.de/politik-und-verwaltung/arbeiten-bei-der-stadt', places: [Meerbusch]}
+    - {name: VHS Meißen, url: 'https://www.vhs-lkmeissen.de/service/bewerbung-als-kursleiter.html', places: [Radebeul, Meißen, Riesa, Gröditz]}
+    - {name: VHS Memmingen, url: 'https://www.memmingen.de/rathaus/karriere', places: [Memmingen]}
+    - {name: VHS Menden-Hemer-Balve, url: 'https://www.vhs-mhb.de/ueber-uns/offene-stellen', places: [Menden]}
+    - {name: VHS Metzingen-Ermstal, url: 'https://www.vhs-metzingen.de/info/wir-suchen', places: [Metzingen]}
+    - {name: VHS Minden, url: 'https://www.vhs-minden.de/ueber-uns/stellenangebote', places: [Minden]}
+    - {name: VHS Mittelsachsen, url: 'https://www.vhs-mittelsachsen.de/stellenangebote', places: [Döbeln]}
+    - {name: VHS Mittleres Taubertal, url: 'https://www.vhs-mt.de/stellenangebote/', places: [Lauda-Königshofen, Tauberbischofsheim, Grünsfeld]}
+    - {name: VHS Monheim am Rhein, url: 'https://www.monheim.de/service-verwaltung/stellenangebote', places: [Monheim am Rhein]}
+    - {name: VHS Murnau, url: 'https://www.vhs-murnau.de/service/dozenten/innen-gesucht', places: [Murnau a. Staffelsee]}
+    - {name: VHS Murrhardt, url: 'https://www.vhs-murrhardt.de/kursleiter-werden', places: [Murrhardt]}
+    - {name: VHS Mönchengladbach, url: 'https://moenchengladbach-portal.rexx-recruitment.com/stellenangebote.html', places: [Mönchengladbach]}
+    - {name: VHS Mühldorf, url: 'https://www.vhs-muehldorf.de/ueber-uns/stellenangebote', places: [Mühldorf a. Inn]}
+    - {name: VHS Neckarsulm, url: 'https://karriereportal.neckarsulm.de/stellenangebote-und-bewerbungsinformationen/', places: [Neckarsulm]}
+    - {name: VHS Neu-Isenburg, url: 'https://vhs-neu-isenburg.de/neues-menue/dozent-werden', places: [Neu-Isenburg]}
+    - {name: VHS Neumünster, url: 'https://www.neumuenster.de/verwaltung-politik/jobs-und-karriere/stellenanzeigen', places: [Neumünster]}
+    - {name: VHS Neustadt an der Weinstraße, url: 'https://www.neustadt.eu/Karriere/Alle-Stellenangebote/', places: [Neustadt an der Weinstraße]}
+    - {name: VHS Nienburg, url: 'https://www.lk-nienburg.de/buergerservice/karriere/stellenangebote/', places: [Nienburg, Stolzenau, Hoya]}
+    - {name: VHS Norderstedt, url: 'https://www.vhs-norderstedt.de/ueber-uns/stellenangebote', places: [Norderstedt]}
+    - {name: VHS Nördlicher Breisgau, url: 'https://www.vhs-em.de/ueber-uns-1/stellenangebote', places: [Emmendingen, Herbolzheim, Kenzingen, Denzlingen, Reute, Teningen]}
+    - {name: VHS Oberes Nagoldtal, url: 'https://www.vhson.de/ueber-uns-1/kursleitende-gesucht', places: [Nagold]}
+    - {name: VHS Oberhavel, url: 'https://www.oberhavel.de/B%C3%BCrgerservice/Arbeit-und-Beruf/Stellenangebote-des-Landkreises', places: [Oranienburg]}
+    - {name: VHS Ochtrup, url: 'https://www.vhs-ochtrup.de/ueber-uns-1/wir-suchen', places: [Ochtrup, Wettringen, Metelen]}
+    - {name: VHS Oelde-Ennigerloh, url: 'https://www.oelde.de/de/rathaus/karriere/stellenausschreibungen/', places: [Oelde, Ennigerloh]}
+    - {name: VHS Oldenburg, url: 'https://www.vhs-ol.de/ueber-uns/arbeiten-an-der-vhs/dozentinnen-gesucht', places: [Oldenburg, Wardenburg, Hatten]}
+    - {name: VHS Osnabrück, url: 'https://www.vhs-os.de/ueber-uns-1/stellenangebote', places: [Osnabrück]}
+    - {name: VHS Osterholz-Scharmbeck-Hambergen, url: 'https://www.vhs-ohz.de/default-26350793fc', places: [Osterholz-Scharmbeck]}
+    - {name: VHS Ostfildern, url: 'https://ostfildern.helixjobs.com/Allgemein/career', places: [Ostfildern]}
+    - {name: VHS Ostkreis Hannover, url: 'https://www.vhs-ostkreis-hannover.de/ueber-uns/stellenangebote', places: [Isernhagen, Lehrte, Burgdorf, Uetze, Sehnde]}
+    - {name: VHS Overath / Rösrath, url: 'https://www.vhsor.de/ueber-uns/stellenausschreibung', places: [Overath]}
+    - {name: VHS Paderborn, url: 'https://www.paderborn.de/microsite/karriere/index.php', places: [Paderborn]}
+    - {name: VHS Passau, url: 'https://www.vhs-passau.de/ueber-uns/stellenangebote', places: [Passau, Pocking]}
+    - {name: VHS Pforzheim-Enzkreis, url: 'https://www.vhs-pforzheim.de/service/jobs.html', places: [Pforzheim]}
+    - {name: 'VHS Pforzheim-Enzkreis, Kursleitung', url: 'https://www.vhs-pforzheim.de/service/jobs/kursleitung.html', places: [Pforzheim]}
+    - {name: VHS Pfullendorf, url: 'https://www.pfullendorf.de/stadt/rathaus/stadtverwaltung/stellenausschreibung/', places: [Pfullendorf]}
+    - {name: VHS Pinneberg, url: 'https://www.vhs-pinneberg.de/kontakt/jobs', places: [Pinneberg, Rellingen]}
+    - {name: VHS Ravensberg, url: 'https://www.vhs-ravensberg.de/ueber-uns-1/stellenangebote', places: [Halle, Steinhagen, Borgholzhausen, Werther, Versmold]}
+    - {name: VHS Reckenberg-Ems, url: 'https://www.vhs-re.de/jobs-vhs-fare/stellenangebote-der-vhs', places: [Rheda-Wiedenbrück, Herzebrock-Clarholz, Rietberg, Langenberg]}
+    - {name: VHS Region Lüneburg, url: 'https://www.vhs.lueneburg.de/ueber-uns/stellenangebote', places: [Lüneburg]}
+    - {name: VHS Rhein-Erft, url: 'https://www.vhs-rhein-erft.de/ueber-uns/stellenangebote', places: [Hürth, Pulheim, Brühl, Wesseling]}
+    - {name: VHS Rhein-Sieg, url: 'https://www.vhs-rhein-sieg.de/vhs-kursleiterin-werden-2/', places: [Sankt Augustin, Siegburg, Neunkirchen-Seelscheid, Windeck, Hennef, Lohmar]}
+    - {name: 'VHS Rheine, Josef Winckler Zentrum', url: 'https://www.rheine.de/rathaus-service/karriere/stellenausschreibungen/index.html', places: [Rheine]}
+    - {name: VHS Rheinfelden, url: 'https://www.vhs-rheinfelden.de/stellenangebote', places: [Rheinfelden]}
+    - {name: VHS Rheingau-Taunus, url: 'https://www.vhs-rtk.de/ueber-uns/stellenausschreibungen', places: [Bad Schwalbach, Taunusstein, Eltville am Rhein, Geisenheim, Oestrich-Winkel, Idstein]}
+    - {name: VHS Rosenheim, url: 'https://karriere.rosenheim.de/', places: [Rosenheim, Raubling, Brannenburg]}
+    - {name: VHS Rur-Eifel, url: 'https://www.dueren.de/verwaltung-politik/arbeitgeberin-stadt-dueren/stellenportal', places: [Düren]}
+    - {name: VHS Saarlouis, url: 'https://www.saarlouis.de/rathaus/karriere/stellenangebote/', places: [Saarlouis]}
+    - {name: VHS Schorndorf, url: 'https://www.vhs-schorndorf.de/jobboerse', places: [Schorndorf]}
+    - {name: VHS Schramberg, url: 'https://www.schramberg.de/de/jobportal/jobs.php', places: [Schramberg]}
+    - {name: VHS Schwarzachtal, url: 'https://www.vhs-schwarzachtal.de/ihre-vhs/wir-suchen', places: [Feucht, Altdorf b. Nürnberg, Winkelhaid]}
+    - {name: VHS Schweinfurt, url: 'https://www.mein-check-in.de/schweinfurt/stellenangebote', places: [Schweinfurt], link_contains: /schweinfurt/position-}
+    - {name: VHS Schwäbisch Hall, url: 'https://www.vhssha.de/die-vhs/stellenangebote/', places: [Schwäbisch Hall]}
+    - {name: VHS Schwäbisch-Gmünd, url: 'https://www.gmuender-vhs.de/information-und-service/wir-suchen-sie', places: [Schwäbisch Gmünd]}
+    - {name: VHS Siebengebirge, url: 'https://vhs-siebengebirge.de/info/bewerbung-als-dozentin/', places: [Königswinter]}
+    - {name: VHS Speyer, url: 'https://speyer.ppa-duew.jobs/index/stellenangebote', places: [Speyer]}
+    - {name: VHS St. Ingbert, url: 'https://www.st-ingbert.de/stabsstelle-personal-organisation-digitalisierung-u-it-012/', places: [St. Ingbert]}
+    - {name: VHS Stade, url: 'https://www.vhs-stade.de/info/kursleiterin-werden', places: [Stade]}
+    - {name: VHS StarnbergAmmersee, url: 'https://www.vhs-starnbergammersee.de/ueber-uns/dozentinnen-w/m/d-gesucht', places: [Starnberg, Herrsching a. Ammersee, Pöcking, Tutzing, Gilching, Wörthsee]}
+    - {name: VHS Stolberg, url: 'https://www.stolberg.de/rathaus-politik/stellenausschreibungen.php', places: [Stolberg]}
+    - {name: VHS Stuttgart, url: 'https://vhs-stuttgart.de/karriere/stellenangebote', places: [Stuttgart]}
+    - {name: VHS SüdOst im Landkreis München, url: 'https://www.vhs-suedost.de/jobs/kursleitungen-gesucht', places: [Ottobrunn]}
+    - {name: VHS Teltow Fläming, url: 'https://www.teltow-flaeming.de/stellenangebote', places: [Luckenwalde, Ludwigsfelde]}
+    - {name: VHS Traunreut, url: 'https://www.vhs-traunreut.de/wir-suchen', places: [Traunreut]}
+    - {name: VHS Trier, url: 'https://www.trier.de/karriere/16656.Aktuelle-Stellenangebote.html', places: [Trier]}
+    - {name: VHS Troisdorf und Niederkassel, url: 'https://www.vhs-tdf-ndk.de/ueber-uns/stellenangebote', places: [Troisdorf]}
+    - {name: VHS Trostberg, url: 'https://www.vhs-trostberg.de/job-2', places: [Trostberg]}
+    - {name: VHS Tübingen, url: 'https://www.vhs-tuebingen.de/ueber-uns/stellenangebote', places: [Tübingen]}
+    - {name: VHS und Musikschule Friesland Wittmund, url: 'https://vhs-frieslandwittmund.de/stellenangebote/', places: [Varel, Wittmund, Schortens]}
+    - {name: VHS Unteres Remstal, url: 'https://www.vhs-unteres-remstal.de/jobs', places: [Fellbach, Waiblingen, Weinstadt]}
+    - {name: VHS Velbert-Heiligenhaus, url: 'https://www.vhs-vh.de/info/wir-suchen', places: [Velbert, Heiligenhaus]}
+    - {name: 'VHS Verl, Harsewinkel, Schloß Holte-Stukenbrock', url: 'https://www.vhs-vhs.de/jobs/', places: [Harsewinkel, Schloß Holte-Stukenbrock, Verl]}
+    - {name: VHS Voreifel, url: 'https://www.vhs-voreifel.de/stellenangebote', places: [Rheinbach, Meckenheim, Wachtberg]}
+    - {name: VHS Völklingen, url: 'https://www.voelklingen.de/karriere', places: [Völklingen]}
+    - {name: VHS Wangen im Allgäu, url: 'https://www.mein-check-in.de/wangen/stellenangebote', places: [Wangen im Allgäu], link_contains: /wangen/position-}
+    - {name: VHS Warendorf, url: 'https://www.vhs-warendorf.de/ueber-uns/stellenangebote', places: [Telgte, Ostbevern, Warendorf, Everswinkel, Beelen]}
+    - {name: VHS Wasserburg / Inn, url: 'https://www.vhs-wasserburg.de/ueber-uns/jobs', places: [Wasserburg a. Inn]}
+    - {name: VHS Weiden-Neustadt, url: 'https://www.vhs-weiden-neustadt.de/ueber-uns/stellenangebote', places: [Weiden, Vohenstrauß, Eschenbach]}
+    - {name: VHS Weil am Rhein, url: 'https://www.mein-check-in.de/weil-am-rhein/stellenangebote', places: [Weil am Rhein], link_contains: /weil-am-rhein/position-}
+    - {name: VHS Weingarten, url: 'https://bewerbung.stadt-weingarten.de/index', places: [Weingarten]}
+    - {name: VHS Weiterbildungsakademie Kelheim, url: 'https://www.vhs-weiterbildungsakademie.de/ueber-uns/stellenanzeigen', places: [Bad Abbach, Kelheim]}
+    - {name: VHS Werra-Meißner, url: 'https://www.vhs-werra-meissner.de/ueber-uns-1/stellenangebote', places: [Witzenhausen, Eschwege]}
+    - {name: VHS Wertheim, url: 'https://www.vhs-wertheim.de/stellenangebote', places: [Wertheim]}
+    - {name: VHS Wesel-Hamminkeln-Schermbeck, url: 'https://www.vhs-wesel.de/ueber-uns/unsere-stellenangebote', places: [Schermbeck, Wesel, Hamminkeln]}
+    - {name: VHS Wetterau, url: 'https://www.vhs-wetterau.de/ueber-uns/kursleitungen-gesucht-jetzt-bewerben', places: [Bad Vilbel, Friedberg, Büdingen, Butzbach, Bad Nauheim, Nidda]}
+    - {name: VHS Wiesbaden, url: 'https://www.vhs-wiesbaden.de/jobs', places: [Wiesbaden]}
+    - {name: VHS Wiesental, url: 'https://www.vhs-wiesental.de/info/stellenangebote', places: [Schopfheim, Todtnau, Schönau im Schwarzwald]}
+    - {name: VHS Winnenden, url: 'https://www.vhs-winnenden.de/ueber-uns/offene-stellen', places: [Winnenden]}
+    - {name: VHS Witten-Wetter-Herdecke, url: 'https://www.vhs-wwh.de/stellenangebote', places: [Witten]}
+    - {name: VHS Würzburg und Umgebung, url: 'https://www.vhs-wuerzburg.info/ueber-uns/stellenanzeigen', places: [Würzburg]}
+    - {name: VHS Öhringen, url: 'https://www.mein-check-in.de/oehringen/stellenangebote', places: [Öhringen], link_contains: /oehringen/position-}
+    - {name: VHS-Altmarkkreis Salzwedel, url: 'https://www.altmarkkreis-salzwedel.de/landkreis/ausschreibungen-stellen-2.aspx', places: [Gardelegen]}
+    - {name: viadukt Berufliche Bildung und soziale Dienstleistungen, url: 'https://viadukt-berlin.de/stellenangebote/', places: [Berlin]}
+    - {name: Vogelsbergkreis, url: 'https://www.vogelsbergkreis.de/kreisverwaltung/ausbildung-und-karriere/', places: [Lauterbach, Alsfeld, Grebenhain, Schotten]}
+    - {name: Volkshochschulen in Dithmarschen, url: 'https://www.vhs-dithmarschen.de/stellenangebote/', places: [Meldorf]}
+    - {name: wbm werkstatt bildung & medien, url: 'https://www.wbm-sonneberg.de/stellenangebot.php', places: [Sonneberg]}
+    - {name: WBS Training, url: 'https://www.wbs-gruppe.de/karriere/jobs/', places: [Hamburg, Halle, Berlin, Oranienburg, Neubrandenburg, Greifswald]}
+    - {name: WBZ Ingelheim, url: 'https://www.wbz-ingelheim.de/wbz-ingelheim/stellenangebote/', places: [Ingelheim am Rhein]}
+    - {name: Werk-statt-Schule, url: 'https://www.werk-statt-schule.de/service/stellenangebote', places: [Northeim]}
+    - {name: Werkstatt für Bildung und Kultur Münster, url: 'https://www.deutschwerkstatt.de/stellenangebote', places: [Münster]}
+    - {name: Werkstatt im Kreis Unna, url: 'https://www.werkstatt-im-kreis-unna.de/ueber-uns/jobs-bei-der-wiku', places: [Lünen, Unna, Schwerte]}
+    - {name: Westfälisches Bildungs- und Kulturzentrum Greven, url: 'https://webikul.de/de/stellenangebote', places: [Greven, Münster, Warendorf, Georgsmarienhütte, Hamm]}
+    - {name: Weststadt Akademie, url: 'https://weststadt-akademie.de/jobs/', places: [Essen]}
+    - {name: WIPA Essen, url: 'https://www.wipa-essen.de/stellenangebote/', places: [Essen]}
+    - {name: WIPA Mettmann, url: 'https://www.wipa-mettmann.de/stellenangebote/', places: [Velbert, Langenfeld, Mettmann]}
+    - {name: WIR Dortmund, url: 'https://www.pdl-dortmund.de/jobs/', places: [Dortmund]}
+    - {name: Wirtschaftsakademie Küster, url: 'https://wa-kuester.eu/stellenangebote/', places: [Köln, Wipperfürth, Gummersbach, Radevormwald, Solingen, Bergisch Gladbach]}
+    - {name: Z & P Schulung, url: 'https://www.zp-schulung.de/karriere/', places: [Leipzig]}
+    - {name: Zebus Berlin, url: 'https://www.zebus-ev.de/jobs', places: [Berlin]}
+    - {name: Zentrum für Arbeit und Bildung Frankenthal, url: 'https://www.zab-frankenthal.de/karriere', places: [Frankenthal]}
+    - {name: Zentrum für Integration und Sprache, url: 'https://www.zis-giessen.de/offene-stellen/', places: [Gießen]}
+    - {name: Ziola, url: 'https://www.ziola.de/karriere', places: [Eisenach]}
+    - {name: Zukunftswerkstatt Mitteldeutschland, url: 'https://www.zukunft-mitteldeutschland.de/category/stellenangebote/', places: [Halle, Merseburg, Lutherstadt Eisleben, Naumburg, Weißenfels, Hohenmölsen]}
+    - {name: Zurück in die Zukunft, url: 'https://zidz.org/jobs/', places: [Köln]}
+
+# Weitere Sprachschulen und Anbieter in Deutschland
+sprachschulen:
+  country: Deutschland
+  pages:
+    - {name: 'Berlitz Deutschland, Verwaltung', url: 'https://berlitzdeutschlandgmbh.softgarden.io/de/widgets/jobs', link_contains: /job/}
+    - {name: Humboldt-Institut, url: 'https://www.humboldt-institut.org/das-institut/stellenangebote/'}
+    - {name: 'Humboldt-Institut, Standorte', url: 'https://karriere.humboldt-institut.org/stellenangebote.html', link_contains: -de-j}
+    - {name: Speakeasy Sprachzeug, url: 'https://www.speakeasysprachzeug.de/jobs', places: [Berlin]}
+    - {name: Sprachcaffe, url: 'https://www.sprachcaffe.de/uc/mehr/ueber/karriere.htm'}
+    - {name: 'VHS Stuttgart, Stellenangebote', url: 'https://www.mein-check-in.de/vhs-stuttgart/stellenangebote', places: [Stuttgart], link_contains: /vhs-stuttgart/position-}
+
+# Hochschulen, die nicht schon in der config.yaml stehen
+hochschulen:
+  country: Deutschland
+  pages:
+    - {name: Universität Augsburg, url: 'https://www.uni-augsburg.de/de/jobs-und-karriere/stellenangebote/', places: [Augsburg]}
+    - {name: Universität Bamberg, url: 'https://www.uni-bamberg.de/abt-personal/stellenausschreibung/wissenschaftsstuetzendes-personal/', places: [Bamberg]}
+    - {name: Ruhr-Universität Bochum, url: 'https://uni.ruhr-uni-bochum.de/de/stellenangebote', places: [Bochum]}
+    - {name: Universität Bonn, url: 'https://www.uni-bonn.de/de/universitaet/arbeiten-an-der-uni/stellenangebote', places: [Bonn]}
+    - {name: Hochschule Bonn-Rhein-Sieg, url: 'https://www.h-brs.de/de/d2/stellenangebote', places: [Sankt Augustin]}
+    - {name: Universität Bremen, url: 'https://www.uni-bremen.de/universitaet/die-uni-als-arbeitgeber/offene-stellen', places: [Bremen]}
+    - {name: Hochschule Bremen, url: 'https://meine-karriere.hs-bremen.de/stellenangebote/', places: [Bremen]}
+    - {name: BTU Cottbus-Senftenberg, url: 'https://www.b-tu.de/universitaet/karriere-engagement/karriere/stellenausschreibungen', places: [Cottbus]}
+    - {name: TU Dortmund, url: 'https://karriere.tu-dortmund.de/stellenangebote/', places: [Dortmund]}
+    - {name: Fachhochschule Dortmund, url: 'https://www.fh-dortmund.de/karriere/stellenangebote/index.php', places: [Dortmund]}
+    - {name: 'TU Dresden, Stellenausschreibungen', url: 'https://www.verw.tu-dresden.de/StellAus/stellen.asp?suche=1&style=verw&lang=de', places: [Dresden]}
+    - {name: Katholische Universität Eichstätt-Ingolstadt, url: 'https://www.ku.de/die-ku/stellenangebote', places: [Eichstätt]}
+    - {name: Universität Erfurt, url: 'https://www.uni-erfurt.de/universitaet/arbeiten-an-der-universitaet/stellenausschreibungen', places: [Erfurt]}
+    - {name: FAU Erlangen-Nürnberg, url: 'https://www.jobs.fau.de/jobs/', places: [Erlangen]}
+    - {name: Frankfurt University of Applied Sciences, url: 'https://recruitingapp-5609.de.umantis.com/Jobs/1?lang=ger', places: [Frankfurt am Main], link_contains: /Description/}
+    - {name: Universität Freiburg, url: 'https://uni-freiburg.de/stellenangebote/', places: [Freiburg im Breisgau]}
+    - {name: Pädagogische Hochschule Freiburg, url: 'https://stellenangebote.ph-freiburg.de/stellenangebote.html', places: [Freiburg im Breisgau], link_contains: -de-j}
+    - {name: Hochschule Fulda, url: 'https://www.hs-fulda.de/hochschule/hochschule-als-arbeitgeberin/stellenangebote', places: [Fulda]}
+    - {name: Pädagogische Hochschule Schwäbisch Gmünd, url: 'https://www.ph-gmuend.de/hochschule/job-karriere', places: [Schwäbisch Gmünd]}
+    - {name: FernUniversität in Hagen, url: 'https://jobs.fernuni-hagen.de/', places: [Hagen]}
+    - {name: Universität Halle-Wittenberg, url: 'https://personal.verwaltung.uni-halle.de/jobs/', places: [Halle]}
+    - {name: HAW Hamburg, url: 'https://www.haw-hamburg.de/hochschule/stellenangebote/', places: [Hamburg]}
+    - {name: Universität Hannover, url: 'https://www.uni-hannover.de/universitaet/stellenangebote-arbeit-an-der-uni/jobboerse', places: [Hannover]}
+    - {name: Hochschule Hannover, url: 'https://karriere.hs-hannover.de/aktuelle-stellenangebote/', places: [Hannover]}
+    - {name: Hochschule Heilbronn, url: 'https://www.hs-heilbronn.de/de/jobboerse', places: [Heilbronn]}
+    - {name: Universität Jena, url: 'https://www.uni-jena.de/122166/stellenangebote', places: [Jena]}
+    - {name: Karlsruher Institut für Technologie (KIT), url: 'https://jobs.pse.kit.edu/de/jobs/iframe', places: [Karlsruhe], link_contains: /jobs/}
+    - {name: Pädagogische Hochschule Karlsruhe, url: 'https://www.ph-karlsruhe.de/hochschule/karriere-und-stellenangebote', places: [Karlsruhe]}
+    - {name: Universität Kassel, url: 'https://www.uni-kassel.de/uni/universitaet/stellenangebote.html', places: [Kassel]}
+    - {name: Universität Koblenz, url: 'https://recruitingapp-5380.de.umantis.com/Jobs/1?lang=ger', places: [Koblenz], link_contains: /Description/}
+    - {name: Universität zu Köln, url: 'https://jobportal.uni-koeln.de/', places: [Köln]}
+    - {name: Deutsche Sporthochschule Köln, url: 'https://www.dshs-koeln.de/universitaet/die-uni-als-arbeitgeberin/unsere-stellenangebote', places: [Köln]}
+    - {name: TH Köln, url: 'https://www.th-koeln.de/hochschule/stellenangebote_90041.php', places: [Köln]}
+    - {name: Universität Leipzig, url: 'https://www.uni-leipzig.de/universitaet/arbeiten-an-der-universitaet-leipzig/stellenausschreibungen', places: [Leipzig]}
+    - {name: HTWK Leipzig, url: 'https://www.htwk-leipzig.de/hochschule/stellenangebote', places: [Leipzig]}
+    - {name: Universität zu Lübeck, url: 'https://www.uni-luebeck.de/aktuelles/bekanntmachungen/stellenangebote.html', places: [Lübeck]}
+    - {name: Leuphana Universität Lüneburg, url: 'https://www.leuphana.de/universitaet/jobs-und-karriere/forschung-lehre.html', places: [Lüneburg]}
+    - {name: Universität Mannheim, url: 'https://www.uni-mannheim.de/universitaet/arbeiten-an-der-universitaet/stellenanzeigen/', places: [Mannheim]}
+    - {name: Universität Marburg, url: 'https://www.uni-marburg.de/de/universitaet/profil/universitaetskultur/karriere/stellenangebote/stellen-intern', places: [Marburg]}
+    - {name: LMU München, url: 'https://www.lmu.de/de/die-lmu/arbeiten-an-der-lmu/stellenportal/verwaltung/', places: [München]}
+    - {name: TU München, url: 'https://jobs.tum.de/', places: [München]}
+    - {name: Universität Münster, url: 'https://www.uni-muenster.de/Rektorat/Stellen/', places: [Münster]}
+    - {name: TH Nürnberg, url: 'https://karriere.th-nuernberg.de/stellenangebote/stellenangebot-professoren/', places: [Nürnberg]}
+    - {name: Universität Oldenburg, url: 'https://uol.de/jobs', places: [Oldenburg]}
+    - {name: Universität Osnabrück, url: 'https://www.uni-osnabrueck.de/universitaet/arbeiten-an-der-uni/stellenangebote/nichtwissenschaftliches-personal', places: [Osnabrück]}
+    - {name: 'Universität Paderborn, Wissenschaft', url: 'https://www.uni-paderborn.de/zv/4-4/stellenangebote/stellenangebotewi', places: [Paderborn]}
+    - {name: 'Universität Paderborn, Verwaltung', url: 'https://www.uni-paderborn.de/zv/4-4/stellenangebote/stellenangeboteniwi', places: [Paderborn]}
+    - {name: RPTU Kaiserslautern-Landau, url: 'https://rptu.de/stellenangebote/', places: [Kaiserslautern]}
+    - {name: Hochschule Reutlingen, url: 'https://www.reutlingen-university.de/aktuelles/aktuelle-stellenangebote', places: [Reutlingen]}
+    - {name: Hochschule RheinMain, url: 'https://www.hs-rm.de/ueber-uns/karriere/stellenangebote', places: [Wiesbaden]}
+    - {name: RWTH Aachen, url: 'https://www.rwth-aachen.de/cms/root/wir/Karriere/~buym/RWTH-Jobportal/', places: [Aachen]}
+    - {name: Universität Siegen, url: 'https://jobs.uni-siegen.de/', places: [Siegen]}
+    - {name: Hochschule für Technik Stuttgart, url: 'https://www.hft-stuttgart.de/karriere/aktuelle-stellenangebote', places: [Stuttgart]}
+    - {name: Hochschule der Medien Stuttgart, url: 'https://hdm-stuttgart.de/karriere/arbeiten-an-der-hdm/', places: [Stuttgart]}
+    - {name: Universität Trier, url: 'https://www.uni-trier.de/universitaet/verwaltung/abteilung-iii-personal/jobs', places: [Trier]}
+    - {name: Universität Vechta, url: 'https://karriere.uni-vechta.de/stellenangebote/', places: [Vechta]}
+    - {name: Bauhaus-Universität Weimar, url: 'https://www.uni-weimar.de/de/aktuell/stellenausschreibungen/', places: [Weimar]}
+    - {name: Pädagogische Hochschule Weingarten, url: 'https://www.ph-weingarten.de/de/hochschule/karriere', places: [Weingarten]}
+
+# Akademien, Bibliotheken, Forschungsinstitute und Stiftungen
+institute:
+  country: Deutschland
+  pages:
+    - {name: Akademie der Wissenschaften zu Göttingen, url: 'https://adw-goe.de/ueber-uns/stellenausschreibungen/', places: [Göttingen]}
+    - {name: Akademie der Wissenschaften Mainz, url: 'https://www.adwmainz.de/aktivitaeten/karriere.html', places: [Mainz]}
+    - {name: Bayerische Akademie der Wissenschaften, url: 'https://badw.de/karriere/stellenangebote', places: [München]}
+    - {name: Heidelberger Akademie der Wissenschaften, url: 'https://www.hadw-bw.de/akademie/karriere', places: [Heidelberg]}
+    - {name: Deutsche Nationalbibliothek, url: 'https://www.dnb.de/DE/Beruf-Karriere/stellenangebote/stellenangebote_node.html'}
+    - {name: Herder-Institut für historische Ostmitteleuropaforschung, url: 'https://www.herder-institut.de/de/aktuelles/stellenangebote', places: [Marburg]}
+    - {name: Herzog August Bibliothek, url: 'https://www.hab.de/info/about/ausbildung-und-jobs/', places: [Wolfenbüttel]}
+    - {name: Klassik Stiftung Weimar, url: 'https://www.klassik-stiftung.de/ueber-uns/stellenangebote/', places: [Weimar]}
+    - {name: Max-Planck-Institut für evolutionäre Anthropologie, url: 'https://www.eva.mpg.de/career/positions-available/', places: [Leipzig]}
+    - {name: Max-Planck-Gesellschaft, url: 'https://www.mpg.de/stellenboerse'}
+    - {name: Alexander von Humboldt-Stiftung, url: 'https://recruitingapp-2649.umantis.com/Jobs/1?lang=ger', places: [Bonn], link_contains: /Description/}
+    - {name: Robert Bosch Stiftung, url: 'https://bosch-stiftung.de/karriere', places: [Stuttgart]}
+    - {name: Stiftung Mercator, url: 'https://stiftung-mercator.jobs.personio.de/', places: [Essen], link_contains: /job/}
+    - {name: Mercator-Institut für Sprachförderung und Deutsch als Zweitsprache, url: 'https://mercator-institut.uni-koeln.de/service/jobs', places: [Köln]}
+
+# Verlage
+verlage:
+  country: Deutschland
+  pages:
+    - {name: Aufbau Verlage, url: 'https://www.aufbau-verlage.de/stellenangebote', places: [Berlin]}
+    - {name: Beltz, url: 'https://beltz.de/jobs', places: [Weinheim]}
+    - {name: Brockhaus, url: 'https://brockhaus.de/info/karriere/', places: [München]}
+    - {name: Carlsen Verlag, url: 'https://www.carlsen.de/unsere-stellenangebote', places: [Hamburg]}
+    - {name: S. Fischer Verlage, url: 'https://www.fischerverlage.de/verlag/jobs', places: [Frankfurt am Main]}
+    - {name: Carl Hanser Verlag, url: 'https://karriere.hanser.de/', places: [München]}
+    - {name: Verlag Herder, url: 'https://www.herder.de/unternehmen/karriere/offene-stellen/', places: [Freiburg im Breisgau]}
+    - {name: Hueber Verlag, url: 'https://www.hueber.de/ueber-uns/karriere-bei-hueber', places: [München]}
+    - {name: Kiepenheuer & Witsch, url: 'https://www.kiwi-verlag.de/verlag/jobs', places: [Köln]}
+    - {name: Bastei Lübbe, url: 'https://karriere.luebbe.de/stellenangebote.html', places: [Köln], link_contains: -de-j}
+    - {name: Mairdumont, url: 'https://www.mairdumont.com/karriere/stellenangebote/', places: [Ostfildern]}
+    - {name: Narr Francke Attempto Verlag, url: 'https://www.narr.de/stellenanzeige', places: [Tübingen]}
+    - {name: Penguin Random House Verlagsgruppe, url: 'https://jobsearch.createyourowncareer.com/PRH_DEU/search/?q=&searchResultView=LIST&locale=de_DE', places: [München], link_contains: /PRH_DEU/job/}
+    - {name: Suhrkamp Verlag, url: 'https://suhrkamp-verlag-ag.jobs.personio.de/', places: [Berlin], link_contains: /job/}
+    - {name: Ullstein Buchverlage, url: 'https://www.ullstein.de/verlag/karriere', places: [Berlin]}
+    - {name: Westermann Gruppe, url: 'https://westermann-gruppe.softgarden.io/de/widgets/jobs', places: [Braunschweig], link_contains: /job/}
+
+# Österreich: Sprachschulen, Kursträger, Hochschulen
+oesterreich:
+  country: Österreich
+  pages:
+    - {name: ActiLingua Academy, url: 'https://www.actilingua.com/about-us/jobs/', places: [Wien]}
+    - {name: Berlitz Österreich, url: 'https://www.berlitz.com/de-at/karriere'}
+    - {name: BFI Oberösterreich, url: 'https://bfi-ooe.onlyfy.jobs/de', link_contains: /job/}
+    - {name: BFI Salzburg, url: 'https://www.bfi-sbg.at/service/ueber-uns/karriere', places: [Salzburg]}
+    - {name: BFI Steiermark, url: 'https://www.bfi-stmk.at/karriere/', places: [Graz]}
+    - {name: BFI Tirol, url: 'https://www.bfi.tirol/de/168/372/Jobboerse---Bewerben-am-BFI-Tirol', places: [Innsbruck]}
+    - {name: BFI Wien, url: 'https://www.bfi.wien/karriere', places: [Wien]}
+    - {name: Caritas Wien, url: 'https://www.caritas-wien.at/jobs-bildung/offene-stellen-in-der-caritas/', places: [Wien]}
+    - {name: DeutschAkademie Österreich, url: 'https://deutschakademie-lehrerinnenat.jobs.personio.de/', places: [Wien], link_contains: /job/}
+    - {name: Diakonie Österreich, url: 'https://www.diakonie.at/jobplattform/offene-stellen'}
+    - {name: IKI Internationales Kulturinstitut, url: 'https://ikivienna.at/karriere/', places: [Wien]}
+    - {name: Interface Wien, url: 'https://www.interface-wien.at/offene-stellen/', places: [Wien]}
+    - {name: ipcenter.at, url: 'https://www.ipcenter.at/jobs/', places: [Wien]}
+    - {name: ISOP, url: 'https://www.isop.at/jobs/', places: [Graz]}
+    - {name: mentor, url: 'https://www.mentor.at/jobs/'}
+    - {name: migrare, url: 'https://migrare.at/jobs/', places: [Linz]}
+    - {name: OeAD, url: 'https://oead.recruitee.com/', places: [Wien], link_contains: /o/}
+    - {name: öbv, url: 'https://oebv.jobs.personio.de/', places: [Wien], link_contains: /job/}
+    - {name: VHS Oberösterreich, url: 'https://www.vhsooe.at/jobs/mitarbeiterinnen', places: [Linz]}
+    - {name: VHS Salzburg, url: 'https://www.volkshochschule.at/kursleiterinnen/offene-stellen', places: [Salzburg]}
+    - {name: VHS Tirol, url: 'https://www.vhs-tirol.at/offene-stellen', places: [Innsbruck]}
+    - {name: Volkshilfe Österreich, url: 'https://www.volkshilfe.at/jobs/'}
+    - {name: PH Wien, url: 'https://phwien.ac.at/stellenausschreibungen/', places: [Wien]}
+    - {name: Universität Innsbruck, url: 'https://www.uibk.ac.at/de/karriere/', places: [Innsbruck]}
+    - {name: WU Wien, url: 'https://jobs.wu.ac.at/', places: [Wien]}
+
+# Schweiz: Sprachschulen, Kursträger, Hochschulen
+schweiz:
+  country: Schweiz
+  pages:
+    - {name: academia group, url: 'https://academia-group.ch/arbeiten-bei-uns/offene-stellen/'}
+    - {name: AOZ, url: 'https://aoz.ch/de/jobs-und-karriere/offene-stellen', places: [Zürich]}
+    - {name: Bénédict-Schule, url: 'https://www.benedict.ch/jobs/'}
+    - {name: Berlitz Schweiz, url: 'https://www.berlitz.com/de-ch/karriere'}
+    - {name: Caritas-Regionalorganisationen, url: 'https://caritas-regio.ch/jobs', employer: ''}
+    - {name: ECAP, url: 'https://www.ecap.ch/offene-stellen/'}
+    - {name: Flying Teachers, url: 'https://www.flyingteachers.com/de/ueber-uns/karriere'}
+    - {name: ILS Basel, url: 'https://ils-basel.ch/offene-stellen/', places: [Basel]}
+    - {name: K5 Basler Kurszentrum, url: 'https://www.k5kurszentrum.ch/offene-stellen/', places: [Basel]}
+    - {name: Klubschule Migros, url: 'https://jobs.migros.ch/de/unsere-unternehmen/migros-gruppe/offene-stellen?BRAND=10150,10534,9771', link_contains: /job/}
+    - {name: SAH Zentralschweiz, url: 'https://www.sah-zentralschweiz.ch/jobs/', places: [Luzern]}
+    - {name: SAH Zürich, url: 'https://www.sah-zh.ch/ueber-uns/jobs/', places: [Zürich]}
+    - {name: Supertext, url: 'https://supertext.jobs.personio.com/', places: [Zürich], link_contains: /job/}
+    - {name: Pädagogische Hochschule St. Gallen, url: 'https://stellen-phsg.ch/stellenangebote.html', places: [St. Gallen], link_contains: -de-j}
+    - {name: Universität Freiburg (Schweiz), url: 'https://www.unifr.ch/campus/de/career-services/stellenangebote.html', places: [Freiburg]}
+    - {name: Universität Luzern, url: 'https://www.unilu.ch/universitaet/personal/personaldienst/offene-stellen/', places: [Luzern]}
+    - {name: Universität St. Gallen, url: 'https://www.unisg.ch/de/universitaet/arbeiten-an-der-hsg/jobs/', places: [St. Gallen]}
+    - {name: ZHAW, url: 'https://www.zhaw.ch/de/services/jobs-und-karriere/stellenangebote'}
+
+# Luxemburg
+luxemburg:
+  country: Luxemburg
+  pages:
+    - {name: Berlitz Luxemburg, url: 'https://www.berlitz.com/de-lu/careers', places: [Luxemburg]}
+    - {name: Institut national des langues Luxembourg (INLL), url: 'https://www.inll.lu/fr/jobs/enseignement/', places: [Luxemburg]}
+    - {name: Prolingua, url: 'https://prolingua.lu/de/stellenangebote_58/', places: [Luxemburg]}
+
+# Belgien
+belgien:
+  country: Belgien
+  pages:
+    - {name: Arbeitsamt der Deutschsprachigen Gemeinschaft Belgiens, url: 'https://adg.be/desktopdefault.aspx/tabid-6166/', employer: ''}
+    - {name: Ministerium der Deutschsprachigen Gemeinschaft Belgiens, url: 'https://ostbelgienlive.be/desktopdefault.aspx/tabid-6260/', places: [Eupen]}
+    - {name: Centre de Langues (CLL), url: 'https://www.cll.be/jobs/'}
+    - {name: CERAN, url: 'https://www.ceran.com/fr/travailler-au-ceran', places: [Spa]}
+    - {name: Vrije Universiteit Brussel, url: 'https://jobs.vub.be/go/EN_ALL-JOBS/3775601/', places: [Brüssel], link_contains: /job/}
+
+# Niederlande: Sprachschulen und Volkshochschulen, die Universitäten stehen in der config.yaml
+niederlande:
+  country: Niederlande
+  pages:
+    - {name: Babel Talen, url: 'https://www.babel.nl/over-ons/werken-bij/', places: [Utrecht]}
+    - {name: Berlitz Niederlande, url: 'https://www.berlitz.com/nl-nl/werken-bij-berlitz/vacatures'}
+    - {name: Instituut voor de Nederlandse Taal, url: 'https://ivdnt.org/actueel/vacatures-stages/', places: [Leiden]}
+    - {name: Regina Coeli, url: 'https://www.reginacoeli.nl/vacatures', places: [Vught]}
+    - {name: Volksuniversiteit Amsterdam, url: 'https://volksuniversiteitamsterdam.nl/vacatures', places: [Amsterdam]}
+    - {name: Volksuniversiteit Den Haag, url: 'https://www.volksuniversiteitdenhaag.nl/werken-bij-volksuniversiteit-den-haag', places: [Den Haag]}
+    - {name: Volksuniversiteit Rotterdam, url: 'https://www.volksuniversiteitrotterdam.nl/vacatures', places: [Rotterdam]}
+    - {name: Volksuniversiteit Utrecht, url: 'https://volksuniversiteitutrecht.nl/vacatures', places: [Utrecht]}
+
+# Frankreich
+frankreich:
+  country: Frankreich
+  pages:
+    - {name: 'Association des germanistes (AGES), Stellen an Hochschulen', url: 'https://ages-info.org/fr/category/actualites/carrieres/recrutements/feed/', employer: ''}
+    - {name: 'Association des germanistes (AGES), weitere Stellen', url: 'https://ages-info.org/fr/category/actualites/carrieres/offres-demploi/feed/', employer: ''}
+    - {name: ARTE, url: 'https://jobs.arte.tv/Jobs/1?lang=ger', places: [Straßburg], link_contains: /Description/}
+    - {name: Deutsch-Französische Hochschule, url: 'https://www.dfh-ufa.org/die-dfh/offene-stellen-und-aemter'}
+    - {name: 'Deutsch-Französisches Jugendwerk, Stellenmarkt', url: 'https://www.dfjw.org/stellenmarkt', link_contains: /stellenmarkt/, employer: ''}
+    - {name: Heinrich-Heine-Haus Paris, url: 'https://www.maison-heinrich-heine.org/communications/offres-d-emploi/', places: [Paris]}
+
+# Skandinavien und Finnland: Sprachschulen, öffentliche Stellen kommen über EURES
+skandinavien:
+  pages:
+    - {name: Deutsche Schule Helsinki, url: 'https://www.dsh.fi/de/offene-stellen/', places: [Helsinki], country: Finnland}
+    - {name: Studieskolen Kopenhagen, url: 'https://www.studieskolen.dk/da/om-os/job', places: [Kopenhagen], country: Dänemark}
+    - {name: Folkeuniversitetet, url: 'https://folkeuniversitetet.no/ledige-stillinger', country: Norwegen}
+    - {name: Lingu, url: 'https://lingu.no/ledige-stillinger', places: [Oslo], country: Norwegen}

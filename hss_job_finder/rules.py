@@ -213,15 +213,15 @@ def drop_outdated(postings: list[Job], state: dict, max_age_days: int = MAX_AGE_
             expired += 1
             continue
         # Nennt die Anzeige ein Datum, das noch kommt (Beginn, Termin, Frist), bleibt sie trotz altem Veröffentlichungsdatum.
-        # Die Arbeitsagentur liefert nur Anzeigen, die gerade online sind, auch wenn sie schon lange laufen: für sie gilt
-        # nur die Grenze von einem Jahr.
+        # Die Arbeitsagentur und die Karriereseiten der Arbeitgeber zeigen nur Anzeigen, die gerade offen sind, auch wenn sie
+        # schon lange laufen: Für sie gilt nur die Grenze von einem Jahr.
         ahead = still_ahead(s, today)
         if PUBLISHED.match(s.date_text or "") and not ahead:
             try:
                 age = (today - date.fromisoformat(s.date_text)).days
             except ValueError:
                 age = None
-            if age is not None and (age > STALE_AFTER_DAYS or (max_age_days and age > max_age_days
+            if age is not None and (age > STALE_AFTER_DAYS or (max_age_days and age > max_age_days and not s.still_listed
                                                                 and not s.source.startswith("Arbeitsagentur"))):
                 too_old += 1
                 continue

@@ -37,10 +37,12 @@ NOT_A_JOB = re.compile(
 # Seitenbeobachter liefern jeden Link einer Seite. Ein Titel muss dort nach
 # Stelle oder Ausschreibung klingen, sonst wäre jedes Menü "Deutschkurse" ein Treffer.
 JOB_WORD = re.compile(
-    r"\([mwfd]/[mwfd]/[mwfd]\)|\([mwfd]/[mwfd]\)|lehrkr|lehrer|dozent|stelle|ausschreibung|"
-    r"gesucht|\bsucht\b|praktik|assistenz|assistent|lektor|honorar|mitarbeit|koordinat|"
-    r"referent|beauftragt|teacher|teaching|assistant|position|vacanc|\bjobs?\b|trainer|tutor|volontar|stipendi|"
-    r"kursleit|daf-unterricht|nachwuchs|grünes\s+diplom|prüfend|prüfer|bewertend|wissenschaftlich|research|lecturer|professor|professur|"
+    r"\([mwfd]/[mwfd]/[mwfd]\)|\([mwfd]/[mwfd]\)|\b[mwfd]\s?/\s?[mwfd]\s?/\s?[dx]\b|lehrkr|lehrer|lehrperson|dozent|stelle|ausschreibung|"
+    r"gesucht|\bsucht\b|\bsuchen\b|praktik|assistenz|assistent|lektor|redakt(?:eur|or)|sachbearbeit|honorar|mitarbeit|koordinat|"
+    r"referent|beauftragt|teacher|teaching|assistant|position|vacanc|\bjobs?\b|trainer|tutor|volont[aä]r|stipendi|"
+    # Frankreich, Belgien, Niederlande
+    r"lecteur|lectrice|vacataire|enseignant|professeur|formateur|formatrice|\bdocent|\bleraar|medewerker|"
+    r"kursleit|hilfskr(?:aft|äft)|werkstud|trainee|bibliothekar|archivar|kurator(?!i)|daf-unterricht|nachwuchs|grünes\s+diplom|prüfend|prüfer|bewertend|wissenschaftlich|research|lecturer|professor|professur|"
     r"\bphd\b|ph\.d|doktorand|promotion|postdoc|studentship|fellow|internship|linguist|annotat|transcri",
     I,
 )

@@ -48,8 +48,8 @@ def test_indeed_remote_search_marks_jobs(monkeypatch):
     jobs, errors = indeed.search({"germany": False, "countries_abroad": [], "remote_countries": ["Germany"],
                                   "search_terms_remote": ["Deutschlehrer"]})
     remote_calls = [k for k in calls if k.get("is_remote")]
-    # Indeed erlaubt den Remote-Filter nicht zusammen mit hours_old
-    assert remote_calls and all("hours_old" not in k for k in remote_calls)
+    # Seit JobSpy 1.5 geht der Filter "Remote" zusammen mit dem Alter. Vorher waren von 95 Treffern 87 zu alt (27.12.2026)
+    assert remote_calls and all(k["hours_old"] == 30 * 24 for k in remote_calls)
     assert not errors and [j.remote for j in jobs] == [True]
 
 

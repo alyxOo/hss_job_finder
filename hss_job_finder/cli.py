@@ -21,12 +21,14 @@ from .model import Job
 from .places import NOT_A_CITY
 from .terms import DEFAULT_TERMS, GEO_LOCATIONS, SOURCE_AREAS, SUBFIELD_TERMS, geo_terms, source_terms  # noqa: F401
 from .rules import MAX_AGE_DAYS, after_reading, drop_outdated, exclusions, still_ahead
-from .net import Net
-from .sources import aatg, arbeitsagentur, daad, eures, goethe, indeed, jobsacuk, kultweet, lehrerweltweit, linguistlist, pages, tes
+from .net import Net, reason
+from .state import FALLBACK_DAYS, STORED_FIELDS, failing_since, had_jobs, note_source, remember_or_replace
+from .sources import aatg, arbeitsagentur, career_pages, daad, eures, goethe, indeed, jobsacuk, kultweet, lehrerweltweit, linguistlist, pages, tes
 
 SOURCES = ("arbeitsagentur", "goethe", "daad", "lehrerweltweit", "tes", "aatg", "linguistlist", "jobsacuk", "kultweet",
-           "eures", "pages", "indeed")
+           "eures", "pages", "career_pages", "indeed")
 # Welche Quelle für welchen Bereich sucht. Arbeitsagentur, Indeed und die Seitenbeobachter suchen für alle.
+CAREER_PAGES = "Karriereseiten"  # merkt sich Stellen und Ausfälle je Seite selbst (sources/career_pages.py)
 
 
 # Die eine Konfiguration des Projekts liegt im Projektordner neben dem Paket
@@ -110,6 +112,9 @@ def source_steps(cfg: dict, only: set[str], state: dict, net: Net, areas: list[s
         steps.append(("Indeed (Kulturgeographie)", lambda: mark_field(indeed.search(geo_terms("indeed", q, geo_areas)), "geo")))
     if active("goethe"):
         steps.append(("Goethe-Institut", lambda: goethe.search(net, q.get("goethe", {}), state, refresh=goethe_refresh)))
+    if active("career_pages"):
+        chosen = {"fallback_days": cfg.get("fallback_days", FALLBACK_DAYS), **q.get("career_pages", {})}
+        steps.append((CAREER_PAGES, lambda: career_pages.search(net, chosen, state, areas)))
     if active("pages"):
         for entry_cfg in q.get("pages", {}).get("list", []):
             if not page_wanted(entry_cfg, areas):
@@ -131,8 +136,12 @@ def collect(steps: list[tuple], cfg: dict, state: dict) -> tuple[list[Job], list
     errors: list[str] = []
     outcomes = _parallel(steps, int(cfg.get("parallel", 8)))
     for (name, _), (outcome, error_text) in zip(steps, outcomes):
+        if name == CAREER_PAGES and not error_text:
+            raw += outcome[0]
+            errors += outcome[1]
+            continue
         if error_text:
-            errors.append(f"{name}: {error_text}")
+            errors.append(f"{name}: {error_text}{failing_since(state, name)}")
             postings = []
         elif isinstance(outcome, tuple):  # Indeed und Goethe liefern (stellen, fehler)
             postings = outcome[0]
@@ -141,17 +150,12 @@ def collect(steps: list[tuple], cfg: dict, state: dict) -> tuple[list[Job], list
         else:
             postings = outcome
         days = int(cfg.get("fallback_days", FALLBACK_DAYS))
-        if not postings and not error_text and _had_jobs(state, name, days):
+        if not postings and not error_text and had_jobs(state, name, days):
             error_text = "Die Liste kam leer zurück"  # ohne Fehlermeldung (Lehrer weltweit am 23.12.2026)
-            errors.append(f"{name}: {error_text}")
+            errors.append(f"{name}: {error_text}{failing_since(state, name)}")
+        note_source(state, name, len(postings), error_text)
         raw += remember_or_replace(state, name, postings, bool(error_text), days)
     return raw, errors
-
-
-def _had_jobs(state: dict, name: str, days: int, at_least: int = 5) -> bool:
-    """Lieferte die Quelle vor Kurzem noch mehrere Stellen? Dass alle auf einmal verschwinden, ist dann ein Fehler."""
-    old = (state.get("last_results") or {}).get(name)
-    return bool(old) and len(old["jobs"]) >= at_least and (date.today() - date.fromisoformat(old["date"])).days <= days
 
 
 def select(raw: list[Job], cfg: dict, areas: list[str]) -> list[Job]:
@@ -216,9 +220,6 @@ def run(cfg: dict, only: set[str], state: dict, net: Net, goethe_refresh: bool =
             logging.info(message, len(jobs) - len(kept))
         jobs = kept
     return after_reading(jobs, set(cfg.get("subfields") or [])), errors
-
-
-FALLBACK_DAYS = 7
 
 
 MANUAL_DETAILS: dict[str, dict] = {}  # Angaben aus von Hand gelesenen Anzeigentexten, je URL
@@ -318,36 +319,6 @@ def keep_summer_schools(state: dict, raw: list[Job], today: date | None = None) 
     return back
 
 
-STORED_FIELDS = ("source", "title", "url", "employer", "place", "country", "date_text", "context", "trusted",
-                       "require_job_word", "preset_area", "ad_language", "salary", "work", "remote", "start", "term_end",
-                       "term_months", "field")
-
-
-def remember_or_replace(state: dict, name: str, postings: list[Job], failed: bool,
-                         days: int = FALLBACK_DAYS, today: date | None = None) -> list[Job]:
-    """Speichert die Stellen einer Quelle nach einem erfolgreichen Abruf. Ist die Quelle ausgefallen,
-    kommen die Stellen vom letzten erfolgreichen Lauf zurück, höchstens `tage` alt."""
-    today = today or date.today()
-    store = state.setdefault("last_results", {})
-    # Einträge gestrichener Quellen (oder zu alte) aufräumen, sie würden nie mehr genutzt
-    for old_name in [k for k, v in store.items()
-                     if k != name and (today - date.fromisoformat(v.get("date", "1970-01-01"))).days > days]:
-        del store[old_name]
-    if postings and not failed:
-        store[name] = {"date": today.isoformat(),
-                          "jobs": [{f: getattr(s, f) for f in STORED_FIELDS} for s in postings[:400]
-                                      if not s.always_show]}
-        return postings
-    old = store.get(name)
-    if not failed or not old or (today - date.fromisoformat(old["date"])).days > days:
-        return postings
-    fallback = [Job(**entry_cfg) for entry_cfg in old["jobs"]]
-    for s in fallback:
-        s.from_run = old["date"]
-    logging.info("%s ausgefallen, nutze %d Stellen vom %s", name, len(fallback), old["date"])
-    return postings + fallback
-
-
 def _parallel(steps: list, threads: int) -> list[tuple]:
     """Führt die Schritte gleichzeitig aus. Liefert je Schritt (ergebnis, fehlertext) in der Reihenfolge der Schritte."""
     def execute(step):
@@ -357,7 +328,8 @@ def _parallel(steps: list, threads: int) -> list[tuple]:
         try:
             outcome = fetch(), ""
         except Exception as e:  # noqa: BLE001  eine Quelle darf den Lauf nicht stoppen
-            outcome = None, str(e)
+            outcome = None, reason(e)
+            logging.info("%s: %s: %s", name, type(e).__name__, str(e)[:300])
         logging.info("Fertig: %s (%.0f s)", name, time.monotonic() - start_time)
         return outcome
     if threads <= 1:
@@ -446,8 +418,10 @@ def main(argv: list[str] | None = None) -> int:
     rates = fx.fetch(net, state)
     wages = wage_level.fetch(net, state)
     state_store.remember_blocked(state, net.blocked, today)
-    state_store.remember_unreachable(state, {h for h, failed in net.unreachable.items() if failed >= 2}, today)
+    state_store.remember_unreachable(state, net.silent, today)
     highlights.mark_by_field(postings, rates, cfg.get("highlights") or {})
+    for line in state_store.source_overview(state, today):
+        logging.info(line)
     state_store.save(data_dir / state_store.STATE_FILE, state)
 
     started = datetime.now()

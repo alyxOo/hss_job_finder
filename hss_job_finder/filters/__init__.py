@@ -197,7 +197,7 @@ def areas_of(posting: Job) -> dict[str, int]:
         found["degree"] = any_deg
     if TECHWRITING_TITLE.search(title) and not TECHWRITING_NOT.search(title):
         found["techwriting"] = 3
-    found.update(_media(title))
+    found.update(_media(title, posting.employer or posting.source))
     if _education(title, posting.source):
         found["education"] = 3
     forensic = _forensic(title, posting.context, posting.employer or posting.source)

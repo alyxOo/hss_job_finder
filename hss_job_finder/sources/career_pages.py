@@ -1,0 +1,258 @@
+"""Karriereseiten vieler Arbeitgeber aus career_pages.yaml: Kursträger, Sprachschulen, Hochschulen und Verlage.
+
+Jede Seite ist ein Eintrag des Seitenbeobachters (pages.watch), nur kürzer geschrieben und zu Gruppen zusammengefasst.
+Auf den meisten stehen neben den Stellen auch Kurse, Menüs und Zwischenüberschriften, und niemand sieht Hunderte Seiten
+einzeln durch. Deshalb gilt hier strenger als bei den Seiten der config.yaml, was eine Stelle ist (is_ad).
+"""
+from __future__ import annotations
+
+import logging
+import re
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+from pathlib import Path
+
+import yaml
+from bs4 import BeautifulSoup
+
+from .. import filters as job_filter
+from ..duplicates import title_key
+from ..markup import keep_content
+from ..model import Job, normalize_text
+from ..net import Net, reason
+from ..state import FALLBACK_DAYS, had_jobs, note_source, remember_or_replace
+from . import pages
+
+log = logging.getLogger(__name__)
+
+FILE = Path(__file__).resolve().parents[2] / "career_pages.yaml"
+THREADS = 16  # verschiedene Server gleichzeitig, jeder einzelne wie immer nacheinander und mit Pause
+REPORT_FROM = 0.1  # ab diesem Anteil ausgefallener Seiten steht ein Hinweis im Bericht, einzelne Ausfälle nur im Log
+I = re.IGNORECASE
+
+
+def load(path: Path) -> list[dict]:
+    """Die Einträge aller Gruppen. Angaben neben pages (country, area ...) gelten für die ganze Gruppe."""
+    entries = []
+    for group in (yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}).values():
+        defaults = {key: value for key, value in group.items() if key != "pages"}
+        for page in group.get("pages") or []:
+            entries.append({"places": [], "employer": page["name"], **defaults, **page})
+    return entries
+
+
+# Wen die Seite sucht. "für Mitarbeitende" und "für Beschäftigte" sind Kurse, keine Stellen.
+ROLE = re.compile(r"lehrkr(?:aft|äft)|lehrperson|lehrer|lehrende|dozent|dozier|trainer|kursleit|honorarkr|prüfer|prüfende|sprachförderkr|sprachmittl|"
+                  r"(?<!für )mitarbeiter|mitarbeit\b|koordinat|referent|leitung|leiter|assisten[tz]|sachbearbeit|lektor|redakt|volont|"
+                  r"praktik|absolvent|tutor|pädagog|berater|teacher|lecturer|instructor|docent|leraar|formateur|formatrice|enseignant|"
+                  r"professeur|lecteur|lectrice|vacataire", I)
+# Geschlechtsangabe oder gegenderte Form: "(m/w/d)", "| m/w/d", "(H/F)", "Mitarbeiter:in", "Volontär/in", "TrainerInnen"
+MARKED = re.compile(r"(?i:\b[mwfdxihv]\s?[/|*]\s?[mwfdxih](?:\s?[/|*]\s?(?:[mwfdxi]|div(?:ers)?))?\b)|(?i:\ball\s+genders\b|\((?:gn|a)\))|"
+                    r"\w{3,}(?:[*:_]|/-?)(?:in|innen|r|n|e)\b|[a-zäöü]Innen\b")
+# Hochschulen schreiben manche Stellen ohne Geschlechtsangabe aus, der Titel beginnt dann mit der Stelle
+JOB_START = re.compile(r"^\W*(?:(?:zwei|drei|\d)\s+)?(?:wissenschaftliche\S*\s+mitarbeit|lehrkraft\s+für\s+besondere|(?:junior|vertretungs)?professur|"
+                       r"promotionsstelle|doktorand|promovend|universitätsassisten|(?:open\s+)?phd\b|post-?doc|research\s+(?:assistant|associate|fellow)|"
+                       r"(?:senior\s+)?lecturer|assistant\s+professor|universitair\s+docent|onderzoeker|ma[iî]tre\s+de\s+conf)", I)
+# Was auf Karriereseiten und Kursseiten wie eine Stelle klingt: Abschnitte einer Anzeige, Fortbildungen, Formulare
+NOT_AN_AD = re.compile(
+    r"^\W*(?:(?:ihre?|deine?|unsere?|das|die|der)\s+)?(?:\w+\s+)?(?:anforderung|voraussetzung|aufgabe|tätigkeit|profil|qualifikation|vorteil|benefit)\w*\b|"
+    r"^\W*(?:wir\s+suchen:?\s+)?(?:möglichkeiten?\s+zur?\b|praktikumsplätze|kooperationspartner|betriebe\s+für)|"
+    r"^\W*(?:zulassung|zusatzqualifi\w*|(?:fort|weiter)bildung|qualifizierung|informationen?|mehr\s+informationen|hinweise?|download|antrag|formular|"
+    r"flyer|merkblatt|häufig|faq|über\s+uns|unser\s+team|arbeiten\s+als|so\s+werden|wie\s+werde|angebote?\s+für|jobs?\s+(?:bei|at)|"
+    r"fremdsprachenassisten)\w*\b", I)
+# Ein Kurs für Beschäftigte, den der Träger Betrieben anbietet
+JOB_COURSE = re.compile(r"\bjob-?\s?(?:bsk|berufssprachkurs)", I)
+TEACHING = re.compile(r"lehrkr|lehrperson|lehrer|dozent|trainer|kursleit|honorarkr", I)
+
+
+SHORTEST_AD = 100  # Zeichen hinter der Überschrift, darunter steht dort keine Anzeige
+MAX_TITLE = 150  # längere Titel sind Sätze aus einer Beschreibung, nur Lehrkräfte sucht mancher Träger in einem ganzen Satz
+
+
+def is_ad(s: Job, areas: list[str]) -> bool:
+    """Ist der Eintrag eine Stelle für einen der Bereiche? Setzt wie filters.score die Bereiche der Stelle.
+    Portale nennen nur Stellen (require_job_word ist dann nicht gesetzt), dort reicht der Themenfilter."""
+    if NOT_AN_AD.search(s.title) or (JOB_COURSE.search(s.title) and not TEACHING.search(s.title)):
+        return False
+    if not job_filter.score(s, (), areas):
+        return False
+    marked = bool(MARKED.search(s.title))
+    if not s.require_job_word:
+        return True
+    if "daf" in s.areas:
+        return marked or bool(ROLE.search(s.title))
+    return len(s.title) <= MAX_TITLE and (marked or bool(JOB_START.search(s.title)))
+
+
+YEAR = re.compile(r"(?<![\d./-])20\d\d(?!\d)")
+FULL_DATE = re.compile(r"\b(\d{1,2})\.\s?(\d{1,2})\.\s?(20\d\d)\b")
+STALE_DAYS = 365
+
+
+def is_current(s: Job, today: date) -> bool:
+    """Manche Träger lassen Anzeigen jahrelang stehen ("ab dem 24.04.2023"). Nennen Titel und Kurztext nur Tage, die über ein Jahr
+    zurückliegen, oder der Titel nur Jahre vor dem letzten, ist die Stelle vergeben."""
+    days = []
+    for d, m, y in FULL_DATE.findall(f"{s.title} {s.context}"):
+        try:
+            days.append(date(int(y), int(m), int(d)))
+        except ValueError:
+            pass
+    if days and (today - max(days)).days > STALE_DAYS:
+        return False
+    years = [int(y) for y in YEAR.findall(s.title)]
+    return not years or max(years) >= today.year - 1
+
+
+def _clearness(s: Job) -> tuple:
+    """Welcher von zwei Titeln derselben Anzeige klarer ist: einer mit Geschlechtsangabe, dann der kürzere."""
+    return (bool(MARKED.search(s.title)), -len(s.title))
+
+
+def one_per_ad(found: list[Job]) -> list[Job]:
+    """Jede Anzeige einmal. Seiten nennen sie oft als Überschrift, als Link und noch einmal im Fließtext."""
+    best: dict[str, Job] = {}
+    for s in found:
+        if s.url not in best or _clearness(s) > _clearness(best[s.url]):
+            best[s.url] = s
+    linked = [s for s in best.values() if "#" not in s.url]
+    kept = []
+    for s in best.values():
+        if "#" in s.url:  # Überschrift ohne eigene Adresse
+            twin = next((x for x in linked if x.title.startswith(s.title) or title_key(x.title) == title_key(s.title)), None)
+            if twin is not None:
+                twin.title = min(twin.title, s.title, key=len)
+                continue
+        kept.append(s)
+    return kept
+
+
+# Viele Träger suchen im Fließtext, ohne Überschrift und ohne Link: "Wir suchen immer wieder Lehrkräfte für unsere Integrationskurse
+# (mit BAMF-Zulassung)" (LEB Niedersachsen, VHS Herrenberg, VHS Mainz und rund 40 weitere, 27.12.2026)
+_CAPITAL = r"(?<!Nachhilfe-)(?<![\w/])(?=(?-i:[A-ZÄÖÜ]))"  # Hauptwort, nicht ".../kursleitung" aus einer Adresse
+_TEACHER = (_CAPITAL + r"(?:(?:DaF|DaZ|Deutsch|Sprach|Integrationskurs|Honorar)[\w/-]*)?"
+            r"(?:Lehrkr(?:aft|äfte)|Lehrer|Lehrpersonen?|Dozent|Kursleit|Trainer|Honorarkr(?:aft|äfte))\w*(?:[*:/_-]{1,2}in(?:nen)?)?")
+_GERMAN_COURSE = (r"(?:Deutsch\s+als\s+(?:Fremd|Zweit)\w*(?:\s?-?\s?(?:/|und|oder)\s?(?:Fremd|Zweit)sprache)?|"
+                  r"(?:Integrations|Berufssprach|Alphabetisierungs)-\s*(?:und|oder|/)\s*\w*kurse?\w*|"
+                  r"(?:Integrations|Berufssprach|Alphabetisierungs|Deutsch)kurs\w*|\b(?:DaF|DaZ)(?:\s?/\s?(?:DaF|DaZ))?\b|(?-i:\bBSK\b)|BAMF-?\s?Zulassung)")
+TEACHER_WANTED = re.compile(rf"(?P<role>{_TEACHER}(?:\s*(?:/|und|oder)\s*{_TEACHER})?)(?P<between>[^.!?]{{0,130}}?)(?P<course>{_GERMAN_COURSE})(?P<note>\s*\([^()]{{3,40}}\))?", I)
+GERMAN_TEACHER = re.compile(rf"(?P<role>{_CAPITAL}(?:(?:DaF|DaZ)\b|Deutsch|Integrationskurs)[\w/-]*(?:lehr|dozent|trainer|kursleit)\w*(?:[*:/_-]{{1,2}}in(?:nen)?)?)", I)
+# Ohne Kurs, aber klar: "eine zugelassene Lehrkraft optimal mit Alpha-Qualifizierung" (Sprachschule Dr. Ridder)
+LICENSED_TEACHER = re.compile(rf"(?:zugelassene[nrs]?|BAMF-zertifizierte[nrs]?)\s+(?P<role>{_TEACHER})", I)
+SEARCHING = re.compile(r"\b(?:suchen|sucht|gesucht|auf\s+der\s+suche\s+nach|bewerbung(?:en)?\s+als|bewerben\s+sie\s+sich|meld(?:e|en)\s+(?:dich|sie\s+sich)|"
+                       r"haben\s+sie\s+(?:interesse|lust))\b|\([mwfd]\s?/\s?[mwfd]\s?/\s?[dx]\)", I)
+OTHER_TOPIC = re.compile(r"\b(?:plätze|anmeld\w*|teilnehm\w*|bewerbungstraining|nachhilfe\w*|förderung)\b", I)
+STAFF_COUNT = re.compile(r"\d{2,}\+?\s+(?:\w+\s+)?$")  # "Über 200 Dozenten": eine Zahl über die Schule
+# Steht so etwas zwischen Lehrkraft und Kurs, wäre der Wortlaut als Titel unverständlich
+NOT_A_TITLE = re.compile(r":|\b(?:gesucht|oder\s+in|ihre?|deine?|aufgaben?|optimal|sind|werden|haben|die)\b", I)
+SENTENCE = 200  # Zeichen vor und hinter der Stelle, in denen im selben Satz "suchen", "gesucht" oder "(m/w/d)" stehen muss
+LONG_GAP = 60  # steht mehr zwischen Lehrkraft und Kurs, ist es meist eine Liste von Fächern
+
+
+def _main_text(html: str) -> str:
+    soup = keep_content(BeautifulSoup(html, "lxml"))
+    for el in soup.find_all(["script", "style", "noscript", "nav", "footer", "header", "form"]):
+        el.decompose()
+    text = normalize_text((soup.find("main") or soup.body or soup).get_text(" "))
+    return re.sub(r"\.{3}|…", " ", text)  # "Wir suchen... qualifizierte Dozenten" ist ein Satz
+
+
+def _wanted_title(role: str, between: str, course: str, note: str) -> str:
+    course = {"daf": "DaF", "daz": "DaZ"}.get(course.lower(), course)
+    role = re.sub(r"(?<=kräfte)n\b|(?<=[lr]er)n\b", "", role)  # "auf der Suche nach Lehrkräften"
+    if re.match(r"DaF|DaZ|Deutsch(?!\w*sprach)|Integrationskurs", role, I):
+        title = role
+    elif len(between) > LONG_GAP or NOT_A_TITLE.search(re.sub(r"\b(?:für|in)\s+die\b", "", between)):
+        title = f"{role} mit {course}" if course.upper().startswith("BAMF") else f"{role} gesucht: {re.sub(r'kursen$', 'kurse', course)}"
+    else:
+        title = f"{role}{between}{course}{note}"
+    title = re.sub(r"\b(für|in)\s+(?:unsere[nmr]?|die|den)\s+", r"\1 ", normalize_text(title))
+    title += ")" if title.count("(") > title.count(")") else ""
+    return (title + "“" if title.count("„") > title.count("“") else title)[:200]
+
+
+def wanted_in_text(html: str, url: str, source: str, country: str = "") -> Job | None:
+    """Die Suche nach Lehrkräften für Deutsch im Fließtext einer Karriereseite als eine Stelle, sonst None. Der Text der Seite gilt
+    als Anzeigentext."""
+    text = _main_text(html)
+    found = [m for pattern in (TEACHER_WANTED, GERMAN_TEACHER, LICENSED_TEACHER) for m in pattern.finditer(text)]
+    for m in sorted(found, key=lambda m: m.start("role")):
+        parts = m.groupdict()
+        licensed = m.re is LICENSED_TEACHER
+        between, course = ":" if licensed else parts.get("between") or "", "Integrationskurse" if licensed else parts.get("course") or ""
+        sentence_start = max(text.rfind(mark, 0, m.start()) for mark in ".!?") + 1
+        before = text[max(sentence_start, m.start() - SENTENCE):m.start()]
+        after = re.split(r"[.!?]", text[m.end():m.end() + SENTENCE])[0]
+        if OTHER_TOPIC.search(between) or STAFF_COUNT.search(before) or not (SEARCHING.search(before) or SEARCHING.search(f"{m[0]} {after}")):
+            continue
+        return Job(source=source, title=_wanted_title(parts["role"], between, course, parts.get("note") or ""), url=url,
+                   country=country, context=text[max(0, m.start() - 200):m.end() + 300], description=text[max(0, m.start() - 300):m.end() + 4000])
+    return None
+
+
+SITE = re.compile(r"\bStandorte?:?\s+([A-ZÄÖÜ][\w-]+(?:\s(?:am|an\sder|im|ob\sder)\s[A-ZÄÖÜ][\w-]+)?)")
+
+
+def place_of(s: Job, places: list[str]) -> str:
+    """Ort einer Anzeige: im Titel genannt ("[Standort Heilbronn]"), sonst einer der Orte des Trägers aus Titel oder Kurztext, sonst
+    sein einziger Ort. Nennt niemand den Ort, bleibt er leer. Dann suchen ihn später die Anzeige und das Ortsverzeichnis (geo.py), und
+    wenn auch die nichts finden, gelten die Orte des Trägers (sites)."""
+    site = SITE.search(s.title)
+    if site:
+        return site[1]
+    for text in (s.title, s.context):
+        named = [p for p in places if re.search(rf"\b{re.escape(p.split(' (')[0])}\b", text)]
+        if len(named) == 1:
+            return named[0]
+    return places[0] if len(places) == 1 else ""
+
+
+def search(net: Net, cfg: dict, state: dict, areas: list[str], today: date | None = None) -> tuple[list[Job], list[str]]:
+    """Alle Karriereseiten lesen, mit names nur diese. Fällt eine aus, gelten für einige Tage ihre letzten Stellen, die übrigen
+    laufen weiter."""
+    entries = load(cfg.get("file") or FILE)
+    if cfg.get("names") is not None:
+        entries = [e for e in entries if e["name"] in cfg["names"]]
+    days = int(cfg.get("fallback_days", FALLBACK_DAYS))
+
+    def read(entry: dict) -> tuple[list[Job], int, str]:
+        """Die Stellen einer Seite, die Zahl aller Einträge darauf und der Fehler, wenn sie nicht zu lesen war."""
+        try:
+            html = "" if entry.get("bite") else net.text(entry["url"])
+            found = pages.jobs_in(net, html, entry, state, today)
+        except Exception as error:  # noqa: BLE001  eine Seite darf die übrigen nicht aufhalten
+            return [], 0, reason(error)
+        ads = [s for s in one_per_ad(found) if is_ad(s, areas) and is_current(s, today or date.today())]
+        if html and "daf" in areas and not entry.get("link_contains") and not any("daf" in s.areas for s in ads):
+            wanted = wanted_in_text(html, entry["url"], entry["name"], entry.get("country", ""))
+            if wanted and is_ad(wanted, areas) and is_current(wanted, today or date.today()):
+                pages.fill_from_source(wanted, entry)
+                ads.append(wanted)
+        for s in ads:
+            s.still_listed = not pages.is_feed(html)
+            if "#" in s.url and not s.description:  # die Anzeige steht auf der Seite selbst
+                text = pages.section_text(html, s.url.split("#", 1)[1])
+                s.description = f"{s.title}. {text}" if len(text) >= SHORTEST_AD else ""
+        return ads, len(found), ""
+
+    with ThreadPoolExecutor(int(cfg.get("threads", THREADS))) as pool:
+        outcomes = list(pool.map(read, entries))
+    jobs: list[Job] = []
+    failed = []
+    for entry, (found, count, error) in zip(entries, outcomes):
+        note_source(state, entry["name"], count, error, today)
+        if error:
+            failed.append(entry["name"])
+            log.info("Karriereseite %s (%s): %s", entry["name"], entry["url"], error)
+        for s in found:
+            if entry["name"] in s.place:  # Personio nennt bei Suhrkamp "Suhrkamp Verlag Berlin"
+                s.place = s.place.replace(entry["name"], "").strip(" ,-")
+            s.place = s.place or place_of(s, entry["places"])
+            s.sites = list(entry["places"])
+        if not found and not error and not had_jobs(state, entry["name"], days):
+            state.get("last_results", {}).pop(entry["name"], None)  # die einzige Stelle ist vergeben
+        jobs += remember_or_replace(state, entry["name"], found, bool(error), days, today)
+    log.info("Karriereseiten: %d gelesen, %d nicht erreichbar, %d Stellen", len(entries) - len(failed), len(failed), len(jobs))
+    if len(failed) > REPORT_FROM * len(entries):
+        return jobs, [f"Karriereseiten: {len(failed)} von {len(entries)} nicht erreichbar"]
+    return jobs, []

@@ -951,3 +951,15 @@ def test_curated_jobs_carry_what_the_ranking_needs():
         details = e["details"]
         assert details.get("degree_fit", {}).get("ling", [""])[0] in ("own", "near", "any"), e["title"]
         assert "@" not in str(e)  # keine E-Mail-Adressen von Ansprechpersonen im öffentlichen Repository
+
+
+def test_more_ads_per_run_from_the_employment_agency():
+    """Die Schnittstelle der Arbeitsagentur verträgt mehr Abrufe als eine Webseite, und dort liegen die meisten neuen Anzeigen (27.12.2026)."""
+    from datetime import date
+    from hss_job_finder import details
+
+    class N:
+        blocked = frozenset()
+    jobs = [Job(source=name, title="Redakteur (m/w/d)", url=f"https://{host}/{i}") for name, host in (("Arbeitsagentur", "www.arbeitsagentur.de"), ("X", "x.de")) for i in range(10)]
+    picked, _ = details._choose(jobs, N(), {}, date(2026, 12, 27), max_new=50, max_per_host=2)
+    assert [sum(s.source == name for s in picked) for name in ("Arbeitsagentur", "X")] == [6, 2]

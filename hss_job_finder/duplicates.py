@@ -53,6 +53,7 @@ def title_key(title: str) -> str:
     t = re.sub(r"(?<=\w)[*:_/]\s?(in|innen|r|e|n)\b", "", t)  # Lehrer*in, Referent:innen, Mitarbeiter/in
     t = re.sub(r"(?<=[a-zäöüß])innen\b", "", t)
     t = re.sub(r"(ent|ant|ist|eur|og|er|or)in\b", r"\1", t)       # Referentin, Linguistin, Lehrerin
+    t = re.sub(r"(?<=kräfte)n\b", "", t)  # "Wir suchen Honorarkräfte", "Bewerbung von Honorarkräften"
     t = re.sub(r"[’'`´]", "", t)
     t = REFERENCE.sub(" ", t)
     t = re.sub(r"\bwiss(?:\.|\b|enschaftliche[rnms]?\b)", "wissenschaftlich", t)
@@ -163,9 +164,19 @@ def _related_employers(a: Job, b: Job) -> bool:
     return False
 
 
+# Titel, unter denen eine Hochschule viele Stellen verschiedener Fächer ausschreibt
+RESEARCH_POST = re.compile(r"^\W*(?:akademische|wissenschaftliche|wiss\.)\S*(?:\s*/\s*\S+)?\s+mitarbeit|^\W*(?:doktorand|promotionsstelle|phd\b|post-?doc|research\s+(?:assistant|associate))", re.I)
+
+
+def _two_research_posts(a: Job, b: Job) -> bool:
+    """Zwei Stellen derselben Hochschulseite mit gleichem Titel. Das Fach steht nur daneben, zusammengelegt verschwände die eine mit
+    der anderen, wenn sie nicht passt."""
+    return a.source == b.source and a.url != b.url and a.context != b.context and bool(RESEARCH_POST.search(a.title))
+
+
 def _matches(a: Job, b: Job) -> bool:
     key = title_key(a.title)
-    if not key or key != title_key(b.title) or _other_reference(a, b):
+    if not key or key != title_key(b.title) or _other_reference(a, b) or _two_research_posts(a, b):
         return False
     words = key.split()
     place_a, place_b = place_key(a.place or a.country), place_key(b.place or b.country)

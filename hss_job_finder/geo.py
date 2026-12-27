@@ -22,8 +22,9 @@ import unicodedata
 import zipfile
 from pathlib import Path
 
-from .countries import code_from_text, country_code
+from .countries import CODE_TO_NAME, code_from_text, country_code
 from .model import Job
+from .places import NOT_A_CITY
 
 log = logging.getLogger(__name__)
 
@@ -52,13 +53,24 @@ def _ascii(name: str) -> str:
     return unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
 
 
+# Zusätze, die eine Quelle schreibt und die andere nicht: "Esslingen am Neckar", "Garching b. München", "Hansestadt Stade". GeoNames
+# führt Marburg, Hanau und Rüsselsheim nur mit Fluss, deshalb fehlten sie (27.12.2026)
+TOWN_SUFFIX = re.compile(r"\s+(?:(?:am|an|im|in|bei|vor|ob|unter|auf|a|b|i|v|o)\s+.+|hansestadt|universitätsstadt|flecken)$")
+TOWN_PREFIX = re.compile(r"^(?:hansestadt|lutherstadt|universitätsstadt|landeshauptstadt|kreisstadt|gemeinde|flecken)\s+")
+
+
+def short_name(key: str) -> str:
+    """Kern eines Ortsnamens in der Form von norm()."""
+    return re.sub(r"^st\s+", "sankt ", TOWN_PREFIX.sub("", TOWN_SUFFIX.sub("", key)))
+
+
 POSTAL_CODE = re.compile(r"\b(\d{4,5})\b")
 # Teile einer Ortsangabe: "Köln, NW, Germany", "Berlin · Hamburg", "Remote, Canada"
 PLACE_PARTS = re.compile(r"\s*(?:[,;/|·]|\s-\s|\s–\s)\s*")
 
 
 # "... in Stuttgart", "... in Hatzfeld (Eder)": Kandidaten für einen Ort im Titel, geprüft gegen das Ortsverzeichnis
-TITLE_PLACE = re.compile(r"\b(?:in|im\s+raum|bei)\s+([A-ZÄÖÜ][\w.-]*(?:\s+(?:am|an\s+der|im|ob\s+der)?\s*[A-ZÄÖÜ(][\w.()-]*){0,2})")
+TITLE_PLACE = re.compile(r"\b(?:in|im\s+[Rr]aum|bei)\s+([A-ZÄÖÜ][\w.-]*(?:\s+(?:am|an\s+der|im|ob\s+der)?\s*[A-ZÄÖÜ(][\w.()-]*){0,2})")
 
 
 # Ort am Ende des Titels: "... (m/w/d) (Potsdam)" (SRL), "..., Verlag Klaus Wagenbach, Berlin" (Börsenverein), "... - Reutlingen",
@@ -66,9 +78,23 @@ TITLE_PLACE = re.compile(r"\b(?:in|im\s+raum|bei)\s+([A-ZÄÖÜ][\w.-]*(?:\s+(?:
 TITLE_END = re.compile(r"(?:\((?:[mwfdx]/){2}[mwfdx]\)\s+|\(|,\s*|\s[-–|]\s*)([A-ZÄÖÜ][\w.-]*(?:\s[\w.()/-]+){0,3}?)\)?\s*$")
 
 
+# Sprachschulen in Zürich oder Wien suchen auch in Deutschland. Für Anzeigen von Karriereseiten zählen deshalb auch die Nachbarn
+NEIGHBOURS = ("DE", "AT", "CH")
+# In der Karte steht hinter dem Titel oft nur noch der Ort und die Arbeitszeit ("Luzern", "Oldenburg Germany Teilzeit"). In längeren
+# Texten wäre fast jedes Hauptwort irgendwo ein Ort
+CARD_REST = 60
+NEIGHBOUR_POPULATION = 5000  # kleine Orte im Nachbarland heißen zu oft wie etwas anderes
+DISTRICT_POPULATION = 20000  # "Köln-Chorweiler", "Detmold-Lemgo": der erste Teil zählt nur, wenn er eine größere Stadt ist
+CARD_WORDS = re.compile(r"[A-ZÄÖÜ][\w.-]+(?:\s(?:am|an\sder|im|ob\sder)\s[A-ZÄÖÜ][\w-]+)?")
+SHOWN_SITES = 3  # so viele Orte des Arbeitgebers stehen an einer Anzeige, die selbst keinen nennt
+
+
 class Index:
     def __init__(self) -> None:
         self.cities: dict[tuple[str, str], tuple[float, float, int, int]] = {}
+        # Nur zum Verorten, nicht für das Verzeichnis der Seite: Kurznamen und andere Namen kleinerer Orte im deutschen Sprachraum
+        self.short: dict[tuple[str, str], tuple[float, float, int, int]] = {}
+        self.other: dict[tuple[str, str], tuple[float, float, int, int]] = {}
         self.german: dict[int, str] = {}
         self.postal: dict[tuple[str, str], tuple[float, float]] = {}
         self._rows: list[tuple[str, str, float, float, int, list[str], int, str]] = []
@@ -83,15 +109,19 @@ class Index:
                     continue
                 gid, lat, lon, cc, population = int(p[0]), float(p[4]), float(p[5]), p[8], int(p[14] or 0)
                 names = [p[1], p[2]]
-                if population >= ALTERNATE_MIN_POPULATION:
+                others = []
+                if population >= ALTERNATE_MIN_POPULATION or cc in POSTAL_COUNTRIES:
                     # nur Namen in lateinischer Schrift, die anderen tippt hier niemand ein
-                    names += [n for n in p[3].split(",") if n and not re.search(r"\d", n) and all(ord(ch) < 0x250 for ch in n)]
+                    others = [n for n in p[3].split(",") if n and not re.search(r"\d", n) and all(ord(ch) < 0x250 for ch in n)]
+                if population >= ALTERNATE_MIN_POPULATION:
+                    names += others
                 keys = list(dict.fromkeys(k for k in (norm(n) for n in names) if k))
                 index._rows.append((norm(p[1]), cc, lat, lon, population, keys, gid, p[1]))
-                for key in keys:
-                    old = index.cities.get((cc, key))
-                    if not old or population > old[2]:
-                        index.cities[(cc, key)] = (lat, lon, population, gid)
+                found = (lat, lon, population, gid)
+                for store, entries in ((index.cities, keys), (index.short, [short_name(k) for k in keys[:2]]), (index.other, [norm(n) for n in others])):
+                    for key in entries:
+                        if population > store.get((cc, key), (0, 0, -1))[2]:
+                            store[(cc, key)] = found
         if postal and Path(postal).exists():
             with open(postal, encoding="utf-8") as f:
                 for line in f:
@@ -106,22 +136,29 @@ class Index:
         return index
 
     def _city(self, cc: str, text: str) -> tuple[float, float, int, int] | None:
+        """Ein Ort nach seinem Namen oder dessen Kern ("Marburg" für Marburg an der Lahn)."""
         key = norm(text)
-        for candidate in (key, norm(_ascii(key)), re.sub(r"^\d{4,5}\s+", "", key)):
-            hit = self.cities.get((cc, candidate))
-            if hit:
-                return hit
-        return None
+        candidates = (key, norm(_ascii(key)), re.sub(r"^\d{4,5}\s+", "", key))
+        return next((store[(cc, name)] for store in (self.cities, self.short) for name in candidates if (cc, name) in store), None)
+
+    def _named(self, cc: str, text: str) -> tuple[float, float, int, int] | None:
+        """Ein Ort aus dem Ortsfeld einer Stelle: auch mit Zusatz ("Garching b. München"), anderem Namen ("Freiburg" für Fribourg)
+        oder Stadtteil."""
+        hit = self._city(cc, text) or self.other.get((cc, norm(text))) or self._city(cc, short_name(norm(text)))
+        if hit or "-" not in text:
+            return hit
+        town = self._city(cc, text.split("-")[0])
+        return town if town and town[2] >= DISTRICT_POPULATION else None
 
     def _name(self, cc: str, text: str) -> tuple[float, float] | None:
-        hit = self._city(cc, text)
+        hit = self._named(cc, text)
         return (hit[0], hit[1]) if hit else None
 
     def german_city(self, s: Job) -> str:
         """Deutscher Name des Orts der Stelle ("Köln" für "Cologne"), leer ohne Treffer oder ohne deutschen Namen."""
         cc = country_code(s)
         for part in PLACE_PARTS.split(s.place or ""):
-            hit = self._city(cc, part) if cc and part else None
+            hit = self._named(cc, part) if cc and part else None
             if hit:
                 return self.german.get(hit[3], "")
         return ""
@@ -143,30 +180,66 @@ class Index:
                 return hit
         return None
 
-    def _place_from_title(self, s: Job) -> None:
+    def _place_from_title(self, s: Job) -> bool:
         """Ort aus "... in <Ort>" oder vom Ende des Titels, wenn die Quelle keinen nennt oder ihr Ort unbekannt ist
         (eine Straße). Nur bekannte Orte, sonst bleibt alles, wie es ist."""
-        cc = country_code(s)
         end = TITLE_END.search(s.title or "")
-        for found in [m.group(1) for m in TITLE_PLACE.finditer(s.title or "")] + ([end.group(1)] if end else []):
-            words = found.split()
-            for n in (4, 3, 2, 1):
-                name = " ".join(words[:n]).strip(" ,.;()")
-                # "Stuttgart-Weilimdorf": den Stadtteil kennt das Verzeichnis nicht, die Stadt schon
-                name = name if self._city(cc, name) else name.split("-")[0]
-                if len(name) >= 3 and self._city(cc, name):
-                    s.place = name
-                    return
+        named = [m.group(1) for m in TITLE_PLACE.finditer(s.title or "")] + ([end.group(1)] if end else [])
+        if s.employer and end:  # "… (m/w/d) - Berlitz Center Mainz/Wiesbaden": der Name des Arbeitgebers gehört nicht zum Ort
+            own = {w.lower() for w in s.employer.split()} | {"center", "standort", "filiale", "niederlassung", "campus"}
+            rest = [w for w in end.group(1).split() if w.lower() not in own]
+            named += [" ".join(rest).split("/")[0]] if rest and len(rest) < len(end.group(1).split()) else []
+        if s.still_listed and s.title in (s.context or ""):
+            rest = s.context.split(s.title, 1)[1]
+            named += CARD_WORDS.findall(rest) if len(rest) <= CARD_REST else []
+        return self._first_known(s, named)
+
+    def _first_known(self, s: Job, named: list[str]) -> bool:
+        """Setzt den ersten bekannten Ort aus den Wortgruppen, bei Karriereseiten auch einen im Nachbarland."""
+        own = country_code(s)
+        for cc in [own, *(c for c in NEIGHBOURS if s.still_listed and own in NEIGHBOURS and c != own)]:
+            for found in named:
+                words = found.split()
+                for n in (4, 3, 2, 1):
+                    name = " ".join(words[:n]).strip(" ,.;()")
+                    # "Stuttgart-Weilimdorf": den Stadtteil kennt das Verzeichnis nicht, die Stadt schon
+                    name = name if self._city(cc, name) else name.split("-")[0]
+                    hit = self._city(cc, name) if len(name) >= 3 and name not in NOT_A_CITY else None
+                    if hit and (cc == own or hit[2] >= NEIGHBOUR_POPULATION):
+                        s.place = name
+                        s.country = s.country if cc == own else CODE_TO_NAME[cc]
+                        return True
+        return False
+
+    def _place_from_employer(self, s: Job) -> None:
+        """Karriereseiten: Nennt die Anzeige keinen Ort oder nur den einzigen des Arbeitgebers, zählt zuerst ein Ort im Titel
+        (IQ Lingua in Berlin sucht in vielen Städten), dann die Orte des Arbeitgebers, der aus seinem Namen vorn."""
+        assumed = s.place if s.place == s.sites[0] or not s.place else None
+        if assumed is None:
+            return
+        s.place = ""
+        if not self._place_from_title(s):
+            s.place = assumed or self._sites(s)
+
+    @staticmethod
+    def _sites(s: Job) -> str:
+        main = [p for p in s.sites if p.split()[0].lower() in s.employer.lower()]
+        return ", ".join((main + [p for p in s.sites if p not in main])[:SHOWN_SITES])
 
     def annotate(self, postings: list[Job]) -> int:
         """Setzt geo bei allen Stellen, die sich verorten lassen. Gibt die Zahl der verorteten Stellen zurück."""
         found = 0
         for s in postings:
+            if s.sites and not s.remote:
+                self._place_from_employer(s)
             if not s.place and not s.remote:
                 self._place_from_title(s)
             hit = None if s.remote and not s.place else self.locate(s)
             if not hit and s.place and not s.remote:  # etwa eine Straße als Ort ("Conventstr")
                 self._place_from_title(s)
+                hit = self.locate(s)
+            if not hit and s.sites and not s.remote:  # der Name der Einrichtung ist kein Ort ("VHS Mittleres Taubertal")
+                s.place = self._sites(s)
                 hit = self.locate(s)
             s.geo = (round(hit[0], 3), round(hit[1], 3)) if hit else None
             s.city_de = self.german_city(s) if hit else ""

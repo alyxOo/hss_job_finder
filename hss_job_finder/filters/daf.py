@@ -24,6 +24,8 @@ STRONG = [
     re.compile(r"(?<![\w/])(?:Job-?)?BSK(?![\w])"),     # Berufssprachkurs, nur in Großbuchstaben
     re.compile(r"\bdaf[-\s]?(?:dozent|lehr|lektor|trainer|kursleit)", I),  # auch "DAFDozent"
     re.compile(r"alphabetisierungskurs", I),
+    # Die Zulassung des BAMF brauchen nur Lehrkräfte für Integrations- und Berufssprachkurse
+    re.compile(rf"{TEACHES}[^|]{{0,60}}\bBAMF\b|\bBAMF\b[^|]{{0,40}}{TEACHES}", I),
     re.compile(rf"{TEACHES}[^|]{{0,60}}\balpha(?:betisierung|-?kurs)|\balpha(?:betisierung|-?kurs)\w*[^|]{{0,60}}{TEACHES}", I),
     re.compile(rf"{TEACHES}[^|]{{0,60}}(?:{NEWCOMER_CLASS})|(?:{NEWCOMER_CLASS})[^|]{{0,60}}{TEACHES}", I),
     re.compile(r"\bda[fz]\s*/\s*da[fz]\b", I),           # "DAF/DAZ" in Großbuchstaben, nie Lkw
@@ -31,7 +33,8 @@ STRONG = [
     re.compile(r"\bdeutsch-?(lehr|dozent|trainer|tutor|kurs|assistent|lektor|förder|unterricht|koordinat)", I),
     re.compile(r"\bdeutsch\w*[- ]kursleit\w*", I),  # "Deutsch4U-Kursleitung"
     # Schweiz: "Lehrperson", "Kursleitung im Stundenlohn für Deutsch"
-    re.compile(r"\b(lehrperson\w*|kursleit\w*)\b[^.,;]{0,40}\bdeutsch\b", I),
+    re.compile(r"\b(lehrperson\w*|(?:sprach)?kursleit\w*)\b[^.,;]{0,40}\bdeutsch\b", I),
+    re.compile(r"\böif\b[^.]{0,30}\bprüf(?:er|ende)\w*|\bprüf(?:er|ende)\w*[^.]{0,30}\böif\b", I),  # Deutschprüfungen des Österreichischen Integrationsfonds
     re.compile(r"\b(sprach|deutsch)vermittlung\b|\bsprachvermittlung\s+deutsch", I),
     re.compile(r"\b(lehrkr\w*|lehrer\w*|dozent\w*|trainer\w*|tutor\w*|kursleit\w*)\s+(\(\S+\)\s+)?(für\s+|im\s+bereich\s+)?deutsch\b", I),
     re.compile(r"\bsprach(lehrkr|lehrer|dozent|trainer|coach)\w*\s+(\(\S+\)\s+)?(für\s+)?deutsch", I),
@@ -59,7 +62,8 @@ STRONG = [
     # Landessprachen, wie Indeed sie in den jeweiligen Ländern liefert
     re.compile(r"\b(profesor|docente|maestr[oa]|educador|tutor)\w*(\W{1,3}a)?\b[^.]{0,30}\balem[aá]n\b|\balem[aá]n\b[^.]{0,20}\b(profesor|docente|maestr|educador)", I),
     re.compile(r"\bprofessor\w*\s+de\s+alem[aã]o\b", I),
-    re.compile(r"\b(professeur|enseignant|formateur|formatrice)\w*\s+(d'|d’|de\s+l'|en\s+)allemand\b", I),
+    re.compile(r"\b(professeur|enseignant|formateur|formatrice|lecteur|lectrice|vacataire|ma[iî]tre\s+de\s+langues?)\w*\s+"
+               r"(d'|d’|de\s+l['’]|en\s+)allemand\b", I),
     re.compile(r"\b(insegnante|docente|professore|professoressa)\s+(di\s+)?tedesco\b", I),
     re.compile(r"\b(docent|leraar|lerares)\s+duits\b", I),
     re.compile(r"\b(nauczyciel|lektor)\w*\s+(języka\s+)?niemieckiego\b", I),
@@ -122,11 +126,13 @@ DAF_ADMIN = re.compile(r"sachbearbeit\w*|verwaltungsfachkraft|sozialpädagog\w*|
                        r"sekretariat\w*|gremien\w*|verwaltungs\w*|vorstandsassist\w*|geschäftsführungsassist\w*|teamassist\w*", I)
 # Stellen und Ausbildungen in der Pflege, bei denen ein Deutschkurs dazugehört. Wer dort unterrichtet, wird Dozent oder
 # Lehrkraft genannt.
-CARE_JOB = re.compile(r"^(?!.*\b(?:dozent|lehrkr|lehrer|trainer|kursleit|sprachlehr|tutor)).*(?:pflegehelf|pflegefach|pflegekr|altenpfleg|krankenpfleg)\w*", I)
+CARE_JOB = re.compile(r"^(?!.*\b(?:dozent|lehrkr|lehrer|trainer|kursleit|sprachlehr|tutor)).*(?:pflegehelf|pflegefach|pflegekr|pflegeberuf|altenpfleg|krankenpfleg)\w*", I)
+# "KI-Trainer (m/w/d) Deutsch" bewertet Texte einer KI
+AI_TRAINER = re.compile(r"\bki[-\s]?(?:trainer|tutor)", I)
 # Studienplätze für ein Bachelorstudium (auch dual) und Praktika im Bachelorstudium. Master und Promotion bleiben.
 STUDY_PROGRAM = re.compile(r"duale[sn]?\s+studium|dualstudier\w*|dual\w*\s+studier\w*|\bstudent\s+bachelor|"
                            r"bachelor\s*(of\s+(arts|science))?\s*[-–(]?\s*(studium|studiengang|student)|bachelorstudi\w*|"
-                           r"(für\s+den|im)\s+studiengang\s+\W?bachelor|studienplatz|\bausbildung\s+zu[mr]\b|ausbildungsplatz|^\s*azubi\b|"
+                           r"(für\s+den|im)\s+studiengang\s+\W?bachelor|studienplatz|\bausbildung\s+zu[mr]\b|ausbildungsplatz|^\s*(?:azubi\b|auszubildende)|"
                            r"undergraduate\s+(internship|research|summer|scholar|students?\b|program(me)?\b(?!\s+advis))", I)
 
 
@@ -134,6 +140,12 @@ STUDY_PROGRAM = re.compile(r"duale[sn]?\s+studium|dualstudier\w*|dual\w*\s+studi
 SEARCH_NOTE = re.compile(r"\s*·?\s*Suchbegriff:\s*[^·]+")
 
 
+# Eine andere Sprache als Fach im Titel. "englischsprachig" und "Arabischkenntnisse" sind kein Fach.
+OTHER_LANGUAGE_SUBJECT = re.compile(r"\b(?:englisch|französisch|italienisch|spanisch|portugiesisch|polnisch|tschechisch|russisch|ukrainisch|türkisch|"
+                                    r"arabisch|persisch|niederländisch|schwedisch|norwegisch|dänisch|finnisch|griechisch|rumänisch|ungarisch|"
+                                    r"japanisch|chinesisch|koreanisch|latein|"
+                                    r"english|french|spanish|italian|portuguese|polish|russian|turkish|arabic|dutch|swedish|norwegian|danish|finnish|"
+                                    r"japanese|chinese|mandarin|korean)(?!\w*(?:sprachig|kenntnis|[- ]speaking))", I)
 PUBLISHING_TITLE = re.compile(r"lektorat|volontär\w*|volontariat|verlag\w*", I)
 
 
@@ -141,7 +153,7 @@ def _daf(posting: Job, title: str) -> int | None:
     """Punkte, wenn die Stelle eine DaF-Stelle ist, sonst None."""
     subject_title = TEACHING_LANGUAGES.sub(" ", title)
     has_german = bool(GERMAN_SUBJECT.search(subject_title))
-    if DAF_ADMIN.search(title) or CARE_JOB.match(title) or (OTHER_ROLE.search(subject_title) and not has_german):
+    if DAF_ADMIN.search(title) or CARE_JOB.match(title) or AI_TRAINER.search(title) or (OTHER_ROLE.search(subject_title) and not has_german):
         return None
     if posting.source.startswith("Lehrer weltweit") and not has_german \
             and not re.search(r"Fächer:[^.]*\b(deutsch|daf|daz)", posting.context, I):
@@ -151,6 +163,9 @@ def _daf(posting: Job, title: str) -> int | None:
     weak = _hits(WEAK, title)
     # Verlagsvolontariate und Lektorate im Verlag sind Redaktion, auch wenn eine DaF-Suche sie findet
     if not strong_title and PUBLISHING_TITLE.search(title):
+        return None
+    # "Lehrkraft für Italienisch", daneben ein Satz über DaF (inlingua Bodensee, 27.12.2026)
+    if not strong_title and not has_german and OTHER_LANGUAGE_SUBJECT.search(title):
         return None
     familiar = posting.trusted and posting.preset_area in ("", "daf")
     relevant = strong_title > 0 or (familiar and (weak > 0 or strong_context > 0))
