@@ -48,13 +48,13 @@ def test_teaching_ads_are_recognised(title):
     "Mehr Informationen: Berufssprachkurse für Mitarbeitende (BAMF)", "Zulassung als Lehrkraft in Integrationskursen",
     "Anforderungen für den Job als Deutschlehrer (m/w/d) bei inlingua Berlin", "Ihr Aufgabenbereich als Deutschlehrer (m/w/d) bei inlingua Berlin",
     "Endlich sichtbar! Marketing für Selbstständige, Kleinstunternehmen, Vereine und Marketing-Assistenzen",
-    "Celina Schmidt, Marketingmitarbeiterin", "Boris Bilic Koordinator Volontariate und Ferialeinsätze",
+    "Erika Muster, Marketingmitarbeiterin", "Max Muster Koordinator Volontariate und Ferialeinsätze",
     "Kommunikation mit Vorgesetzten und Schnittstellen", "Social Media Content selbst erstellen",
     "Promotionskolleg der Professional School of Education", "Ausbildung und Volontariat",
     "Planung, Koordination und Verwaltung von Zimmerkontingenten Kommunikation mit Vermieter/innen und externen Partnern Bearbeitung "
     "allgemeiner Verwaltungs- und Organisationstätigkeiten Unterstützung bei ...",
     "Angebot für online-Lehrkräfte", "Fremdsprachenassistenz", "Les tests linguistiques Travaillerpour.be",
-    "Working well together: Dr. Julia Andres, Lehrende (Fakultät für Linguistik und Literaturwissenschaft)",
+    "Working well together: Dr. Erika Muster, Lehrende (Fakultät für Linguistik und Literaturwissenschaft)",
 ])
 def test_courses_and_headings_are_no_ads(title):
     assert not career_pages.is_ad(ad(title, context="Berufssprachkurse und DaF im Beruf"), AREAS)
