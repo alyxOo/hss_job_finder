@@ -734,7 +734,7 @@ hochschulen:
     - {name: 'Universität des Saarlandes, Wissenschaft', url: 'https://www.uni-saarland.de/verwaltung/stellen/wissenschaftler.html', places: [Saarbrücken], employer: Universität des Saarlandes}
     - {name: 'Universität des Saarlandes, Verwaltung', url: 'https://www.uni-saarland.de/verwaltung/stellen/nichtwissenschaftler.html', places: [Saarbrücken], employer: Universität des Saarlandes}
     - {name: Universität Gießen, url: 'https://jobs.uni-giessen.de/_/joblist', places: [Gießen]}
-    - {name: 'Universität Göttingen, Lektorat DaF', url: 'https://uni-goettingen.de/de/546554.html', places: [Göttingen]}
+    - {name: 'Universität Göttingen, Lektorat DaF', url: 'https://uni-goettingen.de/de/546554.html', places: [Göttingen], skip_titles: ^lektorat deutsch als fremdsprache$}
     - {name: Universität Hildesheim, url: 'https://www.uni-hildesheim.de/universitaet/karriere-weiterbildung/stellenangebote/wissenschaftliche-mitarbeiterinnen/', places: [Hildesheim]}
 
 # Großstädte mit Stellen in Bibliotheken, Museen, Archiven und Volkshochschulen. Weitere stehen bei den Kursträgern

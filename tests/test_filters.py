@@ -453,7 +453,7 @@ def test_local_terms_use_home_office_nationwide():
 def test_technical_editor_titles_go_to_techwriting():
     for title in ["Redakteur (m/w/d) im Bereich technische Dokumentation", "Technischer Schreiber / Redakteur (gn) mit Fokus auf Ersatzteilkatalogen",
                   "techn. Redakteur (w/m/d)", "Redakteur Beschreibende Dokumentation (m/w/d)"]:
-        assert "techwriting" in F.areas_of(Job(source="x", title=title, url="u")), title
+        assert F.areas_of(Job(source="x", title=title, url="u")).keys() == {"techwriting"}, title  # sonst greift die Regel zum Technikfach nicht
 
 
 @pytest.mark.parametrize("text, required", [

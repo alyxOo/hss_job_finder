@@ -198,6 +198,9 @@ def areas_of(posting: Job) -> dict[str, int]:
         found["degree"] = any_deg
     if TECHWRITING_TITLE.search(title) and not TECHWRITING_NOT.search(title):
         found["techwriting"] = 3
+        rest = EDITOR_WORD.sub(" ", TECHWRITING_TITLE.sub(" ", title))
+        if "humanities" in found and _field(posting, rest, HUM_STRONG, "humanities", fields_use_context) is None:
+            del found["humanities"]  # nur das Wort "Redakteur" hatte gezählt
     found.update(_media(title, posting.employer or posting.source))
     if _education(title, posting.source, posting.employer):
         found["education"] = 3
@@ -230,6 +233,8 @@ def _degree(posting: Job, title: str) -> int | None:
         return 1
     return None
 
+
+EDITOR_WORD = re.compile(r"\bredakt\w*", I)
 
 GOETHE_TEACHING = re.compile(r"lehrkr(aft|äfte)\b|lehrer\w*|dozent|teacher|\bdaf\b|als\s+fremdsprache|sprachkurse?\s+(?:und|u\.|&)\s+prüfung\w*|prüfende\w*|prüfer\w*|bewertende|grüne[sn]?\s+diplom", I)
 GOETHE_TRAINING = re.compile(r"ausbildung|auszubildende", I)

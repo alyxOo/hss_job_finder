@@ -300,6 +300,10 @@ def test_two_research_posts_of_one_university_stay_apart():
     a = Job(source="Universität Trier", employer="Universität Trier", title=title, url="https://t.de/a51.pdf", place="Trier", context=f"a51/26 {title} FB II Anglistik")
     b = Job(source="Universität Trier", employer="Universität Trier", title=title, url="https://t.de/a60.pdf", place="Trier", context=f"a60/26 {title} FB II Germanistik")
     assert len(bundle([a, b])) == 2
+    # IDS Mannheim: drei Hilfskraftstellen in drei Abteilungen
+    helpers = [Job(source="IDS", employer="IDS", title="ungeprüfte / geprüfte (BA) studentische Hilfskraft", url=f"https://ids.de/stelle{n}/", place="Mannheim",
+                   context=f"in der Abteilung {department}") for n, department in enumerate(("Grammatik", "Pragmatik", "Lexik"))]
+    assert len(bundle(helpers)) == 3
     # Dieselbe Stelle auf der Seite der Universität und bei der Arbeitsagentur bleibt eine
     c = Job(source="Arbeitsagentur", employer="Universität Trier", title=title + " Anglistische Linguistik", url="https://aa.de/1", place="Trier")
     d = Job(source="Universität Trier", employer="Universität Trier", title=title + " Anglistische Linguistik", url="https://t.de/a51.pdf", place="Trier")

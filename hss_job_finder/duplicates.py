@@ -187,7 +187,7 @@ def _related_employers(a: Job, b: Job) -> bool:
 
 
 # Titel, unter denen eine Hochschule viele Stellen verschiedener Fächer ausschreibt
-RESEARCH_POST = re.compile(r"^\W*(?:akademische|wissenschaftliche|wiss\.)\S*(?:\s*/\s*\S+)?\s+mitarbeit|^\W*(?:doktorand|promotionsstelle|phd\b|post-?doc|research\s+(?:assistant|associate))", re.I)
+RESEARCH_POST = re.compile(r"^\W*(?:akademische|wissenschaftliche|wiss\.)\S*(?:\s*/\s*\S+)?\s+mitarbeit|\b(?:studentische|wissenschaftliche)\S*\s+hilfskr|^\W*(?:doktorand|promotionsstelle|phd\b|post-?doc|research\s+(?:assistant|associate))", re.I)
 
 
 def _two_research_posts(a: Job, b: Job) -> bool:
