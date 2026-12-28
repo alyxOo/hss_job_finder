@@ -874,6 +874,7 @@ sources:
         link_contains: /job/
         area: daf
         trusted: true
+        country: Deutschland
         employer: DeutschAkademie
       - name: Österreich Institut (Wien), Stellen
         url: https://www.oesterreichinstitut.com/at/blog-aktuelles/karriere-jobs/

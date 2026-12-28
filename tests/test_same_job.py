@@ -429,3 +429,16 @@ def test_a_job_at_a_goethe_institute_on_another_board():
     assert (alone.employer, alone.title) == ("Goethe-Institut", board.title)
     named = bundle([job("Indeed", "Assistenz am Goethe-Institut Rom", "Goethe-Institut e.V.", "Rom", "Italien")])[0]
     assert named.employer == "Goethe-Institut e.V."
+
+
+def test_the_country_comes_from_the_same_town():
+    """DeutschAkademie (28.12.2026): dieselbe Stelle in Frankfurt, Stuttgart und Wien, auf der Seite stand "Frankfurt, Österreich"."""
+    def job(place, country, number):
+        return Job(source="DeutschAkademie", title="Deutsch-Trainer:in (DaF/DaZ) auf Honorarbasis", employer="DeutschAkademie", place=place,
+                   country=country, url=f"https://x.example/job/{number}")
+    main, = bundle([job("Frankfurt", "", 1), job("Stuttgart", "", 2), job("Wien", "Österreich", 3)])
+    assert (main.place, main.country) in (("Frankfurt", ""), ("Stuttgart", ""), ("Wien", "Österreich"))
+    main, = bundle([job("Frankfurt", "", 1), job("Frankfurt", "Deutschland", 2)])
+    assert (main.place, main.country) == ("Frankfurt", "Deutschland")
+    main, = bundle([job("Frankfurt", "", 1), job("", "Deutschland", 2)])
+    assert (main.place, main.country) == ("Frankfurt", "Deutschland")

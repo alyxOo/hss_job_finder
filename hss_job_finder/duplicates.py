@@ -394,6 +394,8 @@ def bundle(postings: list[Job], last=frozenset()) -> list[Job]:
                 # Der Kurztext einer Trefferliste würde das Lesen der Hauptanzeige verhindern (details.readable)
                 if field_name == "description" and x.source in last:
                     continue
+                if field_name == "country" and _specific_place(main) and _specific_place(x) and place_key(main.place) != place_key(x.place):
+                    continue  # dieselbe Stelle in Frankfurt und Wien: Frankfurt liegt deshalb nicht in Österreich
                 if not getattr(main, field_name) and getattr(x, field_name):
                     setattr(main, field_name, getattr(x, field_name))
             if not _specific_place(main) and _specific_place(x):  # eine Stadt sagt mehr als nur das Land
