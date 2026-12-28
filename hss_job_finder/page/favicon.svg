@@ -1,0 +1,9 @@
+<!-- Zeichen im Browser-Tab: eine Aktentasche, die zugleich Sprechblase ist, für Arbeit rund um Sprache und Gesellschaft.
+     Farben der Seite: Petrol und das Gelbgrün, mit dem sie Passendes markiert. Raster 32, gerade Koordinaten liegen in einem
+     Tab mit 16 Pixeln genau auf Pixelkanten. report.py setzt die Datei in die Seite ein. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="7" fill="#0c6469"/>
+  <path d="M11 9V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2" fill="none" stroke="#e6ec9a" stroke-width="2"/>
+  <path d="M7 8h18a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-9l-7 7v-7H7a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3z" fill="#e6ec9a"/>
+  <path d="M4 14h24v2H18v2h-4v-2H4z" fill="#0c6469"/>
+</svg>

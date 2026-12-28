@@ -967,3 +967,16 @@ def test_page_moves_old_browser_keys_to_the_new_name(tmp_path):
             assert page.evaluate("FIELD") == "geo"
         finally:
             browser.close()
+
+
+def test_the_tab_icon_comes_from_its_own_file():
+    """page/favicon.svg steht als Adresse in der Seite, damit sie eine einzige Datei bleibt."""
+    import xml.etree.ElementTree as ET
+    from pathlib import Path
+    from urllib.parse import unquote
+    address = re.search(r'<link rel="icon" type="image/svg\+xml" href="data:image/svg\+xml,([^"]+)">', report.PAGE)[1]
+    assert not set("#<>") & set(address)  # ein rohes "#" beendet die Adresse, der Tab bliebe ohne Zeichen
+    parts = lambda root: [(e.tag, e.attrib) for e in root.iter()]
+    drawn = ET.fromstring(unquote(address))
+    assert parts(drawn) == parts(ET.parse(Path(report.__file__).with_name("page") / "favicon.svg").getroot())
+    assert drawn.get("viewBox") == "0 0 32 32" and len(address) < 1200

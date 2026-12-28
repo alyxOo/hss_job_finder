@@ -13,6 +13,7 @@ import json
 import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 from .employers import rating as employer_rating
 from .pay import good_pay, warnings as pay_warnings
@@ -163,14 +164,24 @@ def write_html(postings: list[Job], errors: list[str], file_path: Path, when: da
     file_path.write_text(page, encoding="utf-8")
 
 
+def _svg_address(svg: str) -> str:
+    """Eine SVG-Datei als Adresse für ein Attribut, ohne Kommentare und Einrückung."""
+    bare = re.sub(r"<!--.*?-->|\s+(?=<)", "", svg, flags=re.S).strip()
+    return "data:image/svg+xml," + quote(bare.replace('"', "'"), safe=" =:/'(),;")
+
+
 def _template() -> str:
-    """Die Seite besteht aus dem Ordner page: Gerüst (page.html), Gestaltung (page.css), Zeichen (icons.svg) und Bedienung
-    (js/*.js). Ausgeliefert wird eine einzige HTML-Datei, in die alles eingesetzt ist."""
+    """Die Seite besteht aus dem Ordner page: Gerüst (page.html), Gestaltung (page.css), Zeichen (icons.svg), Zeichen im
+    Browser-Tab (favicon.svg) und Bedienung (js/*.js). Ausgeliefert wird eine einzige HTML-Datei, in die alles eingesetzt ist."""
     folder = Path(__file__).with_name("page")
     read = lambda name: (folder / name).read_text(encoding="utf-8")
     # Die Bedienung steht nach Themen in page/js, in der Reihenfolge der Dateinamen zu einem Skript verbunden
     script = '"use strict"\n' + "\n".join(p.read_text(encoding="utf-8") for p in sorted((folder / "js").glob("*.js")))
-    return read("page.html").replace("@@css@@", read("page.css")).replace("@@icons@@", read("icons.svg")).replace("@@js@@", script)
+    parts = {"css": read("page.css"), "icons": read("icons.svg"), "favicon": _svg_address(read("favicon.svg")), "js": script}
+    page = read("page.html")
+    for name, part in parts.items():
+        page = page.replace(f"@@{name}@@", part)
+    return page
 
 
 PAGE = _template()
