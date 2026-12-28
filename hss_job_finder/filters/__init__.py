@@ -40,6 +40,7 @@ from .daf import (  # noqa: F401
     EXCLUDE,
     GERMAN_SUBJECT,
     NOT_GERMAN_TEACHING,
+    OTHER_LANGUAGE_SUBJECT,
     OTHER_LANGUAGE_TEACHING,
     OTHER_ROLE,
     PUBLISHING_TITLE,
@@ -181,6 +182,15 @@ LANGUAGE_LECTOR = re.compile(r"\blektor\w*\b[^|]*\b(?:jazyk\w*|język\w*|jezik\w
                              r"\blektor\w*[^|]*\((?:m\s?[+/]\s?ž|ž\s?[+/]\s?m|k\s?[,/]\s?m|m\s?/\s?k)\)", I)
 
 
+UNIVERSITY = re.compile(r"universit|hochschule|\bcollege\b|sprachenzentrum", I)
+
+
+def _teaches_another_language(posting: Job, title: str) -> bool:
+    """An der Universität unterrichtet ein Lektor seine Sprache ("Lektor/in für Fachsprache Recht Spanisch"), im Verlag betreut er Bücher."""
+    return bool(re.search(r"\blektor", title, I) and OTHER_LANGUAGE_SUBJECT.search(title) and not GERMAN_SUBJECT.search(title)
+                and UNIVERSITY.search(posting.employer or posting.source))
+
+
 def areas_of(posting: Job) -> dict[str, int]:
     title = posting.title
     found: dict[str, int] = {}
@@ -227,7 +237,7 @@ def areas_of(posting: Job) -> dict[str, int]:
     elif _language_services(title):
         found["language_services"] = 3
     found.update(_geography(posting, title))
-    if LANGUAGE_LECTOR.search(title):
+    if LANGUAGE_LECTOR.search(title) or _teaches_another_language(posting, title):
         for area in ("humanities", "editorial", "german_studies"):
             found.pop(area, None)
     return found

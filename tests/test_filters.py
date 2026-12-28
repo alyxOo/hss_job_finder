@@ -1218,3 +1218,16 @@ def test_language_support_and_intensive_german(title, context):
 def test_volunteers_stay_out(title):
     s = Job(source="Arbeitsagentur", title=title, url="u")
     assert not F.score(s, [], F.AREAS) or "daf" not in s.areas
+
+
+@pytest.mark.parametrize("source, title, kept", [
+    # An der Universität unterrichtet ein Lektor seine Sprache, im Verlag betreut er Bücher (Uni Regensburg, 28.12.2026)
+    ("Universität Regensburg", "Lektor / Lektorin (m/w/d) für Fachsprache Recht Spanisch", False),
+    ("Universität Regensburg", "Lektor/ Lektorin (m/w/d) für Fachsprache Recht Englisch", False),
+    ("Universität Regensburg", "Lektor / Lektorin (m/w/d) für Deutsch als Fremdsprache", True),
+    ("Hochschule Bremen", "Lektorat Türkisch", False),
+    ("Klett Gruppe, Stellenangebote", "Lektor (m/w/d) Englisch Schulbuch", True),
+])
+def test_lectors_of_other_languages_at_universities(source, title, kept):
+    s = Job(source=source, title=title, url="u")
+    assert bool(F.score(s, [], F.AREAS)) is kept

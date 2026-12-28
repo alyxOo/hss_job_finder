@@ -388,8 +388,11 @@ NATIVE = re.compile(r"(?<![\w-])(?:near[- ])?native(?![- ](?:speaking\s+)?(?:cus
 NATIVE_ALTERNATIVE = re.compile(r"\b(?:or|oder|ou|o)\s+(?:\w+\s+){0,2}?(?:fluent|fließend\w*|verhandlungssicher\w*|courant\w*|"
                                 r"bilingu\w*|\bC1\b)|\bC1\b|equivalent|gleichwertig", I)
 
-# Aufzählungen trennen: "•", "-", "*" (Markdown), "✓", "✔" am Zeilen- oder Punktanfang
-SENTENCE_END = re.compile(r"(?<=[.!?;•\n])\s+|\s+[-–•✓✔]\s+|(?:^|\s)\*\s+|\s{2,}|[✓✔]")
+# Aufzählungen trennen: "•", "-", "*" (Markdown), "✓", "✔" am Zeilen- oder Punktanfang. Stehen die Punkte ohne Zeichen hintereinander
+# ("Erfahrung mit Prüfungen von Vorteil Spanischkenntnisse auf dem Niveau C2"), beginnt hinter "von Vorteil" der nächste
+SENTENCE_END = re.compile(r"(?<=[.!?;•\n])\s+|\s+[-–•✓✔]\s+|(?:^|\s)\*\s+|\s{2,}|[✓✔]|(?<=\bvon Vorteil)\s+(?=[A-ZÄÖÜ])")
+# "Spanischkenntnisse auf dem Niveau C2": Die Stufe direkt hinter der Sprache macht sie zur Pflicht
+LEVEL_BEHIND = re.compile(r"\s+(?:mindestens\s+)?(?:auf\s+(?:dem\s+)?)?(?:sprach)?(?:niveau\s+)?\(?[abc][12]\b", I)
 
 
 ABBREVIATION = re.compile(r"\b(mind|min|max|ca|bzw|inkl|ggf|evtl|z\.\s?b|u\.\s?a|d\.\s?h|dr|prof|e\.g|i\.e|approx|etc|\d{1,2})\.$", I)
@@ -480,19 +483,19 @@ def languages(text: str) -> list[str]:
         # "Czech or Slovak", "Korean, Japanese, or Chinese": eine von mehreren genügt, keine ist für sich Pflicht
         choice_list = len(named) >= 4 or (len(named) >= 2 and re.search(r"\b(?:or|oder|ou|o)\b", sentence, I))
         for name in named:
+            at = LANGUAGE_PATTERNS[name].search(sentence)
             if re.search(r"(englisch|english)[- ]?(sprachig\w*|speaking)\s+(kund|customer)", sentence, I):
                 continue
             if ADVANTAGE.search(sentence):
                 kind = "von Vorteil"
             elif NOT_NEEDED.search(sentence):
                 kind = "nicht nötig"
-            elif REQUIRED.search(sentence) and not choice_list:
+            elif (REQUIRED.search(sentence) or LEVEL_BEHIND.match(sentence, at.end())) and not choice_list:
                 native = NATIVE.search(sentence) and not NATIVE_ALTERNATIVE.search(sentence) and not _native_german(sentence)
                 kind = "Muttersprache, Pflicht" if native else "Pflicht"
             else:
                 kind = "erwähnt"
             # Die Stufe gehört nur zur Sprache, wenn sie direkt bei ihr steht ("Deutsch A1, gute Koreanischkenntnisse")
-            at = LANGUAGE_PATTERNS[name].search(sentence)
             near = sentence[max(0, at.start() - 12):at.end() + 40]
             others = [m.start() for n, pat in LANGUAGE_PATTERNS.items() if n != name for m in pat.finditer(near)]
             german = re.search(r"deutsch|german", near, I)

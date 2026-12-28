@@ -1069,3 +1069,20 @@ def test_unpaid_leave_is_a_benefit(text, unpaid):
 def test_the_swiss_teaching_diploma_is_a_licence():
     assert "Lehramt/Lehrbefähigung" in req.findings("Sie verfügen über ein EDK-anerkanntes Lehrdiplom für die Primar- oder Sekundarstufe I.")
     assert "Lehramt/Lehrbefähigung" not in req.findings("Ein Lehrdiplom ist von Vorteil.")
+
+
+def test_a_misspelt_language_requirement_counts():
+    # Uni Regensburg, 28.12.2026: "Spanischkennntnisse", und die Punkte der Liste stehen ohne Satzzeichen hintereinander
+    text = ("Erfahrung mit UNIcert sowie der Entwicklung von Sprachprüfungen von Vorteil Spanischkennntnisse auf dem Niveau C2 "
+            "Deutschkenntnisse mindestens auf Niveau C1 Weitere Informationen")
+    assert req.languages(text) == ["Spanisch (Pflicht)"]
+
+
+@pytest.mark.parametrize("text, found", [
+    ("Spanischkenntnisse auf dem Niveau C2 von Vorteil.", ["Spanisch (C2, von Vorteil)"]),
+    ("Von Vorteil sind Spanischkenntnisse auf Niveau B2.", ["Spanisch (B2, von Vorteil)"]),
+    ("Deutschkenntnisse auf Niveau C1, weitere Sprachkenntnisse (Türkisch, Arabisch)", ["Arabisch (erwähnt)", "Türkisch (erwähnt)"]),
+    ("Türkisch B2 oder Arabisch B2", ["Arabisch (B2, erwähnt)", "Türkisch (erwähnt)"]),
+])
+def test_a_level_makes_a_language_required_only_right_behind_it(text, found):
+    assert sorted(req.languages(text)) == found
