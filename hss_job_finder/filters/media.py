@@ -51,7 +51,8 @@ MEDIA_NOT = re.compile(r"\bsenior\b|\bhead\s+of|\bglobal\s+head\b|\bvp\b|vice\s+
                        r"chargée?\s+de\s+cours|(?:school|faculty)\s+of\b|expert\s+métier|\btesis\b|dubbing|bibliothekar\w*|"
                        r"cizích\s+jazyk\w*|"
                        # Durchsicht 27.12.2026: Netztechnik, Unterstützte Kommunikation in der Therapie, Informatik in Luxemburg
-                       r"systemadministrat\w*|therapeut\w*|unterstützte[rn]?\s+kommunikation|technologies?\s+de\s+l['’]information", I)
+                       r"systemadministrat\w*|therapeut\w*|unterstützte[rn]?\s+kommunikation|technologies?\s+de\s+l['’]information|"
+                       r"communications?\s+systems?", I)
 
 
 BUSINESS_FIELD = re.compile(

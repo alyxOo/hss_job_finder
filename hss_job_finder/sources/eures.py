@@ -36,6 +36,7 @@ MAX_CHARS = 12000
 INTERVALS = {"month": "Monat", "year": "Jahr", "hour": "Stunde", "week": "Woche", "day": "Tag"}
 
 
+COUNTRY_CODE = {"EL": "GR", "UK": "GB"}  # die EU schreibt Griechenland EL
 OCCUPATION = "http://data.europa.eu/esco/isco/C{}"  # ISCO-08, etwa 2353 Sprachlehrkräfte, 2643 Übersetzer und Linguisten
 
 
@@ -68,7 +69,7 @@ def _date(ms) -> str:
 
 def job_from_hit(hit: dict) -> Job:
     countries = list((hit.get("locationMap") or {}).keys())
-    code = countries[0].upper() if countries else ""
+    code = COUNTRY_CODE.get(countries[0].upper(), countries[0].upper()) if countries else ""
     languages = hit.get("availableLanguages") or []
     return Job(
         source="EURES",

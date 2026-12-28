@@ -39,7 +39,11 @@ REQUIREMENTS: list[tuple[str, re.Pattern]] = [
         r"teaching\s+(license|licence|credential)|qualified teacher|"
         # Niederlande: Lehrbefähigung für Schulen (eerste-/tweedegraads bevoegdheid)
         r"(?:eerste|tweede|1e|2e)[\s-]*(?:of\s+(?:eerste|tweede|1e|2e)[\s-]*)?graads?\s*(?:les|onderwijs)?bevoegdheid|"
-        r"(?:les|onderwijs)bevoegdheid|\bbevoegde?\s+docent", I)),
+        r"(?:les|onderwijs)bevoegdheid|\bbevoegde?\s+docent|"
+        # Frankreich und Schweiz, Skandinavien (28.12.2026). "Préparation au CAPES" ist der Inhalt von Kursen
+        r"titulaires?\s+(?:du|d['’]une?|de\s+l['’])\s?(?:capes|agrégation|dipl[ôo]me\s+d['’]enseignement)|\b(?:professeur|enseignant)\w*\s+(?:agrégé|certifié)\w*|"
+        r"qualification\s+(?:reconnue\s+)?(?:dans|pour|en)\s+l['’]enseignement|dipl[ôo]me\s+d['’]enseignement|(?:titre|dipl[ôo]me)\s+pédagogique|"
+        r"lärarlegitimation|\b(?:legitimerad|behörig)\w?\s+(?:\w+\s+)?lärare|undervisningskompetanse|lærerutdanning|læreruddann\w*|pædagogikum", I)),
     ("DaF/DaZ-Qualifikation", re.compile(
         r"(studium|abschluss|zertifikat|zusatzqualifikation|qualifikation|weiterbildung|ausbildung)\s+"
         r"(in|im\s+(fach|bereich))?\s*(\"|„)?(deutsch als (fremd|zweit)sprache|daf|daz)\b|"
@@ -105,7 +109,9 @@ _STOP = re.compile(r"(?<!\bggf)(?<!\bbzw)(?<!\bca)(?<!\bevtl)(?<!\binkl)(?<!\bmi
 SOFT = re.compile(r"von vorteil|wünschenswert|erwünscht|idealerweise|gerne gesehen|ein plus|vorteilhaft|nicht\s+(zwingend|unbedingt)|"
                   r"\bggf\.?|gegebenenfalls|falls\s+vorhanden|sofern\s+vorhanden|if\s+applicable|if\s+available|\boptional\b|"
                   r"kein(e)?\s+(muss|voraussetzung)|bereitschaft|zu\s+erwerben|nachzuholen|desirable|preferred|preferably|an advantage|a plus|\bideally\b|"
-                  r"not\s+(required|necessary|essential)|willing(ness)? to", I)
+                  r"not\s+(required|necessary|essential)|willing(ness)? to|"
+                  r"\bun\s+(?:plus|atout)\b|souhait(?:é|able)\w*|appréci(?:é|able)\w*|\bidéalement\b|de\s+préférence|"
+                  r"\been\s+(?:pré|pluspunt|voordeel)\b|wenselijk|meriterande|önskvärt|auspicabil\w*|preferibil\w*|valorable|mile\s+widzian\w*", I)
 STUDENTS = re.compile(r"studierende|student\w*|immatrikul\w*|eingeschrieben|enrolled|derzeit|currently\s+(pursuing|enrolled|studying)|"
                       r"berufsbegleitend|absolvieren|studienplatz|studiengang|programme?\b|"
                       r"\bpr[ée]par(?:ez|es|ant)\b|étudiant\w*|\bstage\b|\balternance\b", I)
@@ -472,7 +478,7 @@ RESEARCH_ASSOCIATE = re.compile(r"(wissenschaftliche|akademische)\w*(?:[/*:_]\w*
 
 
 _LECTOR = re.compile(r"\blektor", I)
-_INVITED = re.compile(r"\W*\b(?:invited|visiting|foreign)\s+profess\w+\)?", I)
+_INVITED = re.compile(r"\W{0,3}\b(?:invited|visiting|foreign)\s+profess\w+\)?", I)
 
 
 def without_courtesy_title(title: str) -> str:

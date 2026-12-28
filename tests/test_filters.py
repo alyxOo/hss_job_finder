@@ -529,6 +529,7 @@ def test_language_services_and_education(title, want):
 @pytest.mark.parametrize("title", [
     "Fachkraft (m/w/d) Energiewirtschaft in Teilzeit - Abrechnung und Marktkommunikation",
     "Monteure für Kupfer- und Glasfaserkabel / Kommunikationselektroniker (m/w/d)",
+    "Passenger Information and Communication Systems Mechanical Integration (m/f/d)",  # Siemens Spanien, 28.12.2026
 ])
 def test_marketing_technical_false_positives(title):
     assert "marketing" not in F.areas_of(Job(source="Arbeitsagentur", title=title, url="u"))
@@ -1156,3 +1157,35 @@ def test_english_name_of_another_language_is_not_daf():
 def test_research_topics_and_university_lecturers_are_no_media_jobs(title, employer, want):
     s = Job(source=employer, employer=employer, title=title, url="u", require_job_word=True)
     assert set(s.areas if F.score(s, areas=("humanities", "marketing", "editorial")) else []) == want
+
+
+@pytest.mark.parametrize("title", [
+    # zwei Sprachen in einer Stelle (28.12.2026: "German And French Language Teacher" fehlte unter DaF/DaZ)
+    "German And French Language Teacher", "German/French Teacher", "French/German Language Instructor", "Teacher, German", "English or German Teacher",
+    "Docent Frans/Duits", "Docent Engels en Duits", "Leraar Engels / Duits", "Professeur d'anglais et d'allemand", "Professeur anglais/allemand H/F",
+    "Formateur anglais et allemand", "Enseignant(e) de langues (anglais, allemand)", "Insegnante di inglese e tedesco", "Docente di inglese/tedesco",
+    # Schreibweisen der Landessprachen
+    "Enseignant(e) d’allemand – 70 % à 100 % (août 2027)", "Enseignant·e d'allemand", "Professeur allemand H/F", "Formateur Allemand (H/F)", "Formateur(trice) d'allemand",
+    "Intervenant(e) en allemand", "Chargé(e) de cours d'allemand", "Professeur FLE et allemand", "Prof d'allemand (H/F)",
+    "Taaltrainer Duits", "Freelance trainer Duits", "Taaldocent Duits", "Docente di lingua tedesca", "Insegnante lingua tedesca", "Docente madrelingua tedesco",
+    "Formatore/trice di lingua tedesca", "Lettore di lingua tedesca", "Formador de alemão", "Formador/a de língua alemã", "Professor/a de Alemão",
+    "Lektor j. niemieckiego", "Nauczyciel j. niemieckiego", "Lektor/ka języka niemieckiego", "Native speaker niemiecki - lektor", "Korepetytor języka niemieckiego",
+    "Lektor nemčiny", "Lektor/ka němčiny", "Učiteľ nemeckého jazyka", "Német nyelvtanár", "Némettanár", "Német nyelvoktató", "Profesor de limba germană", "Lector limba germana",
+    "Učitelj nemščine", "Učitelj njemačkog jezika", "Profesor nemačkog jezika", "Учител по немски език", "Преподаватель немецкого языка", "Викладач німецької мови",
+    "Καθηγητής Γερμανικών",
+])
+def test_german_teaching_in_other_languages(title):
+    assert "daf" in F.areas_of(Job(source="Indeed", title=title, url="u"))
+
+
+@pytest.mark.parametrize("title", [
+    "Middle School Bilingual Science Teacher (40-60%) (English/German)",
+    "German Speaking French Teacher", "French Teacher", "Teacher, French", "English Teacher in German School", "German/English Customer Service Agent",
+    "Formateur commercial bilingue allemand (H/F)", "Formateur technique - Allemand courant H/F", "Technicien de maintenance électrique et mécanique - Allemand H/F",
+    "Téléconseiller Allemand H/F", "Animateur Mini Club - Germanophone (H/F)", "Assistant commercial anglais/allemand H/F", "Formateur SAP anglais, allemand apprécié",
+    "Docent Economie, Duitstalig", "Trainer Duitstalige klantenservice", "Docent Engels", "Insegnante di inglese", "Impiegato commerciale tedesco", "Formatore commerciale con tedesco",
+    "Specjalista ds. sprzedaży z językiem niemieckim", "Trener sprzedaży z j. niemieckim", "Obchodní zástupce němčina", "Német nyelvű ügyfélszolgálatos", "Trainer vanzari limba germana",
+    "Formador comercial com alemão", "Менеджер со знанием немецкого языка", "Lektor języka angielskiego",
+])
+def test_jobs_with_german_as_a_skill_are_no_teaching(title):
+    assert "daf" not in F.areas_of(Job(source="Indeed", title=title, url="u"))

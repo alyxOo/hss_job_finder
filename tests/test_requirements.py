@@ -872,6 +872,26 @@ def test_dutch_teaching_qualification(text):
     assert "Lehramt/Lehrbefähigung" in req.findings(text)
 
 
+@pytest.mark.parametrize("text, needed", [
+    # Le Régent International School und Internationella Engelska Skolan (EURES, 28.12.2026)
+    ("Le/la candidat(e) idéal(e) disposera d’une qualification reconnue dans l’enseignement, d’une maîtrise de l’allemand équivalente à celle d’un locuteur natif", True),
+    ("Vi söker nu en behörig lärare i tyska på 50%.", True), ("Vi söker dig som är engagerad och kvalificerad lärare med lärarlegitimation.", True),
+    ("Kvalifikasjoner: Relevant undervisningskompetanse, PPU", True), ("Du har pædagogikum i tysk.", True),
+    ("Enseignant titulaire du CAPES ou de l'agrégation d'allemand", True), ("Poste ouvert aux professeurs agrégés ou certifiés d'allemand", True),
+    ("Diplôme d'enseignement ou titre pédagogique jugé équivalent exigé", True),
+    # Wunsch, oder das Fach, auf dessen Prüfung die Kurse vorbereiten
+    ("Le CAPES d'allemand serait un plus.", False), ("Être titulaire du CAPES d'allemand est un atout.", False), ("Lärarlegitimation är meriterande.", False),
+    ("Cours de préparation au CAPES et à l'agrégation d'allemand en licence et master", False),
+])
+def test_teaching_licence_in_french_and_the_nordic_countries(text, needed):
+    assert ("Lehramt/Lehrbefähigung" in req.findings(text)) == needed
+
+
+@pytest.mark.parametrize("text", ["Un master en linguistique serait un plus.", "Master souhaité.", "Een master is een pré.", "Laurea magistrale preferibile. Master auspicabile."])
+def test_wishes_in_other_languages_are_no_requirement(text):
+    assert "Master/Staatsexamen" not in req.findings(text)
+
+
 @pytest.mark.parametrize("text", [
     # Anzeigen vom 23.12.2026: Zuschüsse, Gutscheine und Budgets standen in der Spalte Gehalt
     "betriebliche Gesundheitskurse, ein monatlicher Geschenkgutschein im Wert von 50€ und ein Umzugspaket",

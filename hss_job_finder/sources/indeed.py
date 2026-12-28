@@ -31,8 +31,9 @@ REMOTE_COUNTRIES = ["Germany", "Austria", "Switzerland", "UK", "Ireland", "USA",
 COUNTRY_TERMS = {
     "Spain": ["profesor de alemán"], "Mexico": ["profesor de alemán"], "Argentina": ["profesor de alemán"],
     "Chile": ["profesor de alemán"], "Uruguay": ["profesor de alemán"], "Brazil": ["professor de alemão"],
-    "France": ["professeur d'allemand"], "Belgium": ["professeur d'allemand", "docent Duits"],
-    "Italy": ["insegnante di tedesco"], "Netherlands": ["docent Duits"], "Poland": ["nauczyciel niemieckiego"],
+    # Sprachschulen und Firmenkurse: in Frankreich "formateur", in den Niederlanden "trainer" (28.12.2026)
+    "France": ["professeur d'allemand", "formateur allemand"], "Belgium": ["professeur d'allemand", "docent Duits"],
+    "Italy": ["insegnante di tedesco"], "Netherlands": ["docent Duits", "trainer Duits"], "Poland": ["nauczyciel niemieckiego", "lektor niemieckiego"],
     "Czech Republic": ["lektor němčiny"],
     "Switzerland": ["Deutsch als Fremdsprache", "Deutsch als Zweitsprache", "DaF", "Deutschlehrer"],
     "Austria": ["Deutsch als Fremdsprache", "Deutsch als Zweitsprache", "DaF", "Deutschtrainer"],

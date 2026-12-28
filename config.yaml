@@ -274,6 +274,12 @@ sources:
       - countries: [se, "no", dk, fi, is, fr, ch, be, lu, nl, at, li]
         occupations: [2353]
         words: Deutsch German allemand tyska tysk Duits saksa saksan
+      # Die übrigen EU-Länder in einer Abfrage (28.12.2026: Sprachschulen in Polen, Tschechien und Spanien). EL ist Griechenland
+      - countries: [pl, cz, sk, hu, si, hr, ro, bg, it, es, pt, el, ie, mt, cy, ee, lv, lt]
+        occupations: [2353]
+        words: >-
+          Deutsch German niemiecki niemieckiego němčina němčiny německého nemčina nemčiny nemeckého német germană nemščina nemščine
+          njemački njemačkog немски tedesco tedesca alemán alemão saksa vokiečių vācu γερμανικά
       - countries: [at, lu]
         occupations: [2353, 2641, 2642, 2643]
       - countries: [nl]

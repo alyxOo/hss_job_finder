@@ -71,7 +71,11 @@ def _other_reference(a: Job, b: Job) -> bool:
     return len(numbers) == 2 and numbers[0] != numbers[1]
 
 
+AT_GOETHE = re.compile(r"\b(?:am|beim|im|für\s+das)\s+goethe-?\s?institut\b", re.I)
+
+
 def title_key(title: str) -> str:
+    title = AT_GOETHE.sub(" ", title)  # "Lehrkraft DaF am Goethe-Institut Lyon" heißt bei Goethe "Lehrkraft DaF Lyon"
     t = re.sub(r"(?<=[a-zäöüß]{3})(?=[A-ZÄÖÜ][a-zäöüß]{3})", " ", title).lower()  # "JuniorRedakteur"
     t = re.sub(r"\((\w{3,20})-\)(?=\w)", r"\1 ", t)         # "(Junior-)Redakteur"
     t = re.sub(r"\([^)]{0,30}\)", " ", t)                  # (m/w/d), (all genders), (f/m/d)
@@ -326,8 +330,11 @@ BOOK_TRADE = re.compile(r"börsenverein\s+des\s+deutschen\s+buchhandels|^landesv
 PUBLISHER_TITLE = re.compile(r"^(?P<title>.{6,}?)(?:,\s+(?P<house>[^,]{3,70}))?,\s+(?P<town>[A-ZÄÖÜ][^,\d]{2,40})$")
 
 
-def _name_the_publisher(s: Job) -> None:
-    """Trennt Verlag und Ort vom Titel, wenn der Ort zur Anzeige passt oder die Jobbörse des Börsenvereins ihn nennt."""
+def _name_the_employer(s: Job) -> None:
+    """Steht der Arbeitgeber im Titel, gilt er. Beim Börsenverein stehen dort Verlag und Ort und werden vom Titel getrennt, wenn der Ort zur
+    Anzeige passt oder die Jobbörse des Vereins ihn nennt. Das Deutsch-Französische Jugendwerk nennt sich selbst als Arbeitgeber (OFAJ)."""
+    if AT_GOETHE.search(s.title or "") and "goethe" not in f"{s.employer} {s.source}".lower():
+        s.employer = "Goethe-Institut"
     board = s.source.startswith("Börsenverein")
     m = PUBLISHER_TITLE.match(s.title or "") if board or BOOK_TRADE.search(s.employer or "") else None
     if not m or not (place_key(s.place) == place_key(m["town"]) if s.place else board and m["house"]):
@@ -343,7 +350,7 @@ def bundle(postings: list[Job], last=frozenset()) -> list[Job]:
     by_start: dict[str, list[list[Job]]] = {}
     by_url: dict[str, list[Job]] = {}
     for s in postings:
-        _name_the_publisher(s)
+        _name_the_employer(s)
     # Zuerst die Anzeigen mit Ort und Arbeitgeber, zuletzt die ohne beides: Wohin sie gehören, zeigt sich erst, wenn alle anderen da sind
     position = {id(s): i for i, s in enumerate(postings)}
     for s in sorted(postings, key=lambda s: (not _specific_place(s)) + (not employer_key(s.employer))):

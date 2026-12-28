@@ -118,3 +118,17 @@ def test_classes_for_newcomers_depend_on_the_ad():
         open_to_all.employer = strict.employer = employer
         assert not _drop()(open_to_all), title
         assert _drop()(strict), title
+
+
+@pytest.mark.parametrize("title, employer, needed", [
+    # EURES in den übrigen EU-Ländern (28.12.2026): allgemeinbildende Schulen und private Sprachschulen nebeneinander
+    ("Učitel/ka němčiny", "Gymnázium Jana Keplera, Praha 6", True), ("Učiteľ nemeckého jazyka", "Základná škola s materskou školou", True),
+    ("Nauczyciel języka niemieckiego", "Szkoła Podstawowa nr 5 w Opolu", True), ("Német nyelvtanár", "Petőfi Sándor Általános Iskola", True),
+    ("Profesor limba germană", "Liceul Teoretic German", True),
+    ("LEKTOR/-KA NĚMČINY", "ABECEDA s.r.o.", False), ("NAUCZYCIEL JĘZYKA NIEMIECKIEGO (K,M)", "SZKOŁA ESPERO Magdalena SZYKUŁA", False),
+    ("Lektor języka niemieckiego (K/M)", "Centrum Języków Obcych", False), ("PROFESOR DE ALEMAN EN ACADEMIA", "", False),
+    # In Frankreich vertreten auch Lehrkräfte ohne Staatsprüfung an Schulen
+    ("Professeur d'allemand", "Lycée Saint-Joseph", False),
+])
+def test_schools_and_language_schools_abroad(title, employer, needed):
+    assert highlights.needs_teaching_license(Job(source="EURES", title=title, url="u", employer=employer, areas=["daf"])) == needed

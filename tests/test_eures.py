@@ -206,3 +206,14 @@ def test_occupations_are_asked_once_for_all_countries():
     found = eures.search(FakeNet(), cfg, {})
     assert asked == [(["se", "at"], 1, ["Deutsch tysk"], 1), (["at"], 2, [], 1), (["nl"], 0, ["Duits"], 1), (["nl"], 0, ["German"], 1)]
     assert len(found) == 4 and found[0].country == "Österreich"
+
+
+def test_greece_has_its_own_code_at_eures():
+    assert eures.job_from_hit({**HIT, "locationMap": {"EL": ["EL303"]}}).country == "Griechenland"
+
+
+def test_language_teachers_are_searched_in_all_eu_countries():
+    import yaml
+    cfg = yaml.safe_load((Path(__file__).parent.parent / "config.yaml").read_text(encoding="utf-8"))["sources"]["eures"]
+    asked = {c for q in eures.queries(cfg) if 2353 in q.get("occupations", ()) for c in q["countries"]}
+    assert asked >= {"at", "be", "bg", "hr", "cy", "cz", "dk", "ee", "fi", "fr", "el", "hu", "ie", "it", "lv", "lt", "lu", "mt", "nl", "pl", "pt", "ro", "sk", "si", "es", "se"}

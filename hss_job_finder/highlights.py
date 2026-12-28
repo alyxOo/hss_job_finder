@@ -73,6 +73,10 @@ SCHOOL_EMPLOYER = re.compile(r"schulamt|schulbehörde|kultusministerium|bildungs
                              r"(?<!sprach)(?<!volkshoch)(?<!hoch)(?<!musik)(?<!fahr)(?<!tanz)(?<!kunst)(?<!abend)"
                              r"(?<!fach)(?<!berufsfach)(?<!berufs)(?<!pflege)schule\b|gymnasium|"
                              r"(grund|real|gesamt|gemeinschafts|stadtteil|sekundar|förder|ober|mittel|haupt)schule", re.I)
+# Allgemeinbildende Schulen in Tschechien, der Slowakei, Polen, Ungarn, Rumänien, Kroatien und Estland. Frankreich fehlt hier mit Absicht:
+# Dort vertreten auch Lehrkräfte ohne Staatsprüfung an Schulen.
+SCHOOL_EMPLOYER_ABROAD = re.compile(r"\bgymnázium|\bzáklad(?:ní|ná)\s+škola|\bspojená\s+škola|\bszkoł\w+\s+podstawow\w+|\bliceum\b|\bgimnázium|"
+                                    r"\báltalános\s+iskola|\bliceul\b|\bșcoala\b|\bosnovna\s+škola|gümnaasium|põhikool", re.I)
 # Assistenz, Nachhilfe, Praktika und Klassen für neu Zugewanderte verlangen kein Lehramt, außer die Anzeige sagt es
 NOT_TEACHER = re.compile(r"assist\w*|nachhilfe|lernbegleit\w*|betreu\w*|praktik\w*|intern\b|internship|hospitation|"
                          r"teamer|educator|quereinst\w*|seiteneinst\w*|" + req.NEWCOMER_CLASS, re.I)
@@ -139,7 +143,7 @@ SENIOR_TITLE = re.compile(r"\bsenior\b|\bsr\b\.?|\blead\b(?!\s+gen)|\bhead\s+of\
                           r"\b(?:\w+[- ]?)?leiter(?:/?-?in|:in|\*in|_in)?\b|\b(?:team|abteilungs|fach|projekt|bereichs|referats|sach)?leitung\b|"
                           r"\bteamlead\b|\bchefredakt\w*|\bdirecteur|\bdirectrice|\bresponsable\b|\bjefe\b|\bgerente\b", re.I)
 INTERN_TITLE = re.compile(r"praktik(?:um|a|ant)\w*|\bintern(?:ship)?\b|\bstagiaires?\b|\bstage\b|\bprácticas\b|\bbecari[oa]\b|\btirocinio\b|\best[áa]gio\b", re.I)
-JUNIOR_TITLE = re.compile(r"\bjunior\b|\bjr\b\.?|\btrainee\w*|volont[äa]r\w*|volontariat|\w*assistenz\b|\bassistant\b(?!\s+(?:prof|director|manager|head|lecturer|principal))|"
+JUNIOR_TITLE = re.compile(r"\bjunior\b|\bjr\b\.?|\btrainee\w*|volont[äa]r\w*|volontariat|assistenz\b|\bassistant\b(?!\s+(?:prof|director|manager|head|lecturer|principal))|"
                           r"berufseinst\w*|\beinsteiger\w*|quereinst\w*|absolvent\w*|entry[- ]level|\bgraduate\b", re.I)
 MID_TITLE = re.compile(r"\bmid[- ]?level\b|\bintermediate\b|\bexperienced\b|\bberufserfahren\w*|\bIII?\b", re.I)
 
@@ -178,6 +182,8 @@ def needs_teaching_license(posting: Job) -> bool:
     if SCHOOL_SERVICE.search(title) or (TEACHER_TITLE.search(title) and SCHOOL_SUBJECTS.search(title)):
         return True
     if TEACHER_TITLE.search(title) and SCHOOL_EMPLOYER.search(posting.employer or ""):
+        return True
+    if "daf" in posting.areas and SCHOOL_EMPLOYER_ABROAD.search(posting.employer or ""):
         return True
     return bool(SCHOOL_TEACHER_NL.search(title)
                 and SCHOOL_WORDS_NL.search(f"{title}\n{posting.employer}\n{posting.description}"))

@@ -415,3 +415,17 @@ def test_the_same_job_despite_a_common_title():
     for group in (schools, giessen, saar, forum):
         for order in itertools.permutations(group):
             assert len(bundle([copy.deepcopy(s) for s in order])) == 1, [f"{s.source}: {s.employer}" for s in order]
+
+
+def test_a_job_at_a_goethe_institute_on_another_board():
+    # Deutsch-Französisches Jugendwerk, 28.12.2026: Als Arbeitgeber stand dort das Jugendwerk selbst (OFAJ), und die Stelle stand zweimal auf der Seite
+    title = "Lehrkraft für Deutsch als Fremdsprache"
+    board = job("Deutsch-Französisches Jugendwerk, Stellenmarkt", f"{title} am Goethe-Institut Lyon", "OFAJ", "Lyon", "Frankreich")
+    own, paris = job("Goethe-Institut Frankreich", f"{title} Lyon", "", "", "Frankreich"), job("Goethe-Institut Frankreich", f"{title} Paris", "", "", "Frankreich")
+    for order in itertools.permutations([board, own, paris]):
+        jobs = bundle([copy.deepcopy(s) for s in order])
+        assert sorted((s.source, s.place, len(s.others)) for s in jobs) == [("Goethe-Institut Frankreich", "", 0), ("Goethe-Institut Frankreich", "Lyon", 1)]
+    alone = bundle([copy.deepcopy(board)])[0]
+    assert (alone.employer, alone.title) == ("Goethe-Institut", board.title)
+    named = bundle([job("Indeed", "Assistenz am Goethe-Institut Rom", "Goethe-Institut e.V.", "Rom", "Italien")])[0]
+    assert named.employer == "Goethe-Institut e.V."

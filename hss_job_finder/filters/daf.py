@@ -55,7 +55,8 @@ STRONG = [
     re.compile(r"\b(?:bewert|prüf)(?:er|ende)\w*\b[^.]{0,20}\bdeutsch\b", I),
     re.compile(r"\blektor\w*\b[^.]{0,60}\b(deutsch|germanistik)", I),
     re.compile(r"\bgerman\s+(language\s+)?(teacher|instructor|lecturer|tutor|trainer|assistant|lektor|teaching|faculty|educator)", I),
-    re.compile(r"\b(teacher|lecturer|instructor|professor|tutor|assistant|head|coordinator|examiner|moderator)\s+(in|of|for|with)\s+(\w+\s*(&|and|/|,)?\s*){0,2}german\b", I),
+    re.compile(r"\b(teacher|lecturer|instructor|professor|tutor|assistant|head|coordinator|examiner|moderator)\s+(in|of|for|with)\s+(\w+\s*(&|and|/|,)?\s*){0,2}"
+               r"german\b(?!\s+(?:international\s+)?(?:schools?|kindergarten|nursery|speaking))", I),
     re.compile(r"\bgerman\s+\w+\s+(teacher|tutor|lecturer|instructor|educator)\b", I),
     re.compile(r"\b(teacher|tutor|lecturer|instructor)\s*[-–:(]\s*german\b", I),
     re.compile(r"\b(examiner|moderator|assessor)\b[^.]{0,40}\bgerman\b", I),
@@ -78,7 +79,56 @@ STRONG = [
     re.compile(r"\b(lehrkr(aft|äfte)|lehrer\w*|dozent\w*|sprachdozent\w*|trainer\w*)\b[^.|]{0,30}\b(für\s+(das\s+fach\s+)?)?deutsch\b(?!e|sprachig)|"
                r"berufsbezogene\w*\s+(?:deutsch|sprachförder\w*)|deutsch\s+für\s+den\s+beruf", I),
     re.compile(r"\bgoethe-institut\w*\b.*\b(lehrkr|unterricht|sprachkurs)", I),
+    re.compile(r"\bnémet(?:nyelv)?(?:tanár|oktató)\w*", I),
 ]
+
+# Unterricht in Deutsch in anderen Sprachen: wer unterrichtet und wie das Fach heißt. Dazwischen dürfen nur Bindewörter, weitere Sprachen
+# und Geschlechtsendungen stehen, sonst wäre "Formateur commercial bilingue allemand" eine Lehrstelle (28.12.2026).
+TEACHING_ABROAD = [(re.compile(who, I), re.compile(subject, I)) for who, subject in (
+    (r"teachers?|lecturers?|instructors?|tutors?|trainers?|educators?", r"german"),
+    (r"(?:taal)?(?:docent|trainer|coach)(?:e|en)?|leraar|leraren|lerares", r"duits"),
+    (r"prof(?:esseure?)?s?|enseignante?s?|formateurs?|formatrices?|lecteurs?|lectrices?|vacataires?|intervenante?s?|chargée?s?", r"allemand"),
+    (r"insegnant[ei]|docent[ei]|professor(?:e|i|essa)|format(?:ore|ori|rice)|lettore|lettrice", r"tedesc[oa]"),
+    (r"profess?or(?:a|es|as)?|formador(?:a|es)?|docentes?|maestr[oa]s?", r"alem[aá]n|alem[aã]o|alemã"),
+    (r"nauczyciel\w*|lektor\w*|korepetytor\w*", r"niemieck\w+"),
+    (r"učite[lľ]\w*|lektor\w*", r"n[eě]m(?:čin|eck)\w*"),
+    (r"(?:nyelv)?(?:tanár|oktató)\w*", r"német"),
+    (r"profesor(?:i|oar[ăa])?|lectori?", r"german[ăa]"),
+    (r"učitelj\w*|profesor\w*|predavač\w*|nastavni[kc]\w*|lektor\w*", r"nem(?:ščin|šk|ačk)\w*|njemačk\w*"),
+    (r"учител\w*|преподавател\w*|вчител\w*|викладач\w*|репетитор\w*", r"немск\w*|немецк\w*|німецьк\w*"),
+    (r"καθηγητ\w*|καθηγήτ\w*|δασκάλ\w*|δάσκαλ\w*", r"γερμανικ\w*"),
+)]
+ANY_GERMAN = re.compile("|".join(rf"\b(?:{subject.pattern})\b" for _, subject in TEACHING_ABROAD), I)
+LINK_WORDS = set("""and or of language languages en of zakelijk nt2 et ou d de l la langue langues cours fle di e o lingua lingue madrelingua in y del do da
+    a para idioma idiomas lengua língua j języka i jazyka nyelv nyelvi és limba limbii jezika za по език езика языка мови native speaker speakers
+    ne trice rice ice ka ca h f m w x s
+    english french spanish italian dutch russian polish portuguese latin chinese japanese arabic esl engels frans spaans italiaans nederlands
+    anglais espagnol italien français francais néerlandais russe portugais chinois arabe inglese francese spagnolo italiano inglés francés español
+    inglês francês espanhol angielskiego francuskiego hiszpańskiego angličtiny francouzštiny španělštiny""".split())
+# Steht das hinter "Deutsch", ist es eine Kenntnis oder ein Ort: "Teacher, German speaking", "Teacher in German School", "allemand courant"
+NO_SUBJECT_AFTER = re.compile(r"speaking|schools?|kindergartens?|nursery|market|compan\w+|courante?|exigée?|obligatoire|souhaitée?|appréciée?|requis|bilingue|"
+                              r"nati(?:f|ve)|conversationnel|professionnel|fluente|obbligatorio", I)
+
+
+def teaches_german(title: str) -> bool:
+    """Unterricht in Deutsch nach einem Titel in einer anderen Sprache: "Docent Frans/Duits", "Enseignant(e) d'allemand", "Német nyelvtanár"."""
+    if not ANY_GERMAN.search(title):
+        return False
+    words = re.findall(r"[^\W\d_]+", title.lower())
+    for who, subject in TEACHING_ABROAD:
+        for i, word in enumerate(words):
+            first, second = (who, subject) if who.fullmatch(word) else (subject, who)
+            if not first.fullmatch(word):
+                continue
+            j = i + 1
+            while j < len(words) and words[j] in LINK_WORDS and not second.fullmatch(words[j]):
+                j += 1
+            if j < len(words) and second.fullmatch(words[j]):
+                behind = words[j + 1] if second is subject and j + 1 < len(words) else ""
+                if not NO_SUBJECT_AFTER.fullmatch(behind):
+                    return True
+    return False
+
 
 # Schwache Treffer: zählen nur bei Quellen, die selbst DaF-nah sind (Goethe, DAAD)
 WEAK = [
@@ -158,7 +208,7 @@ def _daf(posting: Job, title: str) -> int | None:
     if posting.source.startswith("Lehrer weltweit") and not has_german \
             and not re.search(r"Fächer:[^.]*\b(deutsch|daf|daz)", posting.context, I):
         return None
-    strong_title = _hits(STRONG, title)
+    strong_title = _hits(STRONG, title) or int(teaches_german(subject_title))
     strong_context = _hits(STRONG, SEARCH_NOTE.sub(" ", posting.context))
     weak = _hits(WEAK, title)
     # Verlagsvolontariate und Lektorate im Verlag sind Redaktion, auch wenn eine DaF-Suche sie findet
