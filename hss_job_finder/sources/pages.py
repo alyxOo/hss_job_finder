@@ -107,6 +107,26 @@ def _card_heading(a: Tag) -> tuple[str, str]:
     return "", ""
 
 
+FORM_ADDRESS = re.compile(r"kontakt|contact|bewerb|formular|\bapply\b|application", re.I)
+
+
+def _forms(main: Tag, links_from: str, base_url: str) -> set[str]:
+    """Adressen hinter "Jetzt bewerben" und "mehr", die keine Anzeige sind, sondern ein Formular für alle: eine Stelle auf derselben Seite
+    ("#bewerbung") oder eine Kontaktseite unter mehreren Überschriften. Sonst bekämen alle Stellen diese eine Adresse und nur eine bliebe
+    übrig (Akademischer Verein zu Euregio, 28.12.2026)."""
+    forms, headings = set(), {}
+    for a in main.find_all("a", href=True):
+        text = normalize_text(a.get_text(" ")) or normalize_text(a.get("title", ""))
+        if a["href"].startswith(("mailto:", "tel:", "javascript:", "#")) or text and not MEANINGLESS.match(text):
+            continue
+        target = without_session(urljoin(links_from, a["href"].strip()))
+        page, _, mark = target.partition("#")
+        headings.setdefault(target, set()).add(_card_heading(a)[0])
+        if mark and page.rstrip("/") == base_url.split("#")[0].rstrip("/") or FORM_ADDRESS.search(page) and len(headings[target] - {""}) > 1:
+            forms.add(target)
+    return forms
+
+
 WORD = re.compile(r"[^\W\d_]{5,}")
 
 
@@ -169,6 +189,7 @@ def candidates(html: str, base_url: str) -> list[tuple[str, str, str]]:
         el.decompose()
     main = soup.find("main") or soup.body or soup
     links_from = _links_from(soup, base_url)
+    forms = _forms(main, links_from, base_url)
 
     # Links mit gleichem Titel sind verschiedene Stellen, wenn sie verschiedene Adressen haben ("Wissenschaftliche*r Mitarbeiter*in" bei
     # jeder Universität). Eine Überschrift zählt nur, wenn es keinen Link mit ihrem Titel gibt.
@@ -183,6 +204,8 @@ def candidates(html: str, base_url: str) -> list[tuple[str, str, str]]:
         if _is_no_ad(target, base_url):
             continue
         link_text = normalize_text(a.get_text(" ")) or normalize_text(a.get("title", ""))
+        if target in forms and (not link_text or MEANINGLESS.match(link_text)):
+            continue
         environment = _container_text(a)
         # Ganze Karte als Link (kolping.jobs): Der Titel ist ihre Überschrift, der Rest Kontext
         heading_text = _title_in_card(a)

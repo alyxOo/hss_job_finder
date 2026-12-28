@@ -631,6 +631,29 @@ def test_empty_links_take_the_heading_of_their_card():
     assert found["https://h.de/1.pdf"][0].startswith("Dozent*in für Deutsch") and found["https://h.de/2.pdf"][0].startswith("Praktikum DaF")
 
 
+def test_one_application_form_for_all_ads_of_a_page():
+    """Akademischer Verein zu Euregio, 28.12.2026: Unter jeder Stelle führt "Jetzt bewerben" zum selben Formular auf derselben Seite. Die
+    Stellen bekamen alle dessen Adresse, und übrig blieb nur eine davon."""
+    apply = '<a class="elementor-button" href="https://akademie.example/stellen/#bewerbung"><span>Jetzt bewerben</span></a>'
+    html = f"""<main><h2>Stellenangebote</h2>
+      <div class="e-con"><h3>Erzieher/in</h3><p>Sie betreuen eine Spielgruppe mit Kindern.</p>{apply}</div>
+      <div class="e-con"><h3>Lehrkraft für Integrationskurse (A1-B1)</h3><p>Sie unterrichten einen Kurs mit maximal 25 Teilnehmern.</p>{apply}</div>
+      <div class="e-con"><h3>Lehrkraft für Berufssprachkurse (A2-C2)</h3><p>Sie unterrichten einen Kurs von maximal 16 Teilnehmern.</p>{apply}</div>
+      <h2 id="bewerbung">Bewerbung</h2><form><input name="name"></form></main>"""
+    # Das Formular kann auch eine eigene Seite sein
+    for page, address in ((html, "https://akademie.example/stellen/"), (html, "https://akademie.example/stellen"),
+                          (html.replace("stellen/#bewerbung", "kontakt/"), "https://akademie.example/stellen/")):
+        found = {s.title: s for s in career_pages.one_per_ad(pages.jobs_from_page(page, address, "Akademie"))}
+        integration, vocational = (found[f"Lehrkraft für {course}"] for course in ("Integrationskurse", "Berufssprachkurse"))
+        assert integration.url != vocational.url and "25 Teilnehmern" in integration.context and "16 Teilnehmern" in vocational.context
+    # Dieselbe Anzeige in der Liste und als Empfehlung behält ihre Adresse
+    twice = """<main><div><h3>Stelle des Monats</h3><a href="/job/1">mehr</a></div><div><h3>Lehrkraft DaF (m/w/d)</h3><a href="/job/1">mehr</a></div></main>"""
+    assert "https://akademie.example/job/1" in {s.url for s in pages.jobs_from_page(twice, "https://akademie.example/stellen/", "Akademie")}
+    # Ein Link mit eigenem Titel auf dieselbe Seite bleibt eine Stelle
+    listed = '<main><ul><li><a href="https://akademie.example/stellen/#s1">Lehrkraft für Deutsch als Fremdsprache</a></li></ul></main>'
+    assert [s.url for s in pages.jobs_from_page(listed, "https://akademie.example/stellen/", "Akademie")] == ["https://akademie.example/stellen/#s1"]
+
+
 IDS = """<main><h1>Stellenausschreibungen</h1><p><a href="/org/karriere/stellen/stelle1/">eine Stelle als wissenschaftliche/r Mitarbeiter/in (m/w/d)
   (Kennziffer 15/2026)</a> in der Abteilung Digitale Sprachwissenschaft ( Bewerbungsfrist: 22.01.2027)</p>
   <p><a href="/org/karriere/stellen/stelle4/">eine Stelle als ungeprüfte/geprüfte (BA) studentische Hilfskraft</a> in der Abteilung Grammatik ( Bewerbungsfrist: 01.01.2027 )</p>
