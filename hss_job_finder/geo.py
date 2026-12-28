@@ -78,6 +78,11 @@ TITLE_PLACE = re.compile(r"\b(?:in|im\s+[Rr]aum|bei)\s+([A-ZÄÖÜ][\w.-]*(?:\s+
 TITLE_END = re.compile(r"(?:\((?:[mwfdx]/){2}[mwfdx]\)\s+|\(|,\s*|\s[-–|]\s*)([A-ZÄÖÜ][\w.-]*(?:\s[\w.()/-]+){0,3}?)\)?\s*$")
 
 
+ONLINE_TOO = re.compile(r"\s*(?:&|\+|/|,|\bund\b|\boder\b)\s*online\s*$", re.I)  # "... auf Honorarbasis – Hamburg & Online"
+# Eine ganze Anschrift als Ort ("Schönhauser Allee 10/11, 10119 Berlin"), aber nicht zwei Orte mit Postleitzahl
+WHOLE_ADDRESS = re.compile(r"^(?:(?!\b\d{4,5}\s+[A-ZÄÖÜ]).)*,\s*\d{4,5}\s+([A-ZÄÖÜ][^\d,]+)$")
+
+
 # Sprachschulen in Zürich oder Wien suchen auch in Deutschland. Für Anzeigen von Karriereseiten zählen deshalb auch die Nachbarn
 NEIGHBOURS = ("DE", "AT", "CH")
 # In der Karte steht hinter dem Titel oft nur noch der Ort und die Arbeitszeit ("Luzern", "Oldenburg Germany Teilzeit"). In längeren
@@ -183,7 +188,7 @@ class Index:
     def _place_from_title(self, s: Job) -> bool:
         """Ort aus "... in <Ort>" oder vom Ende des Titels, wenn die Quelle keinen nennt oder ihr Ort unbekannt ist
         (eine Straße). Nur bekannte Orte, sonst bleibt alles, wie es ist."""
-        end = TITLE_END.search(s.title or "")
+        end = TITLE_END.search(ONLINE_TOO.sub("", s.title or ""))
         named = [m.group(1) for m in TITLE_PLACE.finditer(s.title or "")] + ([end.group(1)] if end else [])
         if s.employer and end:  # "… (m/w/d) - Berlitz Center Mainz/Wiesbaden": der Name des Arbeitgebers gehört nicht zum Ort
             own = {w.lower() for w in s.employer.split()} | {"center", "standort", "filiale", "niederlassung", "campus"}
@@ -230,6 +235,9 @@ class Index:
         """Setzt geo bei allen Stellen, die sich verorten lassen. Gibt die Zahl der verorteten Stellen zurück."""
         found = 0
         for s in postings:
+            whole = WHOLE_ADDRESS.match(s.place or "")
+            if whole and self._city(country_code(s), whole[1].strip()):  # die Seite zeigt die Stadt, die Straße bleibt als Anschrift
+                s.address, s.place = s.address or s.place, whole[1].strip()
             if s.sites and not s.remote:
                 self._place_from_employer(s)
             if not s.place and not s.remote:

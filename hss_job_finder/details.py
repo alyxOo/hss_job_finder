@@ -379,6 +379,8 @@ def _old_work(entry: dict, url: str = "") -> int | None:
         return 1 if honorar and "deutsch-als-fremdsprache.de" in url else None
     return 1 if honorar or entry.get("rm") else None
 DEAD = "\x00dead"  # Markierung im Ergebnis von _fetch_parallel
+# Ein Gesuch statt einer Stelle: Eine Lehrkraft bietet Unterricht an (Hueber-Jobbörse, 28.12.2026)
+SELF_OFFER = re.compile(r"\b(?:biete\s+ich|ich\s+biete)\b(?![^.]*\bsuche\b)[^.]{0,80}(?:unterricht|sprachkurse|nachhilfe)|\bgibt\s+(?:\w+-)?unterricht\s+an\s+(?:einzel|gruppen|privat)", re.I)
 SKIPPED = "\x00skipped"  # Zeitbudget aufgebraucht, Anzeige im nächsten Lauf lesen
 MAX_MINUTES = 10.0
 
@@ -520,6 +522,8 @@ def _usable(s: Job, entry: dict | None) -> bool:
         return False  # die Passung wird je Fachgebiet gemerkt, hier ist ein Fachgebiet dazugekommen
     if entry.get("dg", 0) < 2 and MISREAD_DEGREE.search(json.dumps([entry.get("bel"), entry.get("sm")], ensure_ascii=False)):
         return False
+    if entry.get("dg", 0) < 3 and entry.get("gm"):
+        return False  # bis 28.12.2026 endete der Satz für die Regel über fremde Fächer hinter "bzw." und "Dipl.", Geographie danach zählte nicht
     asked = "Promotion" in (entry.get("a") or []) or entry.get("n") in ("Promotionsstelle", "Postdoc/Promotion verlangt")
     if "ph" not in entry and asked and not PHD_IN_TITLE.search(s.title):
         return False  # bis 28.12.2026 galten auch Wünsche, Angebote und die "Graduate School" einer Universität als verlangte Promotion
@@ -622,7 +626,7 @@ def _from_ad(s: Job, fetched: str | None, store: dict, today: date) -> None:
         entry["nl"] = 1  # verlangte Muttersprache und Notruf-Leitstelle geprüft (Stand 19.12.2026)
         entry["tl"] = 1  # Lehrkraft an einer Schule in NL oder BE geprüft (Stand 20.12.2026)
         entry["gp"] = 1  # Gehalt ohne abgeschnittene Beträge (Stand 23.12.2026)
-        entry["dg"] = 2  # verlangter Abschluss ohne Datenschutzhinweis, Bachelor reicht (Stand 23.12.2026 abends)
+        entry["dg"] = 3  # verlangter Abschluss ohne Datenschutzhinweis, Bachelor reicht, Abkürzungen beenden keinen Satz (Stand 28.12.2026)
         entry["on"] = 1  # auch die Ausschreibung hinter einer kurzen Meldung gelesen (Stand 28.12.2026)
         entry["ph"] = 1  # Promotion, Muttersprache und unbezahlte Arbeit nur, wo die Anzeige sie nennt (Stand 28.12.2026)
         if not had_place and s.place:
@@ -652,7 +656,7 @@ def enrich(postings: list[Job], net: Net, state: dict, max_new: int = 120, threa
         old = store.get(s.key)
         if id(s) in skipped and old is None:
             continue  # nicht gelesen und noch nicht bekannt: nichts merken, im nächsten Lauf zuerst dran
-        if texts.get(id(s)) == DEAD:
+        if texts.get(id(s)) == DEAD or SELF_OFFER.search(texts.get(id(s)) or ""):
             s.dead = True
             store[s.key] = {**(old or {}), "dead": True, "date": today.isoformat()}
         elif old and old.get("dead") and id(s) not in texts:

@@ -9,6 +9,8 @@ in CACHE bzw. DETAILS. Sonderfälle stehen in den Funktionen selbst.
 """
 from __future__ import annotations
 
+from datetime import date
+
 from . import filters as job_filter, places, requirements as req
 from .filters.degrees import degree_match
 from .filters.geography import GEO_AREAS, fitting_degree, geo_degree_mismatch
@@ -37,6 +39,15 @@ def _start_and_term(s: Job, start: str, until: str, months: int) -> None:
         s.work.append("befristet")
 
 
+def _deadline(s: Job, text: str) -> str:
+    """Bewerbungsfrist laut Anzeige. Liegt sie Monate vor der Frist in der Trefferliste, stammt sie aus einer früheren
+    Ausschreibung, und die der Trefferliste gilt (Landeshauptstadt Düsseldorf, 28.12.2026)."""
+    named, listed = req.deadline(text or s.context), req.deadline(s.context)
+    if named and listed and (date.fromisoformat(listed) - date.fromisoformat(named)).days > 180:
+        return listed
+    return named or listed
+
+
 def from_text(s: Job, text: str, was_read: bool) -> None:
     """Alle Angaben aus Titel und Anzeigentext neu bestimmen. text ist der Anzeigentext oder leer."""
     body = text or s.context
@@ -61,7 +72,7 @@ def from_text(s: Job, text: str, was_read: bool) -> None:
     s.age_min, s.age_max = req.age_limit(source_text)
     s.subfields = job_filter.subfields_of(source_text)
     s.any_degree = bool(job_filter.ANY_DEGREE.search(source_text))
-    s.deadline = req.deadline_from_date_text(s.date_text) or req.deadline(body) or s.deadline  # sonst die der Quelle
+    s.deadline = req.deadline_from_date_text(s.date_text) or _deadline(s, text) or s.deadline  # sonst die der Quelle
     s.weekly_hours = req.weekly_hours(f"{s.title} {body}")
     s.address = s.address or places.address_from_text(body)  # die Anschrift der Quelle (Arbeitsagentur) geht vor
     s.hum_q = job_filter.humanities_qualification(source_text) if was_read or s.description else None
@@ -79,7 +90,7 @@ def from_text(s: Job, text: str, was_read: bool) -> None:
 def to_cache(s: Job, text: str, was_read: bool, version: int, today: str) -> dict:
     """Eintrag für den Merkzettel. Die Frist wird ohne das Datum der Quelle gemerkt, das kann sich ändern."""
     entry = {"v": version, "read": was_read, "date": today, "g": s.salary, "age": [s.age_min, s.age_max],
-             "sub": s.subfields, "dl": req.deadline(text or s.context) or s.from_page.get("deadline", ""),
+             "sub": s.subfields, "dl": _deadline(s, text) or s.from_page.get("deadline", ""),
              "wh": s.weekly_hours, "adr": s.address, "sb": s.start, "te": s.term_end, "tm": s.term_months}
     entry.update({short: getattr(s, name) for name, short in CACHE.items()})
     if s.hum_q is not None:

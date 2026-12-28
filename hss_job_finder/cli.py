@@ -19,7 +19,7 @@ from urllib.parse import urlparse
 import yaml
 
 from . import berlin, report, wages as wage_level, details, duplicates, facts, geo, highlights, filters as job_filter, rates as fx, state as state_store
-from .model import Job
+from .model import Job, employer_name
 from .places import NOT_A_CITY
 from .terms import DEFAULT_TERMS, GEO_LOCATIONS, SOURCE_AREAS, SUBFIELD_TERMS, geo_terms, source_terms  # noqa: F401
 from .rules import MAX_AGE_DAYS, after_reading, drop_outdated, exclusions, still_ahead, technical_editors
@@ -317,7 +317,7 @@ def manual_jobs(files: list[str], today: date | None = None, read_now: set[str] 
             found.append(Job(source=e.get("source") or data.get("source", "Handliste"), title=title, url=e["url"],
                              country=e.get("country", ""), place="" if e.get("place") in NOT_A_CITY else e.get("place", ""),
                              trusted=True, manual=True,
-                             employer=e.get("employer", ""), date_text=e.get("date", ""),
+                             employer=employer_name(e.get("employer", "")), date_text=e.get("date", ""),
                              preset_area=e.get("area") or data.get("area", ""), context=f"geprüft am {d}.{m}.{y}"))
     return found
 

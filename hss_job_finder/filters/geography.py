@@ -24,6 +24,7 @@ import re
 
 from ..model import Job
 from .base import I
+from .degrees import BEFORE, AFTER, GEOGRAPHY, SENTENCE_END, asked_degrees
 
 GEO_URBAN = re.compile(
     r"stadtplan\w*|stadtentwickl\w*|stadterneuer\w*|städtebau\w*|stadtumbau|stadtteilentwickl\w*|"
@@ -125,7 +126,7 @@ GEO_NOT = re.compile(
 # zugleich Geographie oder Stadt-, Raum- oder Regionalplanung nennt ("Stadtplaner*in / Architekt*in").
 GEO_TECHNICAL = re.compile(r"ingenieur\w*|engineer\w*|techniker\w*|architekt\w*|architect\w*|vermessung\w*|geomatiker\w*|"
                            r"kataster\w*|tiefbau\w*|hochbau\w*|straßenbau\w*|straßenentwurf\w*|bauleiter\w*|bauleitung\b|"
-                           r"bauaufsicht|bauüberwach\w*|landespfleg\w*|landschaftsarchitekt\w*|gartenbau\w*|\bbim\b", I)
+                           r"technische\w*\s+sachbearbeit\w*|bauaufsicht|bauüberwach\w*|landespfleg\w*|landschaftsarchitekt\w*|gartenbau\w*|\bbim\b", I)
 GEO_PLANNING_WORD = re.compile(r"geograph\w*|geograf\w*|stadtplan\w*|raumplan\w*|regionalplan\w*|stadt-\s+und\s+regionalplan\w*", I)
 # Titel, die ein anderes Fach verlangen: Stellen an geographischen Instituten oder bei Stadtforschern, die aber
 # Volkswirtschaft, Jura, Informatik oder Betriebswirtschaft brauchen
@@ -156,7 +157,7 @@ GEO_AREAS = ("geo_urban", "geo_mobility", "geo_data", "geo_climate", "geo_migrat
 # mit Politikwissenschaft, Soziologie und Geistes- und Sozialwissenschaften. Ein bloßes "vergleichbar" reicht nicht,
 # die Anzeige muss ein passendes Fach oder "beliebige Fachrichtung" nennen. "Geisteswissenschaften" allein reicht nicht
 # (meist Germanistik oder Literatur gemeint, Entscheidung vom 19.12.2026), "Geistes- oder Sozialwissenschaften" schon.
-DEGREE_SUBJECT = re.compile(r"geograph\w*|geograf\w*|geography|sozialwiss\w*|social\s+science\w*|"
+DEGREE_SUBJECT = re.compile(GEOGRAPHY + r"|sozialwiss\w*|social\s+science\w*|"
                             r"gesellschaftswiss\w*|kulturwiss\w*|cultural\s+studies|"
                             r"regionalwiss\w*|raumwiss\w*|politikwiss\w*|politologie|political\s+science|soziolog\w*|"
                             r"sociology|urban\s+studies|area\s+studies|beliebige\w*\s+fachrichtung\w*|"
@@ -247,8 +248,11 @@ FOREIGN_DEGREE = re.compile(r"ingenieur\w*|engineering|architekt\w*|architecture
                             r"betriebswirt\w*|\bbwl\b|volkswirt\w*|\bvwl\b|wirtschaftswissenschaft\w*|rechtswissenschaft\w*|"
                             r"\bjura\b|\blaw\b|städtebau|stadt-\s+und\s+regionalplanung|raumplanung|bauwesen|landschaftsarchitekt\w*|"
                             r"vermessung\w*|geodäsie|technische\w*\s+dienst", I)
-# Fächer und Formeln, unter die eine Kulturgeographin fällt
-FITTING_DEGREE = re.compile(r"geograph\w*|geograf\w*|geography|sozialwiss\w*|social\s+science\w*|politikwiss\w*|"
+# Abschlusswörter, an denen die Regel über fremde Fächer ansetzt
+DEGREE_KEY = re.compile(r"\w*(?:studium|hochschulabschluss|studienabschluss|masterabschluss|bachelorabschluss|diplom|degree|fachrichtung)\w*", I)
+# Fächer und Formeln, unter die eine Kulturgeographin fällt, auch verkürzt aufgezählt ("Politik- oder Wirtschaftswissenschaften")
+FITTING_DEGREE = re.compile(GEOGRAPHY + r"|\b(?:sozial|politik|kultur|geistes|gesellschafts|umwelt|verwaltungs|regional|raum)-\s*"
+                            r"(?:(?:,|/|und|oder|bzw\.?|&|sowie)\s*(?:\w+-\s*|sozial\s+)?){1,4}\w*(?:wissenschaft|bezogen)\w*|sozialwiss\w*|social\s+science\w*|politikwiss\w*|"
                             r"political\s+science|soziolog\w*|umweltwiss\w*|environmental\s+(?:science|studies)|"
                             r"nachhaltigkeitswiss\w*|kulturwiss\w*|geisteswiss\w*|regionalwiss\w*|raumwiss\w*|"
                             r"verwaltungswiss\w*|urban\s+(?:studies|planning)|naturwissenschaft\w*|"
@@ -264,11 +268,17 @@ def geo_degree_mismatch(text: str, context: str = "") -> str:
     """Textstelle, an der die Anzeige nur ein fremdes Fach verlangt, oder der fremde Beruf bei der Arbeitsagentur.
     Leer, wenn die Stelle einer Kulturgeographin offensteht oder die Anzeige nichts dazu sagt."""
     text = text or ""
-    for m in DEGREE_SENTENCE.finditer(text):
-        sentence = m.group(0)
-        # Nennt der Satz ein fremdes Fach, öffnet ein bloßes "oder vergleichbar" die Stelle nicht (Meldung vom 18.12.2026)
-        if FOREIGN_DEGREE.search(sentence) and not FITTING_SUBJECT.search(sentence):
-            return sentence.strip()[:200]
+    # Ein passendes Fach genügt, auch in einem eigenen Satz ("Alternativ ... der Fachrichtung Geographie")
+    if any(FITTING_SUBJECT.search(span) for _, _, span in asked_degrees(text)):
+        return ""
+    ends = [0, *(m.end() for m in SENTENCE_END.finditer(text)), len(text)]
+    for m in DEGREE_KEY.finditer(text):
+        start, end = max(e for e in ends if e <= m.start()), min(e for e in ends if e >= m.end())
+        # Das fremde Fach muss beim Abschluss stehen: Viele Anzeigen haben keine Satzzeichen, und die Aufgaben nennen oft
+        # Städtebau oder Architektur. Ein bloßes "oder vergleichbar" öffnet die Stelle nicht (Meldung vom 18.12.2026).
+        beside = text[max(start, m.start() - BEFORE):min(end, m.end() + AFTER)]
+        if FOREIGN_DEGREE.search(beside) and not FITTING_SUBJECT.search(text[start:end]):
+            return beside.strip()[:200]
     occupation = FOREIGN_OCCUPATION.search(context or "")
     if occupation and not FITTING_DEGREE.search(text):
         return f"Beruf laut Arbeitsagentur: {occupation.group(0)}"

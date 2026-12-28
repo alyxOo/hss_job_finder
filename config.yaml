@@ -807,6 +807,15 @@ sources:
         link_contains: /jobposting/
         country: Deutschland
         place: Stuttgart
+      # Uni Kiel: Die Seite der Personalabteilung lässt nur Suchmaschinen zu, dieses Portal erlaubt den Abruf (geprüft 28.12.2026)
+      - name: Universität Kiel, Stellen
+        employer: Universität Kiel
+        area: humanities
+        url: https://jobs.uni-kiel.de/sitemap.xml.gz
+        titles_from_ads: true
+        link_contains: /jobposting/
+        country: Deutschland
+        place: Kiel
       - name: Hochschule Esslingen, Stellen
         employer: Hochschule Esslingen
         area: humanities
@@ -1309,18 +1318,7 @@ sources:
         url: https://www.ecologic.eu/de/jobs
         field: geo
         place: Berlin
-      # Nur im Browser-Skript (Punkt 5 in fetch_jobs.sh), wie die Einträge derselben Seiten für Linguistik und DaF:
-      # service.bund.de sperrt Such- und Stellenseiten in der robots.txt (Ausnahme vom 16.12.2026 für wenige
-      # Suchseiten, seit dem 28.12.2026 auch für die passenden Anzeigen), stellenanzeigen.de weist Abrufe von Servern ab.
-      # Die robots.txt lässt nur Suchmaschinen zu, deshalb nur im Browser-Skript (28.12.2026, dort noch nicht erprobt)
-      - name: Universität Kiel, Stellen in der Wissenschaft
-        employer: Universität Kiel
-        area: humanities
-        url: https://www.uni-kiel.de/personal/de/stellen/wissenschaft
-        country: Deutschland
-        place: Kiel
-        browser_only: true
-        ignore_robots: true
+      # ÖIF und Stadt Weingarten: Die robots.txt lässt nur Suchmaschinen zu, deshalb nur im Browser-Skript (dort gelesen am 28.12.2026)
       - name: Österreichischer Integrationsfonds (ÖIF), Stellen
         employer: Österreichischer Integrationsfonds
         url: https://www.integrationsfonds.at/der-oeif/organisation/karriere/
@@ -1410,6 +1408,9 @@ sources:
         field: geo
         browser_only: true
         ignore_robots: true
+      # Nur im Browser-Skript (Punkt 5 in fetch_jobs.sh), wie die Einträge derselben Seiten für Linguistik und DaF:
+      # service.bund.de sperrt Such- und Stellenseiten in der robots.txt (Ausnahme vom 16.12.2026 für wenige
+      # Suchseiten, seit dem 28.12.2026 auch für die passenden Anzeigen), stellenanzeigen.de weist Abrufe von Servern ab.
       - name: service.bund.de, Stadtentwicklung
         url: https://service.bund.de/stellenangebote?tx_solr%5Bq%5D=Stadtentwicklung
         link_contains: stellenangebote-detail/

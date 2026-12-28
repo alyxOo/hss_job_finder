@@ -14,7 +14,7 @@ from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 
 from ..countries import code_from_text
-from ..model import Job, normalize_text
+from ..model import Job, employer_name, normalize_text
 from ..net import Net
 
 BASE = "https://www.kultweet.de"
@@ -49,8 +49,7 @@ def parse_list(html: str, page: int = 1) -> tuple[list[Job], bool]:
             continue
         title, _, place = normalize_text(title_tag.get_text(" ")).partition(" | ")
         company = box.select_one(".firma")
-        employer = normalize_text(company.get_text(" ")) if company else ""
-        employer = re.sub(r"^(Premium\s+)?Arbeitgeber:\s*", "", employer)
+        employer = employer_name(company.get_text(" ")) if company else ""
         sub = box.select_one(".undertitle")
         line = normalize_text(box.select_one(".ort").get_text(" ")) if box.select_one(".ort") else ""
         deadline = re.search(r"Frist:\s*(.+)$", line)

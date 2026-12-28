@@ -42,7 +42,7 @@ SELF_DESCRIPTION = re.compile(r"\bstudierende\w{0,2}\b[^.]{0,40}\b(?:bachelor|ma
 ASKED = re.compile(r"abgeschlossen|erfolgreich|voraus|verfüg|mitbring|\babschluss\b|\bcompleted\b|\brequired\b|\bholds?\b", I)
 # "Als förderlich werden die Fachrichtungen Rechtswissenschaften (u.a. Diplom-Juristinnen ...) angesehen": kein verlangtes Fach
 ONLY_HELPS = re.compile(r"\bförderlich\b", I)
-SENTENCE_END = re.compile(r"[!?;•·▪✓✔\n]|(?<!\bB)(?<!\bM)(?<!\bA)(?<!\bz)(?<!\bz\.\sB)(?<!\bu)(?<!\bo)(?<!\bd)(?<!\bDr)(?<!\bdr)(?<!\bbzw)(?<!\bggf)(?<!\binkl)(?<!\bca)(?<!\bAbs)(?<!\bSc)(?<!\be)(?<!\bi)(?<!\bu\.a)(?<!\b\d)\.(?=\s|$)|\s[*–-]\s")
+SENTENCE_END = re.compile(r"[!?;•·▪✓✔\n]|(?<!\bB)(?<!\bM)(?<!\bA)(?<!\bz)(?<!\bz\.\sB)(?<!\bu)(?<!\bo)(?<!\bd)(?<!\bDr)(?<!\bdr)(?<!\bbzw)(?<!\bggf)(?<!\binkl)(?<!\bca)(?<!\bAbs)(?<!\bDipl)(?<!\bIng)(?<!\binsb)(?<!\bevtl)(?<!\bbspw)(?<!\bmind)(?<!\bSc)(?<!\be)(?<!\bi)(?<!\bu\.a)(?<!\b\d)\.(?=\s|$)|\s[*–-]\s")
 BEFORE, AFTER = 70, 190
 
 LING_OWN = re.compile(
@@ -66,7 +66,9 @@ LING_SOFT = re.compile(
     r"erziehungswissenschaft\w{0,4}|bildungswissenschaft\w{0,4}|erwachsenenbildung|\bdidakti\w{0,3}|instructional\s+design|sozialwissenschaft\w{0,4}|social\s+sciences?|"
     r"technische\w{0,2}\s+(?:redaktion|kommunikation|dokumentation)|technical\s+(?:writing|communication)|creative\s+writing|\bpublishing\b|\bverlagsw\w{0,8}|buchwissenschaft\w{0,4}|"
     r"bibliothek\w{0,14}|\bperiodismo\b|comunicaci[óo]n|journalisme|giornalismo|comunicazione|communicatie|journalistiek|comunica[çc][ãa]o|jornalismo", I)
-GEO_OWN = re.compile(r"geogra(?:ph|f)\w{0,6}|\b\w{0,8}raumwissenschaft\w{0,4}|raumforschung|\burban\s+studies\b|stadtforschung", I)
+# Geographie als Fach. "Geographische Informationssysteme" oder "geographische Daten" sind eine Aufgabe, kein Studium.
+GEOGRAPHY = r"geogra(?:ph|f)(?!isch\w{0,2}\s+(?:informations|daten|karten|lage|gebiet|region|verteil|analys|auswert|einheit|grenz))\w*"
+GEO_OWN = re.compile(GEOGRAPHY + r"|\b\w{0,8}raumwissenschaft\w{0,4}|raumforschung|\burban\s+studies\b|stadtforschung", I)
 GEO_NEAR = re.compile(
     r"stadt-?\s?(?:,|und|/|&)[\w\s,/&-]{0,30}planung|\bstadtplan\w{0,5}|\bregionalplan\w{0,4}|\braumplan\w{0,4}|raumordnung|urbanist\w{0,3}|stadtentwickl\w{0,4}|"
     r"sozialwissenschaft\w{0,4}|\bsozial-|soziolog\w{0,3}|politikwissenschaft\w{0,4}|politolog\w{0,3}|\bpolitik-|kulturwissenschaft\w{0,4}|\bkultur-|gesellschaftswissenschaft\w{0,4}|geisteswissenschaft\w{0,6}|\bgeistes-|"
@@ -106,17 +108,20 @@ def _sentence_before(text: str, pos: int) -> str:
     return SENTENCE_END.split(text[max(0, pos - 250):pos])[-1] or ""
 
 
+def asked_degrees(text: str):
+    """Die Stellen, an denen die Anzeige einen Abschluss verlangt: Treffer, Text danach und der ganze Satzteil."""
+    for m in DEGREE_WORD.finditer(text or ""):
+        before, after = _window(text, m)
+        span = f"{before}{m.group(0)}{after}"
+        if not NOT_ASKED.search(before) and (ASKED.search(span) or not SELF_DESCRIPTION.search(span)):
+            yield m, after, span
+
+
 def degree_match(text: str, field: str = "ling") -> tuple[str, str]:
     """Art des verlangten Abschlusses ("own", "near", "soft", "other", "any", "") und die Textstelle dazu."""
     own, near, soft = FIELDS[field]
     best = ("", "")
-    for m in DEGREE_WORD.finditer(text or ""):
-        before, after = _window(text, m)
-        if NOT_ASKED.search(before):
-            continue
-        span = f"{before}{m.group(0)}{after}"
-        if SELF_DESCRIPTION.search(span) and not ASKED.search(span):
-            continue
+    for m, after, span in asked_degrees(text):
         if own.search(span):
             kind = "own"
         elif near.search(span):

@@ -53,7 +53,8 @@ STRONG = [
     re.compile(r"\bsprachförder(?:kr|lehrkr|dozent)\w*", I),
     re.compile(r"\bsprachassistent\w*\s+(?:für\s+)?(?:deutsch|german|daf)\b", I),
     re.compile(r"\b(?:bewert|prüf)(?:er|ende)\w*\b[^.]{0,20}\bdeutsch\b", I),
-    re.compile(r"\blektor\w*\b[^.]{0,60}\b(deutsch|germanistik)", I),
+    # "Lektor*innen (deutsch und englisch)" lesen Texte in beiden Sprachen (Tanzbüro Berlin, 28.12.2026)
+    re.compile(r"\blektor\w*\b(?![^.(]{0,60}\(\s*deutsch\w*\s*(?:und|&|/|,)\s*englisch)[^.]{0,60}\b(deutsch|germanistik)", I),
     re.compile(r"\bgerman\s+(language\s+)?(teacher|instructor|lecturer|tutor|trainer|assistant|lektor|teaching|faculty|educator)", I),
     re.compile(r"\b(teacher|lecturer|instructor|professor|tutor|assistant|head|coordinator|examiner|moderator)\s+(in|of|for|with)\s+(\w+\s*(&|and|/|,)?\s*){0,2}"
                r"german\b(?!\s+(?:international\s+)?(?:schools?|kindergarten|nursery|speaking))", I),
@@ -175,6 +176,8 @@ OTHER_ROLE = re.compile(r"erzieher\w*|kindergarten\w*|vorschul\w*|\bkita\b|kripp
                         r"informatik|computer\s+science|sachkunde|ethik|naturwissenschaft\w*|\bscience\b", I)
 # "Sprachförderprogramm an Bremer Grundschulen": die Schule ist nur der Ort
 LANGUAGE_SUPPORT = re.compile(r"sprachförder", I)
+# "Erzieherin bzw. Erzieher als Sprachförderkraft": verlangt die staatliche Anerkennung (Stadt Barsinghausen, 28.12.2026)
+CHILDCARE_TITLE = re.compile(r"^(?!.*(?:lehrer|lehrkr|dozent|deutsch))\W*(?:eine?n?\s+)?(?:staatlich\s+anerkannte\w*\s+)?(?:erzieher|kinderpfleger|heilerziehungspfleger|sozialassistent)\w*", I)
 # Verwaltung, Sozialarbeit und Vertrieb rund um Sprachkurse sind keine DaF-Stellen
 DAF_ADMIN = re.compile(r"sachbearbeit\w*|verwaltungsfachkraft|sozialpädagog\w*|sozialarbeiter\w*|"
                        r"gewinnung\s+von\s+teilnehmenden|teilnehmendengewinnung|vertrieb\w*|"
@@ -208,7 +211,7 @@ def _daf(posting: Job, title: str) -> int | None:
     """Punkte, wenn die Stelle eine DaF-Stelle ist, sonst None."""
     subject_title = TEACHING_LANGUAGES.sub(" ", title)
     has_german = bool(GERMAN_SUBJECT.search(subject_title))
-    if DAF_ADMIN.search(title) or CARE_JOB.match(title) or AI_TRAINER.search(title) or (
+    if DAF_ADMIN.search(title) or CARE_JOB.match(title) or CHILDCARE_TITLE.match(title) or AI_TRAINER.search(title) or (
             OTHER_ROLE.search(subject_title) and not has_german and not LANGUAGE_SUPPORT.search(title)):
         return None
     if posting.source.startswith("Lehrer weltweit") and not has_german \

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import date
+from datetime import date, timedelta
 from urllib.parse import unquote, urlparse
 
 from . import highlights, filters as job_filter
@@ -209,6 +209,26 @@ def past_school_year(title: str, today: date) -> bool:
     return bool(years) and all(b < today.year or (b == today.year and today.month >= 9) for a, b in years)
 
 
+def _day(text: str) -> date | None:
+    try:
+        return date.fromisoformat(text[:10])
+    except ValueError:
+        return None
+
+
+def right_year(s: Job, today: date) -> str:
+    """Bewerbungsfrist, das Jahr notfalls berichtigt. Zum Jahreswechsel steht in vielen Anzeigen noch das alte Jahr: "Bewerbung
+    bis 06.01.2026", obwohl sie im Dezember 2026 erschienen ist oder die Stelle im Februar 2027 beginnt (28.12.2026: mindestens
+    sieben Stellen, die als abgelaufen galten)."""
+    limit = _day(s.deadline)
+    if not limit or limit >= today:
+        return s.deadline
+    meant = _day(f"{limit.year + 1}{s.deadline[4:]}")
+    published, start = _day(published_on(s)), _day(s.start)
+    too_late = published and (published - limit).days > 180 or start and (start - limit).days > 300
+    return meant.isoformat() if meant and too_late and today <= meant <= today + timedelta(days=120) else s.deadline
+
+
 def drop_outdated(postings: list[Job], state: dict, max_age_days: int = MAX_AGE_DAYS,
                   today: date | None = None) -> list[Job]:
     """Streicht gelöschte Anzeigen, Stellen mit abgelaufener Bewerbungsfrist und veraltete Stellen: veröffentlicht vor
@@ -221,6 +241,7 @@ def drop_outdated(postings: list[Job], state: dict, max_age_days: int = MAX_AGE_
         if s.dead:
             dead += 1
             continue
+        s.deadline = right_year(s, today)
         if s.deadline and s.deadline < today.isoformat():
             expired += 1
             continue

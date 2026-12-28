@@ -172,6 +172,62 @@ def test_geo_degree_mismatch(text, context, mismatch):
     assert bool(geo_degree_mismatch(text, context)) is mismatch
 
 
+@pytest.mark.parametrize("text", [
+    # Fünf Stellen der Städte und Kreise vom 28.12.2026: Hinter "bzw." und "Dipl." hörte die Regel auf zu lesen, die Geographie stand dahinter
+    "ein abgeschlossenes Studium der Fachrichtung Stadtplanung, Raumplanung bzw. Architektur oder Geografie mit entsprechender Vertiefung (mindestens Dipl. (FH) oder Bachelor)",
+    "Die Stadt sucht einen Stadtplaner (m/w/d) Der Aufgabenbereich umfasst insbesondere Erarbeitung und Fortschreibung städtebaulicher Konzepte Erwartet wird Ein abgeschlossenes "
+    "Hochschulstudium (Dipl. Ing. (TU oder FH), Bachelor oder Master) in der Fachrichtung Stadtplanung, Städtebau, Landschaftsplanung, Geographie oder eines vergleichbaren Studiums",
+    "abgeschlossenes Studium (Diplom bzw. Bachelor oder Master) in den Fachrichtungen Geographie, Raumplanung oder Bau- bzw. Umweltingenieurwesen, jeweils mit der Vertiefung "
+    "Verkehrswesen mindestens dreijährige Berufserfahrung nach Abschluss des Studiums",
+    # Das passende Fach steht in einem eigenen Satz
+    "Sie haben ein Studium der Stadtplanung, des Städtebaus oder der Architektur. Alternativ verfügen Sie über den Abschluss eines Studiengangs der Fachrichtung Geographie mit dem "
+    "Schwerpunkt Städtebau",
+    "Abgeschlossenes Hochschulstudium im Bereich Rechtswissenschaften, ggf. Sozialwissenschaften oder eine vergleichbare Qualifikation",
+    # Verkürzt aufgezählte Fächer
+    "Hochschulstudium (Bachelor oder vergleichbar) der Fachrichtung Öffentliche Verwaltung, Politik-oder Wirtschaftswissenschaften",
+    "Abgeschlossenes Studium im Bereich Verwaltungs-, Rechts-, Geo- oder Wirtschaftswissenschaften",
+    "abgeschlossenes Hochschulstudium in Öffentlicher Verwaltungswirtschaft bzw. Betriebswirtschaft, Volkswirtschaft oder einem anderen geeigneten wirtschafts-, verwaltungs-, sozial "
+    "oder managementbezogenen Studiengang",  # Bezirksamt Mitte von Berlin
+    # Fremde Fächer nur in den Aufgaben, verlangt ist irgendein Studium
+    "Ihre Aufgaben Abschluss städtebaulicher Verträge und Zusammenarbeit mit Architekturbüros in allen Phasen der Planung bis zur Übergabe an die Gremien Das bringen Sie mit "
+    "abgeschlossenes Hochschulstudium und Freude an der Arbeit im Team",
+])
+def test_a_named_fitting_degree_keeps_the_job(text):
+    from hss_job_finder.filters.geography import geo_degree_mismatch
+    assert geo_degree_mismatch(text) == ""
+
+
+@pytest.mark.parametrize("text", [
+    "Ihr Profil: Fachhochschulbildung/Bachelor in der Fachrichtung Stadtplanung, Stadt- und Regionalplanung alternativ Architektur oder Raumplanung, jeweils mit dem Schwerpunkt Städtebau",
+    "einen Hochschulabschluss (Diplom (FH) oder Bachelor) in einer ingenieurtechnischen Fachrichtung, beispielsweise Geomatik oder Vermessungswesen",
+    "Fachhochschulstudium (Bachelor, Dipl. (FH)) in den Fachrichtungen Bauingenieurwesen, Architektur, Kunstgeschichte oder ähnlicher Fachrichtungen",
+    "Studium der Raum- und Umweltplanung, Rechtswissenschaft oder Architektur",
+    "Sachbearbeitung in der Laufbahnordnungsbehörde für die Laufbahnfachrichtung technische Dienste im Land Berlin",
+    # Geographische Informationssysteme sind eine Aufgabe, kein Studienfach (Kartograph/in in Landshut, 28.12.2026)
+    "Diplom-Ingenieur/in (FH) Kartographie oder vergleichbarer Studiengang Ihre Aufgaben sind die Pflege des Geographischen Informationssystems",
+])
+def test_only_foreign_degrees_still_drop_the_job(text):
+    from hss_job_finder.filters.geography import geo_degree_mismatch
+    assert geo_degree_mismatch(text)
+
+
+def test_geographic_data_is_no_degree_in_geography():
+    from hss_job_finder.filters.degrees import degree_match
+    assert degree_match("Bachelor der Fachrichtungen Geomatik oder Kartographie Ihre Aufgaben: Pflege geographischer Daten", "geo")[0] != "own"
+    assert degree_match("Abgeschlossenes Studium mit geographischem Schwerpunkt", "geo")[0] == "own"
+    assert degree_match("Hochschulstudium (Dipl. Ing. (FH) oder Bachelor) der Fachrichtung Raumplanung oder Geographie", "geo")[0] == "own"
+
+
+def test_ads_judged_by_the_old_rule_are_read_again():
+    from hss_job_finder import details
+    s = Job(source="Test", title="Stadtplaner*in (m/w/d)", url="https://x.example/stadtplaner")
+    s.areas = ["geo_urban"]
+    entry = {"v": details.CACHE_VERSION, "read": True, "date": "2026-12-28", "gm": "", "sm": {"geo": ["own", "Studium der Geographie"]}, "on": 1, "ph": 1, "nl": 1, "gp": 1, "dg": 2}
+    assert details._usable(s, entry)
+    assert not details._usable(s, {**entry, "gm": "Studium der Fachrichtung Stadtplanung, Raumplanung bzw"})
+    assert details._usable(s, {**entry, "gm": "Studium der Elektrotechnik", "dg": 3})
+
+
 @pytest.mark.parametrize("title", ["Leitung der Abteilung IV - Mobilität",
                                    "Leitung des Referates ÖPNV-Infrastrukturfinanzierung und -planung - BesGr. B 2 bzw. AT",
                                    "Bereichsleiter:in (m/w/d) für den Forschungsbereich Infrastruktur, Wirtschaft und Finanzen"])

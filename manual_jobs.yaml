@@ -7,6 +7,58 @@ source: Handliste
 checked: '2026-12-23'
 keep_days: 45
 jobs:
+  # service.bund.de: Diese drei Stellen nehmen Geographie, eine Regel hatte sie im Lauf des Skripts vom 28.12.2026 zu Unrecht gestrichen. Der
+  # nächste Lauf des Skripts bringt sie selbst, bis dahin stehen sie hier. Mit der Frist fallen sie weg.
+  - title: Sachbearbeiter*in Stadtplanung (m/w/d)
+    url: https://service.bund.de/stellenangebote/stellenangebote-detail/sachbearbeiterin-stadtplanung-m-w-d
+    source: service.bund.de, Stadtentwicklung
+    employer: Stadt Schleswig
+    country: Deutschland
+    place: Schleswig
+    area: geo_urban
+    seen: '2026-12-28'
+    details:
+      requirements: [Hochschulabschluss]
+      work: [Homeoffice, unbefristet, Anstellung]
+      level: Bachelor
+      salary: TVöD E11
+      start: sofort
+      deadline: '2027-01-04'
+      ad_language: de
+      degree_fit: {geo: [own, "Studium der Fachrichtung Stadtplanung, Raumplanung bzw. Architektur oder Geografie mit entsprechender Vertiefung"]}
+  - title: Stadtplaner*in (m/w/d)
+    url: https://service.bund.de/stellenangebote/stellenangebote-detail/stadtplanerin-m-w-d
+    source: service.bund.de, Geographie
+    employer: Berg- und Universitätsstadt Clausthal-Zellerfeld
+    country: Deutschland
+    place: Clausthal-Zellerfeld
+    area: geo_urban
+    seen: '2026-12-28'
+    details:
+      requirements: [Hochschulabschluss]
+      work: [Gleitzeit, unbefristet, Anstellung]
+      level: Bachelor
+      salary: TVöD E11
+      start: sofort
+      deadline: '2026-12-30'
+      ad_language: de
+      degree_fit: {geo: [own, "Fachrichtung Stadtplanung, Städtebau, Stadt- und Regionalplanung, Landschaftsplanung, Geographie"]}
+  - title: Sachbearbeitung für strategische Verkehrsplanung und ÖPNV
+    url: https://service.bund.de/stellenangebote/stellenangebote-detail/sachbearbeitung-fuer-strategische-verkehrsplanung-und-oepnv
+    source: service.bund.de, Geographie
+    employer: Landeshauptstadt Düsseldorf
+    country: Deutschland
+    place: Düsseldorf
+    area: geo_mobility
+    seen: '2026-12-28'
+    details:
+      requirements: [Hochschulabschluss, 3 Jahre Erfahrung]
+      work: [unbefristet, Anstellung]
+      level: Bachelor
+      salary: TVöD E12
+      deadline: '2027-01-01'
+      ad_language: de
+      degree_fit: {geo: [own, "Fachrichtung Bauingenieurwesen, Raumplanung, Geographie, Wirtschaftsingenieurwesen mit Schwerpunkt Verkehrsplanung/Mobilität"]}
   # Sprachschulen und Volkshochschulen im Raum Stuttgart (geprüft 23.12.2026)
   - title: Sprachtrainer/in für Deutsch (DaF), Stuttgart und Ludwigsburg
     url: https://www.inlingua-stuttgart.de/inlingua-stuttgart/jobs.html#sprachtrainer-in-f-r-deutsch-daf-auf-honorarbasis

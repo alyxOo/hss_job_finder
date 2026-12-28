@@ -21,6 +21,14 @@ def normalize_text(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+EMPLOYER_LABEL = re.compile(r"^(?:(?:premium|neu|top)\s+)*arbeitgeber:\s*", re.I)
+
+
+def employer_name(text: str) -> str:
+    """Name des Arbeitgebers ohne die Marken davor ("Neu Arbeitgeber: S. Fischer Verlag GmbH", KULTweet)."""
+    return EMPLOYER_LABEL.sub("", normalize_text(text))
+
+
 @dataclass
 class Job:
     source: str                 # z. B. "Arbeitsagentur", "Goethe-Institut Paris"

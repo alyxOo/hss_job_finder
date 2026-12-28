@@ -193,6 +193,34 @@ def test_deadlines_in_other_languages(text, day):
     assert req.deadline(text) == day
 
 
+def test_the_deadline_of_the_list_beats_an_old_one_in_the_text():
+    # Landeshauptstadt Düsseldorf (service.bund.de, 28.12.2026): Im Text steht noch die Frist einer früheren Ausschreibung
+    def deadline(text):
+        s = Job(source="service.bund.de, Geographie", title="Sachbearbeitung für strategische Verkehrsplanung und ÖPNV", url="https://service.bund.example/1",
+                context="Anstellungsverhältnis: unbefristet Bewerbungsfrist: 01.01.2027 Erscheinungsdatum: 16.12.2026", areas=["geo_mobility"])
+        facts.from_text(s, text, True)
+        assert facts.to_cache(s, text, True, 1, "2026-12-28")["dl"] == s.deadline
+        return s.deadline
+    assert deadline("Bitte bewerben Sie sich bis zum 16.01.2025 über unser Portal.") == "2027-01-01"
+    assert deadline("Bitte bewerben Sie sich bis zum 03.01.2027 über unser Portal.") == "2027-01-03"
+    assert deadline("Wir freuen uns auf Ihre Bewerbung über unser Portal.") == "2027-01-01"
+
+
+def test_a_deadline_from_last_january_is_a_typo():
+    # Zum Jahreswechsel steht in vielen Anzeigen noch das alte Jahr: "Bewerbung bis 06.01.2026", Beginn am 01.02.2027 (28.12.2026: mindestens sieben Stellen)
+    def kept(deadline, **about):
+        s = Job(source="Test", title="Projektmitarbeit (m/w/d)", url="https://x.example/1", **about)
+        s.deadline = deadline
+        return [j.deadline for j in rules.drop_outdated([s], {}, 60, date(2026, 12, 28))]
+    assert kept("2026-01-06", start="2027-02-01") == ["2027-01-06"]
+    assert kept("2026-01-06", date_text="2026-12-17") == ["2027-01-06"]  # erst lange nach der eigenen Frist veröffentlicht
+    assert kept("2026-01-06") == [] and kept("2026-01-06", start="sofort") == []  # nichts spricht gegen das Datum
+    assert kept("2026-01-06", date_text="2025-12-15") == []  # eine alte Anzeige
+    assert kept("2025-12-10", start="2027-01-01") == []  # auch mit dem richtigen Jahr vorbei
+    assert kept("2026-07-15", date_text="2026-12-17") == []  # kein Jahreswechsel in Sicht
+    assert kept("2027-01-06", start="2027-02-01") == ["2027-01-06"]
+
+
 def test_a_salary_table_is_not_a_start_date():
     assert req.start_date("salaris: € 3625 - € 5178 (schaal 9 per 1 januari 2027)") == ""
     assert req.start_date("Docent Duits per 1 februari 2027") == "2027-02-01"

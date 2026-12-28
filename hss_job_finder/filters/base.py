@@ -39,8 +39,11 @@ NOT_A_JOB = re.compile(
     I,
 )
 
-# Angebote für Lehrkräfte statt Stellen: Goethe-Institut USA ("Kalender für Deutschlehrkräfte") und Athen ("Anmeldung für Lehrkräfte")
-TEACHER_SERVICE = re.compile(r"^\W*(?:(?:veranstaltungs)?kalender\b|anmeldung\s+(?:für|von)\s+(?:deutsch)?lehrkräfte)", I)
+# Angebote für Lehrkräfte statt Stellen: Goethe-Institut USA ("Kalender für Deutschlehrkräfte") und Athen ("Anmeldung für Lehrkräfte").
+# Auch Angebote von Lehrkräften ("Deutschlehrer für Ihre Mitarbeiter", Hueber-Jobbörse)
+TEACHER_SERVICE = re.compile(r"^\W*(?:(?:veranstaltungs)?kalender\b|anmeldung\s+(?:für|von)\s+(?:deutsch)?lehrkräfte)|"
+                             r"^\W*(?!.*\bgesucht\b)(?:deutsch|daf|daz)-?\s?lehrer(?:in)?\s+für\s+ihre\s+mitarbeit|"
+                             r"^\W*(?!.*\bgesucht\b)erfahrene[rn]?\s+(?:deutsch|daf|daz)-?\s?(?:lehrer|dozent)(?:in)?\b.*\bspezialisiert\s+auf\b", I)
 
 # Seitenbeobachter liefern jeden Link einer Seite. Ein Titel muss dort nach
 # Stelle oder Ausschreibung klingen, sonst wäre jedes Menü "Deutschkurse" ein Treffer.
