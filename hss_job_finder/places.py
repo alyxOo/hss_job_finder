@@ -30,7 +30,7 @@ LABELLED = [
 _NAME = r"([A-ZÄÖÜ][a-zäöüß]+(?:[- ](?:am|an der|im|ob der)\s[A-ZÄÖÜ][a-zäöüß]+|-[A-ZÄÖÜ][a-zäöüß]+)?)"
 INSTITUTION = [
     re.compile(r"\b(?:Universität|Uni|Technische Universität|TU|TH|FH|PH|Hochschule|Volkshochschule|VHS|vhs|"
-               r"Goethe-Institut|Hansestadt|Landeshauptstadt|Stadtverwaltung)\s+(?:zu\s+)?" + _NAME),
+               r"Goethe-Institut|Hansestadt|Landeshauptstadt|Stadtverwaltung)\s+(?:zu\s+|Bergakademie\s+)?" + _NAME),
     re.compile(r"\b(?:CAU|LMU|FAU|HU|FU|RWTH|KIT|MLU|JGU|WWU|RUB|HHU|OVGU|BTU|FSU|JLU|JMU)\s+" + _NAME),  # "CAU Kiel"
     re.compile(r"\bUniversity of\s+(?!Foreign|Applied|Fine|Performing|Art|Science|Technology|Education|Economics|International|Music|Agricult)"
                r"([A-Z][a-z]+(?: [A-Z][a-z]+)?)"),

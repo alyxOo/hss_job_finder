@@ -81,7 +81,7 @@ STRONG = [
     re.compile(r"\bgoethe-institut\w*\b.*\b(lehrkr|unterricht|sprachkurs)", I),
     re.compile(r"\bnémet(?:nyelv)?(?:tanár|oktató)\w*", I),
     # "Language Acquisition" ist an IB-Schulen die Fremdsprache, "Deutsch Intensiv" in der Schweiz der Unterricht für neu Zugezogene (28.12.2026)
-    re.compile(r"\bgerman\s+language\s+acquisition\b|\bdeutsch[-\s]?intensiv\w*", I),
+    re.compile(r"\bgerman\s+language\s+acquisition\b|\bgerman\s+\(foreign\s+language\)\s+(?:teacher|lecturer)|\bdeutsch[-\s]?intensiv\w*", I),
     re.compile(r"\bpädagogische\w*\s+(?:mitarbeit|fachkr)\w*[^.]{0,50}\bsprachförder\w*|\b(?:honorarkr|dozent|lehrkr|kursleit)\w*[^.]{0,40}\bsprachförder\w*", I),
 ]
 

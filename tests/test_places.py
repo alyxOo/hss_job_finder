@@ -488,3 +488,8 @@ def test_second_bundle_keeps_earlier_bundles():
 def test_the_subject_of_a_university_is_not_its_city(employer, city):
     from hss_job_finder import places
     assert places.from_institution(employer)[0] == city
+
+
+def test_the_mining_academy_is_no_town():
+    from hss_job_finder import places
+    assert places.from_institution("Verein für Weiterbildung an der TU Bergakademie Freiberg sucht DaF-Dozenten") == ("Freiberg", "")

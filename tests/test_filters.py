@@ -1203,6 +1203,7 @@ def test_lektor_teaches_languages_in_the_east(title, areas):
 
 @pytest.mark.parametrize("title, context", [
     # Durchsicht der abgelehnten Titel am 28.12.2026
+    ("German (Foreign Language) Teacher am John Paul College in Kalgoorlie-Boulder, Western Australia", ""),
     ("Temporary German Language Acquisition Teacher – January 2027", ""),  # an IB-Schulen heißt so Deutsch als Fremdsprache
     ("Klassenlehrperson Deutsch Intensiv, Bildungszentrum Glarus, 2. Klasse bis 3. Oberstufe, 80 - 100 %, per August 2027", ""),
     ("Pädagogische Mitarbeitende (m/w/d) für das Sprachförderprogramm MITsprache an Bremer Grundschulen", "Sozialarbeiter/in · Lehrer/in - Deutsch als Fremdsprache"),
