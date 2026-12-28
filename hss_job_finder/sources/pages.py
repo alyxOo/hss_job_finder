@@ -28,7 +28,7 @@ log = logging.getLogger(__name__)
 
 # Linktexte ohne eigenen Inhalt. Dann zählt der Text drumherum.
 MEANINGLESS = re.compile(
-    r"^(zur\s+\w*ausschreibung|ausschreibung|mehr|mehr\s+info\w*|weiter\w*|hier|details?|"
+    r"^(zur\s+\w*ausschreibung|(?:stellen)?ausschreibung|mehr|mehr\s+info\w*|weiter\w*|hier|details?|"
     r"pdf|download|link|weitere\s+information(?:en)?|information(?:en)?|mehr\s+erfahren|jetzt\s+bewerben|"
     r"read\s+more|more|zur\s+stellenanzeige|zum\s+angebot|nähere\s+informationen|»|›|>)$",
     re.IGNORECASE,
@@ -348,8 +348,8 @@ def jobs_from_page(html: str, url: str, source: str, trusted: bool = False,
     for title, target, context in candidates(html, url):
         title, place = split_address(title)
         title, day = split_date(clean_title(title))
-        found.append(Job(source=source, title=title, url=target, context=context, date_text=day, country=country, preset_area=area,
-                         trusted=trusted, require_job_word=True, place=place))
+        found.append(Job(source=source, title=clean_title(title) if day else title, url=target, context=context, date_text=day,
+                         country=country, preset_area=area, trusted=trusted, require_job_word=True, place=place))
     return found
 
 

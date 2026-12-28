@@ -728,3 +728,27 @@ def test_the_checker_reads_entries_of_the_list_too(tmp_path, monkeypatch):
     lines = list(check_pages.try_sources("vhs kiel", Offline(), cfg))
     assert lines[0] == "== VHS Kiel" and lines[1].endswith("1 davon passen") and any("Lehrkraft für Integrationskurse (m/w/d) | Kiel" in line for line in lines)
     assert not any("Ulm" in line for line in lines)
+
+
+def test_links_that_unfold_a_section_are_headings():
+    """TU Dresden, DaZ/DaF (28.12.2026): Der Titel klappt den Text auf (<a href="#" class="accordion-title">), der Link darin heißt nur
+    "Stellenausschreibung" oder "hier"."""
+    html = """<main><h1>Praktikums- und Jobangebote</h1><div class="accordion" data-accordion="">
+      <div class="accordion-item"><a href="#" class="no-icon accordion-title">22.10.2026: Stellenausschreibung Lehrkraft Deutsch als Fremdsprache am John Paul College</a>
+        <div class="accordion-content"><p>Hier finden Sie die <a href="/dateien/john-paul-college">Stellenausschreibung</a> mit näheren Informationen.</p></div></div>
+      <div class="accordion-item"><a href="#collapse2" class="accordion-title">05.06.2026: Praktikum am DACH-Institut in Medellín, Kolumbien</a>
+        <div class="accordion-content"><p>Das Institut sucht motivierte Praktikant:innen für Deutsch als Fremdsprache. Bewerbung bis 15.01.2027.</p></div></div>
+      </div></main>"""
+    url = "https://tu-dresden.example/stellenangebote"
+    found = {s.title: s for s in career_pages.one_per_ad(pages.jobs_from_page(html, url, "TU Dresden, DaZ/DaF"))}
+    school, institute = found["Lehrkraft Deutsch als Fremdsprache am John Paul College"], found["Praktikum am DACH-Institut in Medellín, Kolumbien"]
+    assert (school.url, school.date_text) == ("https://tu-dresden.example/dateien/john-paul-college", "2026-10-22")
+    assert institute.date_text == "2026-06-05" and "Praktikant:innen" in institute.context
+    assert "Bewerbung bis 15.01.2027" in pages.section_text(html, institute.url.split("#", 1)[1])
+    assert "John Paul" not in pages.section_text(html, institute.url.split("#", 1)[1])
+
+
+def test_a_menu_that_unfolds_is_no_heading():
+    html = '<main><a href="#" class="accordion-title"><h3>Dozent:in Deutsch als Fremdsprache</h3></a><a href="/x" class="accordion-title">Lektorat</a></main>'
+    titles = _titles(html)
+    assert titles.count("Dozent:in Deutsch als Fremdsprache") == 1
