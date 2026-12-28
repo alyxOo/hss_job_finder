@@ -809,7 +809,7 @@ oesterreich:
     - {name: OeAD, url: 'https://oead.recruitee.com/', places: [Wien], link_contains: /o/}
     - {name: öbv, url: 'https://oebv.jobs.personio.de/', places: [Wien], link_contains: /job/}
     - {name: VHS Oberösterreich, url: 'https://www.vhsooe.at/jobs/mitarbeiterinnen', places: [Linz]}
-    - {name: VHS Salzburg, url: 'https://www.volkshochschule.at/kursleiterinnen/offene-stellen', places: [Salzburg]}
+    - {name: VHS Salzburg, url: 'https://www.volkshochschule.at/kursleiterinnen/bewerbung-kursleitung', places: [Salzburg]}
     - {name: VHS Tirol, url: 'https://www.vhs-tirol.at/offene-stellen', places: [Innsbruck]}
     - {name: Volkshilfe Österreich, url: 'https://www.volkshilfe.at/jobs/'}
     - {name: PH Wien, url: 'https://phwien.ac.at/stellenausschreibungen/', places: [Wien]}

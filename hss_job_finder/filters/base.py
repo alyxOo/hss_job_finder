@@ -42,7 +42,7 @@ JOB_WORD = re.compile(
     r"referent|beauftragt|teacher|teaching|assistant|position|vacanc|\bjobs?\b|trainer|tutor|volont[aä]r|stipendi|"
     # Frankreich, Belgien, Niederlande
     r"lecteur|lectrice|vacataire|enseignant|professeur|formateur|formatrice|\bdocent|\bleraar|medewerker|"
-    r"kursleit|hilfskr(?:aft|äft)|werkstud|trainee|bibliothekar|archivar|kurator(?!i)|daf-unterricht|nachwuchs|grünes\s+diplom|prüfend|prüfer|bewertend|wissenschaftlich|research|lecturer|professor|professur|"
+    r"kursleit|hilfskr(?:aft|äft)|werkstud|trainee|bibliothekar|archivar|kurator(?!i)|akademische\w*\s+r[aä]t|daf-unterricht|nachwuchs|grünes\s+diplom|prüfend|prüfer|bewertend|wissenschaftlich|research|lecturer|professor|professur|"
     r"\bphd\b|ph\.d|doktorand|promotion|postdoc|studentship|fellow|internship|linguist|annotat|transcri",
     I,
 )
