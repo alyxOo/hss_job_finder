@@ -51,13 +51,15 @@ def test_overview_names_what_needs_a_look():
         "Lange weg": {"read": "2026-12-10", "jobs": 5, "since": "2026-12-11", "error": "Die Seite gibt es nicht mehr (HTTP 404)"},
         "Leer": {"read": "2026-12-27", "jobs": 0, "empty": "2026-11-01"},
         "Kurz leer": {"read": "2026-12-27", "jobs": 0, "empty": "2026-12-20"},
+        # Diese Quelle fragt seit einer Woche niemand mehr ab. Ihr alter Fehler ist kein Ausfall
+        "Umbenannt": {"tried": "2026-12-20", "since": "2026-12-20", "error": "Datei fehlt"},
         "Gestrichen": {"tried": "2026-09-01", "read": "2026-09-01", "jobs": 3}}}
     for name, entry in state["sources"].items():
         entry.setdefault("tried", "2026-12-27")
     lines = state_store.source_overview(state, date(2026, 12, 27))
     assert lines[0] == "Quellen: 5 abgefragt, 2 nicht erreichbar"
     assert lines[1:] == ["seit 11.12.2026 nicht erreichbar: Lange weg, Die Seite gibt es nicht mehr (HTTP 404)", "seit 01.11.2026 leer: Leer"]
-    assert "Gestrichen" not in state["sources"]
+    assert "Gestrichen" not in state["sources"] and "Umbenannt" in state["sources"]
 
 
 def test_a_run_notes_every_source_and_says_since_when_it_fails():

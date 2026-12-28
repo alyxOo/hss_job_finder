@@ -876,13 +876,33 @@ def latest_date(text: str):
     return max(found) if found else None
 
 
-def deadline(text: str) -> str:
+# "befristet bis zum 31.01.2027", "ist zum 31.01.2027 befristet": das Ende der Stelle. "ab 01.02.2027 befristet bis ..." nennt den Beginn
+_UNTIL_BEFORE = re.compile(r"\b(?:bis|until|till)\b[\s:]*(?:zum\s+|einschließlich\s+)?$", I)
+_TERM_AFTER = re.compile(r"^\W*(?:\w+\W+)?befrist\w*\b(?!\s+(?:bis|auf|für)\b)", I)
+
+
+def _meant_next_year(day, text: str) -> bool:
+    """Zum Jahreswechsel steht in vielen Anzeigen noch das alte Jahr: Bewerbungsfrist 03.01.2026, Einstellung am 01.02.2027. Nennt die
+    Anzeige ein Datum aus den Monaten um dieselbe Frist ein Jahr später, war dieses Jahr gemeint. Das Ende der Befristung zählt nicht."""
+    for m in _ANY_DATE.finditer(text):
+        other = parse_date(m.group(0))
+        if other and other == day or other and -45 <= (other - day).days <= 300 and not (
+                _UNTIL_BEFORE.search(text[max(0, m.start() - 25):m.start()]) or _TERM_AFTER.match(text[m.end():m.end() + 30])):
+            return True
+    return False
+
+
+def deadline(text: str, today=None) -> str:
     """Bewerbungsfrist aus dem Anzeigentext als ISO-Datum, sonst leer."""
+    from datetime import date
     m = DEADLINE.search(text or "")
-    if not m:
+    found = parse_date(m.group(1) or m.group(2)) if m else None
+    if not found:
         return ""
-    found = parse_date(m.group(1) or m.group(2))
-    return found.isoformat() if found else ""
+    if found < (today or date.today()) and (found.month, found.day) != (2, 29):
+        later = found.replace(year=found.year + 1)
+        found = later if _meant_next_year(later, text) else found
+    return found.isoformat()
 
 
 # ---------- Beginn und Befristung ----------

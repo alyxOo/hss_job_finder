@@ -221,6 +221,29 @@ def test_a_deadline_from_last_january_is_a_typo():
     assert kept("2027-01-06", start="2027-02-01") == ["2027-01-06"]
 
 
+@pytest.mark.parametrize("text, day", [
+    # Senatsverwaltung für Mobilität in Berlin (28.12.2026)
+    ("Bewerbungsfrist: 03.01.2026. Einstellungstermin ist voraussichtlich der 01.02.2027, befristet bis zum 31.12.2028.", "2027-01-03"),
+    ("Veröffentlicht am 14.12.2026. Bitte bewerben Sie sich bis zum 06.01.2026.", "2027-01-06"),
+    ("Bewerbungsfrist: 06.01.2026. Wir freuen uns auf Ihre Unterlagen bis 06.01.2027.", "2027-01-06"),
+    # eine alte Anzeige, nur ihre Befristung reicht so weit
+    ("Bewerbungsfrist: 06.01.2026. Beginn am 01.02.2026, befristet bis zum 31.01.2027.", "2026-01-06"),
+    ("Bewerbungsfrist: 06.01.2026. Beginn am 01.02.2026, die Stelle ist zum 31.01.2027 befristet.", "2026-01-06"),
+    # Fristen, die noch laufen, bleiben, wie sie sind
+    ("Bewerbungsfrist: 06.01.2027. Das zweite Projekt beginnt am 01.02.2028.", "2027-01-06"),
+])
+def test_other_dates_in_the_ad_correct_the_year_of_the_deadline(text, day):
+    assert req.deadline(text, date(2026, 12, 28)) == day
+
+
+def test_ads_with_a_deadline_long_past_are_read_once_more():
+    s = Job(source="Test", title="DaF-Lehrkraft (m/w/d)", url="https://x.example/lehrkraft", areas=["daf"])
+    entry = {"v": details.CACHE_VERSION, "read": True, "date": "2026-12-23", "dl": "2026-01-06", "a": ["Hochschulabschluss"], "bel": {"Hochschulabschluss": "Studium"},
+             "sm": {"ling": ["own", "Studium DaF"]}, "on": 1, "ph": 1, "nl": 1, "gp": 1, "dg": 3}
+    assert not details._usable(s, entry) and details._usable(s, {**entry, "dy": 1})
+    assert details._usable(s, {**entry, "dl": "2026-12-20"}) and details._usable(s, {**entry, "dl": ""})
+
+
 def test_a_salary_table_is_not_a_start_date():
     assert req.start_date("salaris: € 3625 - € 5178 (schaal 9 per 1 januari 2027)") == ""
     assert req.start_date("Docent Duits per 1 februari 2027") == "2027-02-01"

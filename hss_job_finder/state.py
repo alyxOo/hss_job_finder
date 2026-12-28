@@ -183,10 +183,13 @@ def source_overview(state: dict, today: date | None = None) -> list[str]:
     def age(day: str) -> int:
         return (today - date.fromisoformat(day)).days
     store = state["sources"] = {n: e for n, e in (state.get("sources") or {}).items() if age(e["tried"]) <= FORGET_DAYS}
-    failing = {n: e for n, e in store.items() if e.get("since")}
-    lines = [f"Quellen: {len(store)} abgefragt, {len(failing)} nicht erreichbar"]
+    # Umbenannte und gestrichene Quellen bleiben bis FORGET_DAYS gemerkt, zählen aber nicht mehr
+    latest = max((e["tried"] for e in store.values()), default="")
+    asked = {n: e for n, e in store.items() if e["tried"] == latest}
+    failing = {n: e for n, e in asked.items() if e.get("since")}
+    lines = [f"Quellen: {len(asked)} abgefragt, {len(failing)} nicht erreichbar"]
     lines += [f"seit {german_day(e['since'])} nicht erreichbar: {n}, {e.get('error', '')}" for n, e in sorted(failing.items(), key=lambda x: x[1]["since"])
               if age(e["since"]) >= FAILING_DAYS]
-    lines += [f"seit {german_day(e['empty'])} leer: {n}" for n, e in sorted(store.items(), key=lambda x: x[1].get("empty", ""))
+    lines += [f"seit {german_day(e['empty'])} leer: {n}" for n, e in sorted(asked.items(), key=lambda x: x[1].get("empty", ""))
               if e.get("empty") and not e.get("since") and age(e["empty"]) >= EMPTY_DAYS]
     return lines

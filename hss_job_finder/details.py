@@ -502,6 +502,14 @@ def _says_nothing(entry: dict) -> bool:
     return not evidence and not entry.get("s")
 
 
+def _deadline_long_past(entry: dict) -> bool:
+    """Die gemerkte Frist lag schon beim Lesen über ein halbes Jahr zurück."""
+    try:
+        return (date.fromisoformat(entry["date"]) - date.fromisoformat(entry["dl"])).days > 180
+    except (KeyError, ValueError):
+        return False
+
+
 def _usable(s: Job, entry: dict | None) -> bool:
     """Gemerkte Angaben reichen aus. Stellen nur für Geisteswissenschaften brauchen dazu die geprüfte Qualifikation."""
     if entry and entry.get("dead"):
@@ -524,6 +532,8 @@ def _usable(s: Job, entry: dict | None) -> bool:
         return False
     if entry.get("dg", 0) < 3 and entry.get("gm"):
         return False  # bis 28.12.2026 endete der Satz für die Regel über fremde Fächer hinter "bzw." und "Dipl.", Geographie danach zählte nicht
+    if "dy" not in entry and _deadline_long_past(entry):
+        return False  # Fristen mit dem alten Jahr ("bis 06.01.2026" im Dezember 2026) werden erst ab 28.12.2026 berichtigt
     asked = "Promotion" in (entry.get("a") or []) or entry.get("n") in ("Promotionsstelle", "Postdoc/Promotion verlangt")
     if "ph" not in entry and asked and not PHD_IN_TITLE.search(s.title):
         return False  # bis 28.12.2026 galten auch Wünsche, Angebote und die "Graduate School" einer Universität als verlangte Promotion
@@ -627,6 +637,7 @@ def _from_ad(s: Job, fetched: str | None, store: dict, today: date) -> None:
         entry["tl"] = 1  # Lehrkraft an einer Schule in NL oder BE geprüft (Stand 20.12.2026)
         entry["gp"] = 1  # Gehalt ohne abgeschnittene Beträge (Stand 23.12.2026)
         entry["dg"] = 3  # verlangter Abschluss ohne Datenschutzhinweis, Bachelor reicht, Abkürzungen beenden keinen Satz (Stand 28.12.2026)
+        entry["dy"] = 1  # Jahr der Frist mit den übrigen Daten der Anzeige verglichen (Stand 28.12.2026)
         entry["on"] = 1  # auch die Ausschreibung hinter einer kurzen Meldung gelesen (Stand 28.12.2026)
         entry["ph"] = 1  # Promotion, Muttersprache und unbezahlte Arbeit nur, wo die Anzeige sie nennt (Stand 28.12.2026)
         if not had_place and s.place:

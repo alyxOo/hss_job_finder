@@ -988,12 +988,13 @@ def test_curated_jobs_carry_what_the_ranking_needs():
     # manual_jobs.yaml: jede Stelle mit Angaben zum Studium, damit die Passung stimmt, und keine doppelte Adresse
     import yaml
     from pathlib import Path
+    from hss_job_finder.filters import field_of
     data = yaml.safe_load(Path(__file__).parents[1].joinpath("manual_jobs.yaml").read_text(encoding="utf-8"))
     urls = [e["url"] for e in data["jobs"]]
     assert len(urls) == len(set(urls)) and len(urls) >= 7
     for e in data["jobs"]:
         details = e["details"]
-        assert details.get("degree_fit", {}).get("ling", [""])[0] in ("own", "near", "any"), e["title"]
+        assert details.get("degree_fit", {}).get(field_of(e["area"]), [""])[0] in ("own", "near", "any"), e["title"]
         assert "@" not in str(e)  # keine E-Mail-Adressen von Ansprechpersonen im öffentlichen Repository
 
 
