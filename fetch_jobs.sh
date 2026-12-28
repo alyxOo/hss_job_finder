@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Liest im eigenen Chrome die Seiten, die der Lauf auf GitHub nicht abrufen kann: Goethe und DAAD sowie alle
 # Einträge mit browser_only in config.yaml (baito, Glassdoor, service.bund.de, stellenanzeigen.de, Hueber,
-# Apotheker Verlag, Bundesnachrichtendienst, LKA NRW), dazu die gesperrten Seiten der Kulturgeographie in Berlin (Punkt 5) und
+# Apotheker Verlag, LKA NRW), dazu die gesperrten Seiten der Kulturgeographie in Berlin (Punkt 5) und
 # alles, was GitHub zuletzt nicht abrufen konnte (etwa EURES, EU Careers, jobs.ch). Das Hochladen erledigt
 # hss_job_finder_browser selbst und nennt am Ende die Stellen je Seite.
 #
@@ -217,7 +217,7 @@ if [ "$#" -eq 0 ] && [ -t 0 ]; then
     echo "  1  Goethe-Institut (je Lauf ein Teil der Länder, dauert etwa 10 Minuten)"
     echo "  2  DAAD"
     echo "  3  KULTweet"
-    echo "  4  übrige Seiten (baito, Glassdoor, Hueber, Klett Sprachen, BND, LKA NRW, service.bund.de ... und was GitHub nicht abrufen konnte)"
+    echo "  4  übrige Seiten (baito, Glassdoor, Hueber, Klett Sprachen, LKA NRW, service.bund.de ... und was GitHub nicht abrufen konnte)"
     echo "  5  Kulturgeographie Berlin (Berliner Karriereportal, Glassdoor, service.bund.de, stellenanzeigen.de, baito)"
     keys="Nummern, z. B. 234 oder 2 3 4 5. Enter = alle: "; known="1-5"; help="Bitte nur 1 bis 5."
     if has_systemd; then

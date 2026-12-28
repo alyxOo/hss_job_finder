@@ -1108,22 +1108,12 @@ sources:
       # und wartet sie nicht ab. Zeigt die Seite eine Prüfung, gilt sie als gesperrt und das Skript meldet das.
       # Bleibt die Prüfung, kommen die Einträge wieder raus (nach Rückfrage). Civil Service Jobs (UK) zeigte auch im
       # Skript die Prüfseite und ist deshalb am 18.12.2026 wieder entfernt worden, jobsgopublic (UK) am 28.12.2026.
+      # Ebenso der Bundesnachrichtendienst (28.12.2026): www.bnd.bund.de weist auch das Skript ab (403), karriere.bnd.de weist GitHub ab.
       - name: HU Berlin, Stellenausschreibungen
         employer: Humboldt-Universität zu Berlin
         url: https://www.hu-berlin.de/universitaet/arbeiten-an-der-hu/stellenangebote
         link_contains: /stellenangebote/details/
         browser_only: true
-      # Bundesnachrichtendienst: Sprachauswertung und Auswertung, meist Berlin. Die robots.txt schließt die ganze Seite aus, deshalb
-      # nur im Browser-Skript mit ignore_robots (Wunsch vom 23.12.2026), höchstens fünf Listenseiten und die passenden Anzeigen.
-      - name: Bundesnachrichtendienst, Stellen
-        employer: Bundesnachrichtendienst
-        url: https://www.bnd.bund.de/SiteGlobals/Forms/Suche/erweiterte_Karrieresuche_Formular.html?queryResultId=null&sortOrder=dateOfIssue_dt+desc
-        link_contains: /SharedDocs/Stellenangebote/
-        more_pages: 5
-        page_param: pageNo
-        country: Deutschland
-        browser_only: true
-        ignore_robots: true
       # Landeskriminalamt NRW: Die Liste lädt per JavaScript, GitHub bekam am 23.12.2026 nicht immer eine Verbindung. Das Portal ist
       # das der ganzen Polizei NRW, 1254 ist dort das LKA.
       - name: Landeskriminalamt Nordrhein-Westfalen, Stellen

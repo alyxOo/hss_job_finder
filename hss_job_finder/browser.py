@@ -106,9 +106,9 @@ def site_table(jobs: list[dict], sites: dict[str, set[str]], blocked, partial=()
 PAUSE = 3.0
 # Längere Pausen für einzelne Hosts. goethe.de sperrte am 16.12.2026 nach 60 Seiten mit 3 Sekunden Abstand und am
 # 18.12.2026 nach 47 Seiten mit 1,5 Sekunden. Deshalb dort höchstens 5 Abrufe je Minute.
-# KULTweet sperrt bei vielen schnellen Abrufen der Anzeigen, Berliner Karriereportal, BND und service.bund.de: Rücksicht auf
-# Behörden, deren robots.txt den Abruf ausschließt.
-HOST_PAUSE = {"goethe.de": 12.0, "kultweet.de": 8.0, "karriereportal-stellen.berlin.de": 5.0, "bnd.bund.de": 5.0, "service.bund.de": 5.0}
+# KULTweet sperrt bei vielen schnellen Abrufen der Anzeigen, Berliner Karriereportal und service.bund.de: Rücksicht auf Behörden,
+# deren robots.txt den Abruf ausschließt.
+HOST_PAUSE = {"goethe.de": 12.0, "kultweet.de": 8.0, "karriereportal-stellen.berlin.de": 5.0, "service.bund.de": 5.0}
 
 
 # So viele Seiten liest ein Lauf höchstens, der Rest kommt im nächsten dran. goethe.de sperrte nach 47 bis 60 Seiten,
