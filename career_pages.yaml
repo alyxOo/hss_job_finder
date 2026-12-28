@@ -650,7 +650,9 @@ kurstraeger:
 sprachschulen:
   country: Deutschland
   pages:
+    - {name: Babbel, url: 'https://jobs.babbel.com/en/', places: [Berlin], link_contains: /en/jobs/, javascript: true}
     - {name: 'Berlitz Deutschland, Verwaltung', url: 'https://berlitzdeutschlandgmbh.softgarden.io/de/vacancies', link_contains: /job/, employer: Berlitz Deutschland}
+    - {name: die deutSCHule, url: 'https://www.die-deutschule.de/de/resources/jobs', places: [Berlin]}
     - {name: Humboldt-Institut, url: 'https://www.humboldt-institut.org/das-institut/stellenangebote/'}
     - {name: 'Humboldt-Institut, Standorte', url: 'https://karriere.humboldt-institut.org/stellenangebote.html', link_contains: -de-j}
     - {name: Speakeasy Sprachzeug, url: 'https://www.speakeasysprachzeug.de/jobs', places: [Berlin]}
@@ -772,7 +774,7 @@ institute:
     - {name: Stiftung Mercator, url: 'https://stiftung-mercator.jobs.personio.de/', places: [Essen], link_contains: /job/}
     - {name: Mercator-Institut für Sprachförderung und Deutsch als Zweitsprache, url: 'https://mercator-institut.uni-koeln.de/service/jobs', places: [Köln]}
 
-# Verlage
+# Verlage und Rundfunk
 verlage:
   country: Deutschland
   pages:
@@ -780,6 +782,7 @@ verlage:
     - {name: Beltz, url: 'https://beltz.de/jobs', places: [Weinheim]}
     - {name: Brockhaus, url: 'https://brockhaus.de/info/karriere/', places: [München]}
     - {name: Carlsen Verlag, url: 'https://www.carlsen.de/unsere-stellenangebote', places: [Hamburg]}
+    - {name: Deutsche Welle, url: 'https://jobs.dw.com/Jobs/1?lang=ger', places: [Bonn, Berlin], link_contains: /Description/}
     - {name: S. Fischer Verlage, url: 'https://www.fischerverlage.de/verlag/jobs', places: [Frankfurt am Main]}
     - {name: Carl Hanser Verlag, url: 'https://karriere.hanser.de/', places: [München]}
     - {name: Verlag Herder, url: 'https://www.herder.de/unternehmen/karriere/offene-stellen/', places: [Freiburg im Breisgau]}
@@ -807,6 +810,7 @@ oesterreich:
     - {name: Caritas Wien, url: 'https://www.caritas-wien.at/jobs-bildung/offene-stellen-in-der-caritas/', places: [Wien]}
     - {name: DeutschAkademie Österreich, url: 'https://deutschakademie-lehrerinnenat.jobs.personio.de/', places: [Wien], link_contains: /job/}
     - {name: Diakonie Österreich, url: 'https://www.diakonie.at/jobplattform/offene-stellen'}
+    - {name: ibis acam, url: 'https://ibis-acam.onlyfy.jobs/de', link_contains: /job/}
     - {name: IKI Internationales Kulturinstitut, url: 'https://ikivienna.at/karriere/', places: [Wien]}
     - {name: Interface Wien, url: 'https://www.interface-wien.at/offene-stellen/', places: [Wien]}
     - {name: ipcenter.at, url: 'https://www.ipcenter.at/jobs/', places: [Wien]}
@@ -815,6 +819,8 @@ oesterreich:
     - {name: migrare, url: 'https://migrare.at/jobs/', places: [Linz]}
     - {name: OeAD, url: 'https://oead.recruitee.com/', places: [Wien], link_contains: /o/}
     - {name: öbv, url: 'https://oebv.jobs.personio.de/', places: [Wien], link_contains: /job/}
+    - {name: Österreichisches Sprachdiplom Deutsch (ÖSD), url: 'https://osd.at/job-karriere/', places: [Wien, Klagenfurt]}
+    - {name: Sprachenzentrum der Universität Wien, url: 'https://sprachenzentrum.univie.ac.at/de/ueber-uns/jobs', places: [Wien]}
     - {name: VHS Oberösterreich, url: 'https://www.vhsooe.at/jobs/mitarbeiterinnen', places: [Linz]}
     - {name: VHS Salzburg, url: 'https://www.volkshochschule.at/kursleiterinnen/bewerbung-kursleitung', places: [Salzburg]}
     - {name: VHS Tirol, url: 'https://www.vhs-tirol.at/offene-stellen', places: [Innsbruck]}
@@ -831,12 +837,15 @@ schweiz:
   country: Schweiz
   pages:
     - {name: academia group, url: 'https://academia-group.ch/arbeiten-bei-uns/offene-stellen/'}
+    - {name: Alemania Deutschinstitut, url: 'https://www.alemania.ch/uber-uns/jobs/', places: [Zürich, Bern, Luzern]}
     - {name: AOZ, url: 'https://aoz.ch/de/jobs-und-karriere/offene-stellen', places: [Zürich]}
+    - {name: Bellingua, url: 'https://www.bellingua.ch/jobs/', places: [Zürich]}
     - {name: Bénédict-Schule, url: 'https://www.benedict.ch/jobs/'}
     - {name: Berlitz Schweiz, url: 'https://www.berlitz.com/de-ch/karriere'}
     - {name: Caritas-Regionalorganisationen, url: 'https://caritas-regio.ch/jobs', employer: ''}
     - {name: ECAP, url: 'https://www.ecap.ch/offene-stellen/'}
     - {name: Flying Teachers, url: 'https://www.flyingteachers.com/de/ueber-uns/karriere'}
+    - {name: ILS Zürich, url: 'https://ils-zuerich.ch/offene-stellen/', places: [Zürich]}
     - {name: ILS Basel, url: 'https://ils-basel.ch/offene-stellen/', places: [Basel]}
     - {name: K5 Basler Kurszentrum, url: 'https://www.k5kurszentrum.ch/offene-stellen/', places: [Basel]}
     - {name: Klubschule Migros, url: 'https://jobs.migros.ch/de/unsere-unternehmen/migros-gruppe/offene-stellen?BRAND=10150,10534,9771', link_contains: /job/}

@@ -752,3 +752,11 @@ def test_a_menu_that_unfolds_is_no_heading():
     html = '<main><a href="#" class="accordion-title"><h3>Dozent:in Deutsch als Fremdsprache</h3></a><a href="/x" class="accordion-title">Lektorat</a></main>'
     titles = _titles(html)
     assert titles.count("Dozent:in Deutsch als Fremdsprache") == 1
+
+
+def test_jobs_for_students_count_as_an_ad():
+    # die deutSCHule (Berlin), 28.12.2026
+    s = Job(source="X", title="Werkstudierende: Deutsch als Fremdsprache (DaF) – Lehre (12h/Woche)", url="https://x.example/#a", require_job_word=True)
+    assert career_pages.is_ad(s, ["daf"])
+    s = Job(source="X", title="Studentische Hilfskraft Deutsch als Fremdsprache", url="https://x.example/#b", require_job_word=True)
+    assert career_pages.is_ad(s, ["daf"])

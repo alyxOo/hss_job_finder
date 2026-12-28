@@ -35,6 +35,20 @@ jobs:
       level: Bachelor
       ad_language: de
       degree_fit: {ling: [own, "Studium im sprachlichen Bereich, (Zusatz)ausbildung in DaF"]}
+  - title: Sprachlehrkräfte, auch für Deutsch (Honorar, Teilzeit oder Vollzeit)
+    url: https://www.sprachschule-aktiv.de/stuttgart/sprachlehrer-jobs-in-stuttgart/
+    source: Sprachschule Aktiv Stuttgart
+    employer: Sprachschule Aktiv Stuttgart
+    country: Deutschland
+    place: Stuttgart
+    area: daf
+    seen: '2026-12-28'
+    details:
+      requirements: [keine Erfahrung nötig, Deutsch muttersprachlich/C2]
+      hints: [Einstieg möglich]
+      work: [Anstellung, Honorar]
+      ad_language: de
+      degree_fit: {ling: [any, "auch für Quereinsteiger, Deutsch wie eine Muttersprache genügt"]}
   - title: Freiberufliche Dozenten Deutsch (DaZ), Onlinekurse der vhs Böblingen-Sindelfingen
     url: https://www.vhs-aktuell.de/jobs#freiberufliche-dozenten-m-w-d-f-r-onlinekurse-deutsch-als-fr
     source: vhs Böblingen-Sindelfingen
@@ -87,6 +101,19 @@ jobs:
       level: Bachelor
       ad_language: de
       degree_fit: {ling: [own, "Studium in DaF, Germanistik oder Fremdsprachen (Lindenberg, Bad Schussenried, Konstanz, Berlin)"]}
+  - title: Deutschlehrende, Initiativbewerbung am Sprachenzentrum der Universität Wien
+    url: https://sprachenzentrum.univie.ac.at/de/ueber-uns/jobs#anforderungsprofil-f-r-sprachlehrende
+    source: Sprachenzentrum der Universität Wien
+    employer: Sprachenzentrum der Universität Wien
+    country: Österreich
+    place: Wien
+    area: daf
+    seen: '2026-12-28'
+    details:
+      requirements: [Hochschulabschluss, Unterrichtserfahrung, Deutsch muttersprachlich/C2]
+      level: Bachelor
+      ad_language: de
+      degree_fit: {ling: [own, "facheinschlägiges Studium, mindestens Bachelor"]}
   # Daueraufruf von Berlitz Niederlande: Deutschtrainer in Den Haag, Rotterdam und Amsterdam. Verlangt werden
   # Muttersprachniveau, mindestens ein Bachelor oder Berufserfahrung im Business-Bereich und eine Arbeitserlaubnis
   # (EU-Bürger haben sie). Geprüft 20.12.2026.

@@ -45,7 +45,7 @@ def load(path: Path) -> list[dict]:
 ROLE = re.compile(r"lehrkr(?:aft|äft)|lehrperson|lehrer|lehrende|dozent|dozier|trainer|kursleit|honorarkr|prüfer|prüfende|sprachförderkr|sprachmittl|"
                   r"(?<!für )mitarbeiter|mitarbeit\b|koordinat|referent|leitung|leiter|assisten[tz]|sachbearbeit|lektor|redakt|volont|"
                   r"praktik|absolvent|tutor|pädagog|berater|teacher|lecturer|instructor|docent|leraar|formateur|formatrice|enseignant|"
-                  r"professeur|lecteur|lectrice|vacataire", I)
+                  r"professeur|lecteur|lectrice|vacataire|werkstud|hilfskr(?:aft|äft)", I)
 # Geschlechtsangabe oder gegenderte Form: "(m/w/d)", "| m/w/d", "(H/F)", "Mitarbeiter:in", "Volontär/in", "TrainerInnen"
 MARKED = re.compile(r"(?i:\b[mwfdxihv]\s?[/|*]\s?[mwfdxih](?:\s?[/|*]\s?(?:[mwfdxi]|div(?:ers)?))?\b)|(?i:\ball\s+genders\b|\((?:gn|a)\))|"
                     r"\w{3,}(?:[*:_]|/-?)(?:in|innen|r|n|e)\b|[a-zäöü]Innen\b")
