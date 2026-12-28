@@ -310,3 +310,20 @@ def test_the_read_ad_decides_not_the_occupation_of_the_job_centre():
     assert not drop(s)
     s.geo_mis = "Studium der Elektrotechnik"
     assert drop(s)
+
+
+def test_related_jobs_count_with_the_degree_the_ad_names():
+    """Raum für Beteiligung in Charlottenburg (28.12.2026): "Abgeschlossenes Hochschulstudium (z.B. in ..., Geographie, Stadtplanung" endete für die Regel hinter "z.B.".
+    Die genauere Prüfung der Passung hatte das Fach erkannt, zählte dort aber nicht."""
+    from hss_job_finder import facts, rules
+    drop = next(f for m, f in rules.exclusions({}) if "ohne passenden Abschluss" in m)
+
+    def kept(text):
+        s = Job(source="Arbeitsagentur (Kulturgeographie)", title="Projektmitarbeit (w/m/d) im Raum für Beteiligung", url="u")
+        s.areas = ["geo_degree"]
+        facts.from_text(s, text, True)
+        return not drop(s)
+    assert kept("Ihr Profil: Abgeschlossenes Hochschulstudium (z.B. in Sozialer Arbeit, Sozialwissenschaften, Public Design and Management, Geographie, Stadtplanung, oder vergleichbar)")
+    assert kept("Abgeschlossenes Hochschulstudium, z. B. in Sozial-, Politik- oder Verwaltungswissenschaften oder einem vergleichbaren Studiengang")
+    assert kept("Du verfügst über ein abgeschlossenes Hochschulstudium (Bachelor oder FH-Diplom) im Bereich Kulturmanagement, Kultur- oder Medienwissenschaft")
+    assert not kept("Abgeschlossenes Studium der Informatik oder Wirtschaftsinformatik") and not kept("Wir suchen Verstärkung für unser Team.")

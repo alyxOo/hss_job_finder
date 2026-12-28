@@ -80,7 +80,8 @@ def exclusions(cfg: dict) -> list[tuple[str, object]]:
                   lambda s: geo_only(s) and bool(highlights.STUDENT_JOB.search(s.title))))
     # Verwandte Stellen (Gesellschaft, Kultur & Politik): nur, wenn die gelesene Anzeige ein passendes Studium nennt
     rules.append(("Kulturgeographie: %d Stellen ohne passenden Abschluss in der Anzeige gestrichen",
-                  lambda s: s.areas == ["geo_degree"] and not (s.fit_deg or fitting_degree(f"{s.context}\n{s.description}"))))
+                  lambda s: s.areas == ["geo_degree"] and not (s.fit_deg or (s.degree_fit.get("geo") or [""])[0] in ("own", "near")
+                                                              or fitting_degree(f"{s.context}\n{s.description}"))))
     if cfg.get("exclude_outside_eu"):
         rules.append(("Außerhalb der EU: %d Stellen, die eine Arbeitserlaubnis brauchen, gestrichen", out_of_reach))
     if cfg.get("exclude_doctoral"):
