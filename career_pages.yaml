@@ -650,7 +650,7 @@ kurstraeger:
 sprachschulen:
   country: Deutschland
   pages:
-    - {name: Babbel, url: 'https://jobs.babbel.com/en/', places: [Berlin], link_contains: /en/jobs/, javascript: true}
+    - {name: Babbel, url: 'https://jobs.babbel.com/en/?size=n_50_n', places: [Berlin], link_contains: /en/jobs/, javascript: true}
     - {name: 'Berlitz Deutschland, Verwaltung', url: 'https://berlitzdeutschlandgmbh.softgarden.io/de/vacancies', link_contains: /job/, employer: Berlitz Deutschland}
     - {name: die deutSCHule, url: 'https://www.die-deutschule.de/de/resources/jobs', places: [Berlin]}
     - {name: Humboldt-Institut, url: 'https://www.humboldt-institut.org/das-institut/stellenangebote/'}

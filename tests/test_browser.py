@@ -601,3 +601,38 @@ def test_career_pages_that_github_missed_are_read_locally(tmp_path):
     # Nichts verpasst oder andere Auswahl im Menü: Die Karriereseiten bleiben aus, GitHub liest sie
     for only, hosts in (({"pages"}, ("goethe.de",)), ({"goethe"}, ("cjd.de",))):
         assert browser.browser_config(cfg, only, hosts, a)["sources"]["career_pages"]["enabled"] is False
+
+
+def test_a_page_that_keeps_navigating_does_not_stop_the_others(tmp_path):
+    """jobs.babbel.com (28.12.2026) lädt sich nach dem Öffnen selbst noch einmal, der Abruf brach ab, und danach scheiterten alle
+    weiteren Seiten in Chrome."""
+    pytest.importorskip("playwright")
+    import http.server, threading
+    import requests as rq
+    from hss_job_finder import browser
+    pages = {"/einmal": b"<html><body>erst<script>if (!location.search) location.replace('/einmal?size=3'); else document.body.append(' Lektorat')</script></body></html>",
+             "/immer": b"<html><body>immer<script>setInterval(() => location.replace('/immer?n=' + Math.random()), 5)</script></body></html>",
+             "/jobs": b"<html><body>Stellen</body></html>"}
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = pages.get(self.path.split("?")[0])
+            self.send_response(200 if body else 404); self.send_header("Content-Type", "text/html"); self.end_headers(); self.wfile.write(body or b"")
+        def log_message(self, *a): pass
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    host = f"127.0.0.1:{server.server_port}"
+    try:
+        net = browser.BrowserNet(hosts=(host,), browser_pause=0.05, headless=True)
+    except RuntimeError as e:
+        pytest.skip(str(e))
+    try:
+        for _ in range(3):
+            assert "Lektorat" in net.text(f"http://{host}/einmal")
+            try:
+                net.text(f"http://{host}/immer")
+            except rq.RequestException:
+                pass  # diese Seite ist nicht lesbar, die nächste muss es wieder sein
+            assert "Stellen" in net.text(f"http://{host}/jobs")
+    finally:
+        net.close(); server.shutdown()
