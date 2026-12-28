@@ -75,7 +75,18 @@ SHORT_NAMES = [(re.compile(long, re.I), short) for long, short in (
     (r"christliche[sr]?\s+jugenddorfwerk\s+deutschlands?", "cjd"), (r"berufsfortbildungswerk", "bfw"),
     (r"deutsche\s+schillergesellschaft|deutsches\s+literaturarchiv(?:\s+marbach)?", "dla"),
     (r".*\braabe\b.*", "ernst klett"),  # Raabe gehört zur Klett Gruppe
-    (r"german\s+institute\s+for\s+international\s+educational\s+research|dipf\b.*leibniz-institut.*", "dipf"))]
+    (r"german\s+institute\s+for\s+international\s+educational\s+research|dipf\b.*leibniz-institut.*", "dipf"),
+    # Universitäten mit Eigennamen in Städten mit mehreren Hochschulen, auch auf Englisch (28.12.2026)
+    (r"(?:gottfried[\s-]wilhelm[\s-])?leibniz[\s-]universit(?:ät|y)(?:\s+of)?\s+hann?over", "universität hannover"),
+    (r"(?:johann[\s-]wolfgang[\s-])?(?:von[\s-])?goethe[\s-]universit(?:ät|y)(?:\s+frankfurt)?(?:\s+am\s+main)?", "universität frankfurt"),
+    (r"ludwig[\s-]maximilians[\s-]universit(?:ät|y)(?:\s+(?:of\s+)?(?:münchen|munich))?|^lmu\b(?:\s+(?:münchen|munich))?", "lmu münchen"),
+    (r"karl[\s-]franzens[\s-]universit(?:ät|y)(?:\s+graz)?", "universität graz"),
+    (r"paris[\s-]lodron[\s-]universit(?:ät|y)(?:\s+(?:of\s+)?salzburg)?", "universität salzburg"),
+    (r"leopold[\s-]franzens[\s-]universit(?:ät|y)(?:\s+innsbruck)?", "universität innsbruck"),
+    (r"(?:rheinische\s+)?friedrich[\s-]wilhelms[\s-]universit(?:ät|y)(?:\s+bonn)?", "universität bonn"),
+    (r"humboldt[\s-]universit(?:ät|y)(?:\s+(?:zu|of))?(?:\s+berlin)?", "hu berlin"),
+    (r"freie\s+universität(?:\s+berlin)?|free\s+university(?:\s+of)?\s+berlin", "fu berlin"), (r"^uni\s+", "universität "))]
+ENGLISH_CITY = {"vienna": "wien", "cologne": "köln", "munich": "münchen", "zurich": "zürich", "geneva": "genf", "lucerne": "luzern", "berne": "bern"}
 # Manche Anzeigen nennen statt des Arbeitgebers die Börse, auf der sie stehen
 JOB_BOARD = re.compile(r"^\s*(?:meinestadt\.de|jobware|stepstone|indeed|glassdoor|jobbörse\w*|stellenanzeigen\.de|kimeta|yourfirm|"
                        r"börsenverein\s+des\s+deutschen\s+buchhandels)\b", re.I)
@@ -87,7 +98,7 @@ def _known_as(name: str) -> str:
         return ""
     for pattern, short in SHORT_NAMES:
         name = pattern.sub(short, name or "")
-    return name or ""
+    return re.sub(r"\buniversity\s+of\s+(?!applied|the\b)(\w+)", lambda m: f"universität {ENGLISH_CITY.get(m[1].lower(), m[1])}", name or "", flags=re.I)
 
 
 def employer_key(name: str) -> str:
@@ -149,7 +160,7 @@ PUBLIC_BODY = re.compile(r"universität|hochschule|\b(?:tu|btu|th|fh|ph|rwth|haw
 
 def _same_public_employer(a: Job, b: Job) -> bool:
     """"Universität Gießen" und "Justus-Liebig-Universität" am selben Ort, "Landesregierung Brandenburg" und "BTU Cottbus"."""
-    names = [s.employer or "" for s in (a, b)]
+    names = [_known_as(s.employer) for s in (a, b)]
     town = place_key(a.place)
     if all(re.search(r"universität", n, re.I) for n in names) and town not in SEVERAL_UNIVERSITIES:
         return any(re.fullmatch(rf"universität\s+(?:zu\s+)?{re.escape(town)}\W*", n, re.I) for n in names)
@@ -250,7 +261,7 @@ def _shortened(a: Job, b: Job) -> bool:
     towns = [{w for w in re.split(r"[^\wäöüß]+", (s.place or "").lower()) if len(w) >= 3} - {(s.country or "").lower()} for s in (a, b)]
     if not towns[0] & towns[1]:
         return False
-    return (employer_key(a.employer) == employer_key(b.employer) != "") or _related_employers(a, b)
+    return (employer_key(a.employer) == employer_key(b.employer) != "") or _related_employers(a, b) or _same_public_employer(a, b)
 
 
 def url_key(url: str) -> str:
@@ -296,7 +307,8 @@ def bundle(postings: list[Job], last=frozenset()) -> list[Job]:
                 for x in g:
                     by_url[url_key(x.url)] = target
                 for known in (*by_title.values(), *by_start.values()):
-                    known[:] = [target if k is g else k for k in known]
+                    if any(k is g for k in known):  # jede Gruppe nur einmal, sonst leert die nächste Anzeige ihre eigene Gruppe
+                        known[:] = [k for k in known if k is not g and k is not target] + [target]
                 g.clear()
         if target is None:
             target = []

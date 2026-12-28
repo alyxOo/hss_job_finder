@@ -103,7 +103,7 @@ def test_school_in_ad_text_is_remembered_as_requirement():
 
 def test_teacher_entries_from_before_are_read_again():
     from hss_job_finder import details
-    old = {"v": details.CACHE_VERSION, "read": True, "wr": details.WORK_RULES, "nl": 1, "hq": 1, "sm": {}}
+    old = {"v": details.CACHE_VERSION, "read": True, "wr": details.WORK_RULES, "nl": 1, "hq": 1, "sm": {}, "on": 1}
     s = job("Docent Duits", country="Niederlande")
     assert not details._usable(s, old)
     assert details._usable(s, {**old, "tl": 1})

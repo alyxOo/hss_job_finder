@@ -156,6 +156,10 @@ def _only_wished(text: str, pos: int) -> bool:
     return bool(last and last.group("soft"))
 
 
+# Aufzählungen haben oft kein Satzzeichen: Hinter der letzten Voraussetzung steht gleich die Überschrift des nächsten Abschnitts
+NEXT_SECTION = re.compile(r"\b(?:was\s+|das\s+)?(?:wir\s+bieten|bieten\s+wir)\b|\bunser\s+angebot\b|\b(?:what\s+)?we\s+offer\b", I)
+
+
 def findings(text: str) -> dict[str, str]:
     """Anforderung -> Textstelle, die sie belegt. Nur Treffer, deren Umfeld sie nicht abschwächt."""
     found: dict[str, str] = {}
@@ -167,8 +171,9 @@ def findings(text: str) -> dict[str, str]:
             # Umfeld: derselbe Satz, höchstens WINDOW Zeichen. Wunschwörter gelten nur im selben Satzteil (bis zum Komma).
             lo, hi = max(0, m.start() - WINDOW), min(len(text), m.end() + WINDOW)
             lo = max([lo] + [lo + x.end() for x in _STOP.finditer(text[lo:m.start()])])
-            stop = _STOP.search(text[m.end():hi])
-            hi = m.end() + stop.start() if stop else hi
+            for ends in (_STOP, NEXT_SECTION):
+                stop = ends.search(text[m.end():hi])
+                hi = m.end() + stop.start() if stop else hi
             clause_lo = max(lo, text.rfind(",", lo, m.start()) + 1)
             comma = text.find(",", m.end(), hi)
             clause = text[clause_lo:comma if comma >= 0 else hi]
@@ -464,8 +469,18 @@ RESEARCH_ASSOCIATE = re.compile(r"(wissenschaftliche|akademische)\w*(?:[/*:_]\w*
                                 r"academic research", I)
 
 
+_LECTOR = re.compile(r"\blektor", I)
+_INVITED = re.compile(r"\W*\b(?:invited|visiting|foreign)\s+profess\w+\)?", I)
+
+
+def without_courtesy_title(title: str) -> str:
+    """Koreanische Universitäten nennen ihre Lektorinnen und Lektoren "Invited Professor" (FaDaF, 28.12.2026). Das ist keine Professur."""
+    return _INVITED.sub("", title) if _LECTOR.search(title) else title
+
+
 def level(title: str, text: str, found: list[str]) -> str:
     """Grobe Stufe der Stelle: Praktikum, Bachelor, Master, Promotionsstelle oder Postdoc. Leer, wenn nichts erkennbar."""
+    title = without_courtesy_title(title)
     everything = f"{title} {text}"
     if POSTDOC.search(title) or ("Promotion" in found and POSTDOC.search(everything)):
         return "Postdoc/Promotion verlangt"
@@ -714,18 +729,35 @@ MONTHS = {
     "juli": 7, "july": 7, "aug": 8, "august": 8, "sep": 9, "sept": 9, "september": 9, "okt": 10, "oktober": 10,
     "oct": 10, "october": 10, "nov": 11, "november": 11, "dez": 12, "dezember": 12, "dec": 12, "december": 12,
 }
+# Französisch, Niederländisch, Italienisch, Spanisch, Portugiesisch, soweit anders geschrieben (28.12.2026)
+for _number, _names in enumerate((
+        "janvier januari gennaio enero janeiro", "février fevrier februari febbraio febrero fevereiro", "mars maart marzo março", "avril aprile abril",
+        "mei maggio mayo maio", "juin giugno junio junho", "juillet luglio julio julho", "août aout augustus agosto",
+        "septembre settembre septiembre setiembre setembro", "octobre ottobre octubre outubro", "novembre noviembre novembro",
+        "décembre decembre dicembre diciembre dezembro"), 1):
+    MONTHS.update(dict.fromkeys(_names.split(), _number))
 _MONTH = r"(?:" + "|".join(sorted((re.escape(m) for m in MONTHS), key=len, reverse=True)) + r")\.?"
 DATE_ISO = re.compile(r"\b(20\d\d)-(\d{1,2})-(\d{1,2})\b")
 DATE_DOTS = re.compile(r"\b(\d{1,2})[./](\d{1,2})[./](20\d\d|\d\d)\b")
-DATE_DAY_MONTH = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th|\.)?\s+(?:of\s+)?({_MONTH})\s*,?\s+(20\d\d)\b", I)
+DATE_DASH = re.compile(r"(?<![\d-])(\d{1,2})-(\d{1,2})-(20\d\d)\b")  # "11-01-2027" in den Niederlanden
+_NTH = r"(?:st|nd|rd|th|er|º|°|\.)?"
+DATE_DAY_MONTH = re.compile(rf"\b(\d{{1,2}}){_NTH}\s+(?:of\s+|de\s+)?({_MONTH})\s*,?\s+(?:de\s+)?(20\d\d)\b", I)
 DATE_MONTH_DAY = re.compile(rf"\b({_MONTH})\s+(\d{{1,2}})(?:st|nd|rd|th)?,?\s+(20\d\d)\b", I)
-DATE_ANY = rf"(?:\d{{1,2}}[./]\d{{1,2}}[./](?:20\d\d|\d\d)|20\d\d-\d{{1,2}}-\d{{1,2}}|\d{{1,2}}(?:st|nd|rd|th|\.)?\s+(?:of\s+)?{_MONTH}\s*,?\s+20\d\d|{_MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+20\d\d)"
+DATE_ANY = (rf"(?:\d{{1,2}}[./]\d{{1,2}}[./](?:20\d\d|\d\d)|20\d\d-\d{{1,2}}-\d{{1,2}}|\d{{1,2}}-\d{{1,2}}-20\d\d|"
+            rf"\d{{1,2}}{_NTH}\s+(?:of\s+|de\s+)?{_MONTH}\s*,?\s+(?:de\s+)?20\d\d|{_MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+20\d\d)")
 DEADLINE = re.compile(
     r"(?:bewerbungsschluss|bewerbungsfrist|einsendeschluss|ende\s+der\s+bewerbungsfrist|"
     r"bewerb\w*\s+(?:\w+\s+){0,6}?bis\s+(?:zum|spätestens)?|bis\s+(?:zum|spätestens)\s+(?=" + DATE_ANY + r"[^.]{0,40}bewerb)|"
     r"closing\s+date|application\s+deadline|deadline(?:\s+for\s+applications)?|applications?\s+close[sd]?(?:\s+on)?|"
-    r"apply\s+(?:no\s+later\s+than|by|before)|date\s+limite(?:\s+de\s+candidature)?|fecha\s+l[ií]mite|scadenza)"
-    r"[^.\n]{0,40}?(" + DATE_ANY + r")", I)
+    r"apply\s+(?:no\s+later\s+than|by|before)|date\s+limite(?:\s+de\s+candidature)?|fecha\s+l[ií]mite|scadenza|"
+    r"sluitingsdatum|afsluitdatum|uiterste\s+(?:sollicitatie)?datum)"
+    r"[^.\n]{0,40}?(" + DATE_ANY + r")|"
+    # "Candidatures jusqu'au 11 janvier 2027", "Stuur je cv uiterlijk 10 januari 2027", "Candidature entro il 15 gennaio 2027":
+    # erst die Bewerbung, dann das Datum gleich hinter "bis". "Solliciteer voor de functie ... per 1 februari" ist keine Frist
+    r"\b(?:candidatur\w*|cv|lettre\s+de\s+motivation|portfolio|sollicit\w*|reage(?:er|ren)\w*|motivatie\w*|solicitud\w*)\b[^.\n]{0,80}?"
+    r"\b(?:avant\s+le|jusqu['’]au|au\s+plus\s+tard\s+le|pour\s+le|v(?:oo|óó)r|tot(?:\s+en\s+met)?|t/m|uiterlijk(?:\s+(?:op|tot))?|"
+    r"entro(?:\s+e\s+non\s+oltre)?(?:\s+il)?|hasta\s+el|até(?:\s+(?:ao\s+)?dia|\s+a)?)"
+    r"\W{0,6}(?:[a-zé]{4,10}(?:dag|di|che)?\s+)?(" + DATE_ANY + r")", I)
 
 
 def parse_date(text: str):
@@ -740,6 +772,9 @@ def parse_date(text: str):
     if m:
         y = int(m.group(3))
         candidates.append((m.start(), y + 2000 if y < 100 else y, int(m.group(2)), int(m.group(1))))
+    m = DATE_DASH.search(text)
+    if m:
+        candidates.append((m.start(), int(m.group(3)), int(m.group(2)), int(m.group(1))))
     m = DATE_DAY_MONTH.search(text)
     if m:
         candidates.append((m.start(), int(m.group(3)), MONTHS[m.group(2).lower().rstrip(".")], int(m.group(1))))
@@ -782,7 +817,7 @@ def deadline(text: str) -> str:
     m = DEADLINE.search(text or "")
     if not m:
         return ""
-    found = parse_date(m.group(1))
+    found = parse_date(m.group(1) or m.group(2))
     return found.isoformat() if found else ""
 
 
@@ -798,8 +833,8 @@ START_DATE = re.compile(
     r"\b(?:beginn|eintritt\w*|arbeitsbeginn|dienstbeginn|stellenantritt|start(?:termin|datum)?|start\s+date|"
     r"starting(?:\s+(?:on|from|in))?)\b[\s:*\-=|]{0,40}(?:ab\s+|zum\s+|am\s+|on\s+|from\s+|in\s+)?)"
     r"(" + _DATE_OR_MONTH + r")", I)
-# "bis zum 15.01.2027", "Bewerbungsfrist zum ...": eine Frist, kein Beginn
-NOT_START = re.compile(r"(?:\bbis|frist|bewerb\w*|einsend\w*|deadline|apply|closing)\W*(?:\w+\W+){0,2}$", I)
+# "bis zum 15.01.2027", "Bewerbungsfrist zum ...": eine Frist, kein Beginn. "schaal 9 per 1 januari 2027" ist der Stand der Gehaltstabelle
+NOT_START = re.compile(r"(?:\bbis|frist|bewerb\w*|einsend\w*|deadline|apply|closing|schaal|salaris\w*|prijspeil|\bcao)\W*(?:\w+\W+){0,2}$", I)
 _NUM_WORDS = {"ein": 1, "eine": 1, "einem": 1, "einen": 1, "zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "sechs": 6, "sieben": 7,
               "acht": 8, "neun": 9, "zehn": 10, "elf": 11, "zwölf": 12, "achtzehn": 18, "vierundzwanzig": 24, "one": 1, "two": 2,
               "three": 3, "four": 4, "five": 5, "six": 6, "nine": 9, "twelve": 12, "eighteen": 18, "twenty-four": 24}

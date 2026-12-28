@@ -134,7 +134,7 @@ DOCTORAL_TITLE = re.compile(r"\bph\.?\s?d\b|doktorand\w*|promotionsstelle\w*|doc
 
 def doctoral(s: Job) -> bool:
     """Promotionsstelle oder Stelle, die eine Promotion verlangt (auch Professuren und Postdoc)."""
-    return s.level in ("Promotionsstelle", "Postdoc/Promotion verlangt") or bool(DOCTORAL_TITLE.search(s.title)) \
+    return s.level in ("Promotionsstelle", "Postdoc/Promotion verlangt") or bool(DOCTORAL_TITLE.search(req.without_courtesy_title(s.title))) \
         or "Promotion" in s.requirements
 
 
@@ -190,6 +190,17 @@ def named_date(s: Job) -> date | None:
     return min(days) if days else None
 
 
+NEWS_POST = re.compile(r"/(20\d\d)/(\d{1,2})/(\d{1,2})/")
+
+
+def published_on(s: Job) -> str:
+    """Tag der Veröffentlichung, notfalls aus der Adresse: Nachrichtenseiten führen ihre Meldungen unter "/2026/07/21/" (AGES)."""
+    if s.date_text:
+        return s.date_text
+    m = NEWS_POST.search(urlparse(s.url).path)
+    return f"{m[1]}-{int(m[2]):02}-{int(m[3]):02}" if m else ""
+
+
 def past_school_year(title: str, today: date) -> bool:
     """Titel nennt ein Schuljahr, das schon vorbei ist ("Praktikum 2024/2025"). Ein Schuljahr endet im Sommer."""
     years = [(int(a), 2000 + int(b)) for a, b in SCHOOL_YEAR.findall(title)]
@@ -216,9 +227,10 @@ def drop_outdated(postings: list[Job], state: dict, max_age_days: int = MAX_AGE_
         # Die Arbeitsagentur und die Karriereseiten der Arbeitgeber zeigen nur Anzeigen, die gerade offen sind, auch wenn sie
         # schon lange laufen: Für sie gilt nur die Grenze von einem Jahr.
         ahead = still_ahead(s, today)
-        if PUBLISHED.match(s.date_text or "") and not ahead:
+        published = published_on(s)
+        if PUBLISHED.match(published) and not ahead:
             try:
-                age = (today - date.fromisoformat(s.date_text)).days
+                age = (today - date.fromisoformat(published)).days
             except ValueError:
                 age = None
             if age is not None and (age > STALE_AFTER_DAYS or (max_age_days and age > max_age_days and not s.still_listed

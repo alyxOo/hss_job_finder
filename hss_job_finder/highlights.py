@@ -188,7 +188,7 @@ def hurdles(posting: Job, cfg: dict) -> list[str]:
     known = {x.lower() for x in (cfg.get("languages") or ["Englisch"])}
     blocked = list(cfg.get("exclude_requirements") or ["Promotion"])
     found = [r for r in blocked if r in posting.requirements]
-    if posting.level == "Postdoc/Promotion verlangt" or PROFESSOR.search(posting.title):
+    if posting.level == "Postdoc/Promotion verlangt" or PROFESSOR.search(req.without_courtesy_title(posting.title)):
         if "Promotion" in blocked and "Promotion" not in found:
             found.append("Promotion")
     if "Lehramt/Lehrbefähigung" in blocked and "Lehramt/Lehrbefähigung" not in found and needs_teaching_license(posting):

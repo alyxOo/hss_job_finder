@@ -75,17 +75,31 @@ def remember_unreachable(state: dict, hosts: Iterable[str], today: date) -> None
 KEEP_DAYS = 180
 
 
+KEEP_SORTED_OUT = 30  # Tage, die das Gelesene einer Anzeige bleibt, die nicht auf die Seite kam
+
+
 def prune(state: dict, today: str | None = None, days: int = KEEP_DAYS) -> None:
     """Vergisst Stellen, die seit `days` Tagen in keinem Lauf mehr vorkamen, samt gelesenem Anzeigentext.
-    Taucht so eine Stelle wieder auf, gilt sie als neu."""
-    limit = date.fromisoformat(today or date.today().isoformat()).toordinal() - days
+    Taucht so eine Stelle wieder auf, gilt sie als neu.
+
+    Was in Anzeigen stand, die ein Ausschluss gestrichen hat, bleibt KEEP_SORTED_OUT Tage gemerkt. Sonst liest jeder Lauf Hunderte
+    davon noch einmal, nur um sie wieder zu streichen."""
+    now = date.fromisoformat(today or date.today().isoformat()).toordinal()
+    limit = now - days
     seen = state.get("seen") or {}
     gone = [k for k, v in seen.items() if v.get("last") and date.fromisoformat(v["last"]).toordinal() < limit]
     for k in gone:
         del seen[k]
     details = state.get("details") or {}
-    for k in [k for k in details if k not in seen]:
+    for k in [k for k, v in details.items() if k not in seen and now - _ordinal(v.get("date")) > KEEP_SORTED_OUT]:
         del details[k]
+
+
+def _ordinal(day: str | None) -> int:
+    try:
+        return date.fromisoformat(day or "").toordinal()
+    except ValueError:
+        return 0
 
 
 # ---------- Ersatz, wenn eine Quelle ausfällt ----------

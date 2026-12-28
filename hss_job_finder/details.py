@@ -58,14 +58,26 @@ def _cut_similar_jobs(soup: BeautifulSoup) -> None:
             box.decompose()
 
 
+def _main_part(soup: BeautifulSoup):
+    """Der Teil der Seite mit der Anzeige. Bei mehreren <article> ist es der längste, vor der Anzeige stehen oft Anreißer aus dem Blog
+    (inlingua Kiel). Sind alle kurz, steht die Anzeige daneben."""
+    main = soup.find("main")
+    if main is not None:
+        return main
+    articles = soup.find_all("article")
+    if len(articles) < 2:
+        return articles[0] if articles else soup.body or soup
+    longest = max(articles, key=lambda a: len(a.get_text(" ", strip=True)))
+    return longest if len(longest.get_text(" ", strip=True)) >= 100 else soup.body or soup
+
+
 def _soup_text(soup: BeautifulSoup) -> str:
     keep_content(soup)
     for name in ("script", "style", "noscript", "nav", "footer", "form", "header"):
         for el in soup.find_all(name):
             el.decompose()
     _cut_similar_jobs(soup)
-    main = soup.find("main") or soup.find("article") or soup.body or soup
-    text = normalize_text(main.get_text("\n"))
+    text = normalize_text(_main_part(soup).get_text("\n"))
     if len(text) < 20 and soup.body is not None:  # CeMAS: <main> ist nur ein leerer Rahmen, der Text steht daneben
         text = normalize_text(soup.body.get_text("\n"))
     return text[:MAX_CHARS]
@@ -200,29 +212,71 @@ AD_FILE = re.compile(r"ausschreib|stelle|\bjobs?\b|position|vacan|vacat|postdoc|
 NOT_THE_AD = re.compile(r"datenschutz|privacy|dsgvo|gdpr|formular|application\s*form|satzung|flyer|brosch|leitfaden|tarif|vergütung|besoldung", re.I)
 
 
+PDF_LINK = re.compile(r"\.pdf$|[?&]file(?:name)?=[^&]*\.pdf(?:&|$)", re.I)  # auch "/download/c5d0_en?filename=DGT%20COM%202118.pdf" (EU Careers)
+# Links, die eine Meldung zur eigentlichen Ausschreibung führen: die Adresse selbst als Linktext (FaDaF), "Originalinserat anzeigen"
+# (Börsenblatt), "Bekijk Engelstalige vacature" (Erasmus-Universität), "Zur vollständigen Stellenausschreibung"
+TO_THE_AD = re.compile(
+    r"^(?:https?://|www\.)\S+$|\boriginal(?:inserat|anzeige|ausschreibung)|"
+    r"\b(?:zur|zum|vollständige\w?|komplette\w?|ausführliche\w?|ganze\w?)\s+(?:vollständigen\s+|kompletten\s+)?(?:stellen)?(?:ausschreibung|anzeige|angebot|inserat)\w*|"
+    r"^(?:stellen)?(?:ausschreibung(?:stext)?|anzeige)$|\bengelstalige\s+vacature|\bvacature\s+in\s+het\s+engels|"
+    r"\b(?:full|complete|original)\s+(?:job\s+|vacancy\s+)?(?:ad|advert\w*|posting|description|announcement|notice)\b|"
+    r"^(?:vacancy|job)\s+(?:notice|description|announcement)$", re.I)
+NO_AD_HOST = re.compile(r"(?:^|\.)(?:facebook|twitter|x|linkedin|xing|instagram|youtube|whatsapp|wa|t|addtoany|google|goo|bit|maps\.apple)\.(?:com|de|me|gl|ly|org)$", re.I)
+APPLICATION = re.compile(r"bewerbungs?(?:formular|portal|bogen|tool)|/bewerb(?:en|ung)\b|apply|application|registr|login|kontakt|contact", re.I)
+
+
+def _names_one_ad(url: str) -> bool:
+    """Die Adresse gehört zu einer einzelnen Seite, nicht zur Startseite oder einer Liste ("/vacancies/"): eine Nummer oder mehrere
+    Wörter im letzten Teil."""
+    parts = urlparse(url)
+    last = parts.path.rstrip("/").rsplit("/", 1)[-1]
+    return bool(re.search(r"\d{3,}", f"{parts.path}?{parts.query}") or len([w for w in re.split(r"[-_+.]|%20", last) if len(w) > 2]) >= 3)
+
+
 def _other_page(html: str, url: str) -> str:
     """Adresse mit dem vollen Text einer Seite, die ihn selbst nicht zeigt: die Druckansicht von onlyfy (die Anzeige lädt
-    dort erst per JavaScript) oder das PDF zu einer kurzen Meldung (ZAS Berlin). Nur auf demselben Server."""
+    dort erst per JavaScript), das PDF zu einer kurzen Meldung (ZAS Berlin) oder die Ausschreibung, auf die sie verweist, auch auf
+    einem anderen Server (FaDaF: "Alle Informationen unter https://jobs.uni-bielefeld.de/job/view/5289/...")."""
     soup = BeautifulSoup(html, "lxml")
-    links = [(normalize_text(a.get_text(" ")), urljoin(url, a["href"])) for a in soup.find_all("a", href=True)]
-    links = [(text, href) for text, href in links if urlparse(href).netloc == urlparse(url).netloc]
-    printed = next((href for _, href in links if "/candidate/job/print/" in href), "")
-    files = list(dict.fromkeys(href for text, href in links if urlparse(href).path.lower().endswith(".pdf")
-                               and not NOT_THE_AD.search(f"{text} {href}")))
+    here = urlparse(url)
+    links = [(a, normalize_text(a.get_text(" ")), urljoin(url, a["href"].strip())) for a in soup.find_all("a", href=True)]
+    printed = next((href for _, _, href in links if "/candidate/job/print/" in href and urlparse(href).netloc == here.netloc), "")
+    files = list(dict.fromkeys(href for _, text, href in links if urlparse(href).netloc == here.netloc and PDF_LINK.search(href.split("#")[0])
+                               and not NOT_THE_AD.search(unquote(f"{text} {href}"))))
     named = [f for f in files if AD_FILE.search(f)]
-    return printed or (named[0] if named else files[0] if len(files) == 1 else "")
+    if printed or named or len(files) == 1:
+        return printed or (named or files)[0]
+    for a, text, href in links:
+        target = urlparse(href)
+        if (TO_THE_AD.search(text) and target.scheme in ("http", "https") and href.split("#")[0] != url.split("#")[0] and _names_one_ad(href)
+                and not NO_AD_HOST.search(target.netloc) and not a.find_parent(["nav", "footer"])
+                and not NOT_THE_AD.search(unquote(href)) and not APPLICATION.search(target.path)):
+            return href
+    return ""
+
+
+def _same_job(title: str, text: str) -> bool:
+    """Die Seite handelt von dieser Stelle: Mindestens die Hälfte der langen Wörter des Titels kommt darin vor."""
+    words = {w for w in re.findall(r"[^\W\d_]{5,}", title.lower())}
+    return not words or 2 * sum(w in text.lower() for w in words) >= len(words)
 
 
 def _with_other_page(net: Net, posting: Job, text: str, html: str) -> str:
     other = _other_page(html, posting.url) if len(text) < SHORT_NOTICE else ""
     if not other:
         return text
+    elsewhere = urlparse(other).netloc != urlparse(posting.url).netloc
     try:
+        if elsewhere and not net.allowed(other):
+            return text
         response = net.get(other)
         # am Inhalt erkannt: Die Druckansicht von onlyfy ist ein PDF, ihre Adresse endet aber nicht auf .pdf
-        more = pdf_text(response.content) if response.content.startswith(b"%PDF") else page_text(posting, response.text)
+        is_file = response.content.startswith(b"%PDF")
+        more = pdf_text(response.content) if is_file else page_text(posting, decode(response) if elsewhere else response.text)
     except Exception as e:  # noqa: BLE001  die Meldung selbst ist gelesen, der Anhang ist nur eine Ergänzung
         log.info("Anhang nicht lesbar: %s (%s)", other, type(e).__name__)
+        return text
+    if elsewhere and not _same_job(posting.title, more):
         return text
     return f"{text}\n{more}".strip()[:MAX_CHARS]
 
@@ -413,8 +467,21 @@ MISREAD_DEGREE = re.compile(r"abschluss\s+(?:des|der|eines)\s+(?:\w+\s+)?\w*(?:v
 CUT_OFF_SALARY = re.compile(r"(?:€|£|\$|[A-Z]{3})\s?\d{3}(?![\d.,])")
 
 
+# Diese Portale liefern immer den ganzen Text, dort gibt es keine Meldungen, die nur auf die Ausschreibung verweisen
+FULL_TEXT_HOST = re.compile(r"(?:^|\.)(?:arbeitsagentur\.de|indeed\.com|stepstone\.de|glassdoor\.de|europa\.eu|linkedin\.com)$|^www\.goethe\.de$")
+
+
+def _says_nothing(entry: dict) -> bool:
+    """Gelesen, aber die Anzeige nannte weder Voraussetzungen noch Sprachen. Ein Master, der nur aus der Entgeltgruppe folgt, zählt nicht."""
+    evidence = [e for e in (entry.get("bel") or {}).values() if "Entgeltgruppe" not in e]
+    evidence += [found[1] for found in (entry.get("sm") or {}).values() if len(found) > 1 and found[1]]
+    return not evidence and not entry.get("s")
+
+
 def _usable(s: Job, entry: dict | None) -> bool:
     """Gemerkte Angaben reichen aus. Stellen nur für Geisteswissenschaften brauchen dazu die geprüfte Qualifikation."""
+    if entry and entry.get("dead"):
+        return True  # gelöscht, bis die Nachprüfung etwas anderes sagt
     if not _current(entry) or ("hq" not in entry and job_filter.humanities_only(s)):
         return False
     # Ab 19.12.2026 gemerkt: Urteil über das Fach (Kulturgeographie) und Wirtschafts- oder Designstudium (Marketing).
@@ -435,6 +502,8 @@ def _usable(s: Job, entry: dict | None) -> bool:
         return False  # technische Dokumentation hinter "Redakteur/in" wird erst ab 28.12.2026 erkannt
     if "gp" not in entry and CUT_OFF_SALARY.match(entry.get("g") or "") and s.areas != ["summer_schools"]:
         return False  # bis 23.12.2026 wurde aus "€ 3000" der Betrag "€ 300"
+    if "on" not in entry and entry.get("read") and _says_nothing(entry) and not FULL_TEXT_HOST.search(urlparse(s.url).netloc):
+        return False  # die Ausschreibung hinter einer kurzen Meldung wird erst ab 28.12.2026 gelesen
     return not ("marketing" in s.areas and "bd" not in entry)
 
 
@@ -527,6 +596,7 @@ def _from_ad(s: Job, fetched: str | None, store: dict, today: date) -> None:
         entry["tl"] = 1  # Lehrkraft an einer Schule in NL oder BE geprüft (Stand 20.12.2026)
         entry["gp"] = 1  # Gehalt ohne abgeschnittene Beträge (Stand 23.12.2026)
         entry["dg"] = 2  # verlangter Abschluss ohne Datenschutzhinweis, Bachelor reicht (Stand 23.12.2026 abends)
+        entry["on"] = 1  # auch die Ausschreibung hinter einer kurzen Meldung gelesen (Stand 28.12.2026)
         if not had_place and s.place:
             entry["pl"] = s.place
         if s.country != had_country:

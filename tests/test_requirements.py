@@ -915,3 +915,15 @@ def test_stored_small_amounts_and_course_fees_are_no_salary():
     assert stored("$33.00") == "$33.00"  # in den USA ist das ein Stundenlohn
     assert stored("45 €", work=["Honorar"]) == "45 €"
     assert stored("390 EUR", preset_area="summer_schools") == ""  # Teilnahmegebühr
+
+
+@pytest.mark.parametrize("text,asked", [
+    # In einer Aufzählung ohne Satzzeichen folgt auf die letzte Voraussetzung gleich die Überschrift "Wir bieten"
+    ("Ihr Profil abgeschlossenes Hochschulstudium abgeschlossene Promotion im Fach Wir bieten eine vielseitige Tätigkeit", True),
+    ("Your profile PhD in Linguistics We offer a friendly team", True),
+    ("Wir bieten Ihnen die Möglichkeit zur Promotion", False),
+    ("We offer the opportunity to earn a PhD", False),
+    ("Die Gelegenheit zur Promotion wird gegeben", False),
+])
+def test_a_doctorate_before_the_heading_we_offer_is_required(text, asked):
+    assert ("Promotion" in req.requirements(text)) is asked

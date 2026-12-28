@@ -484,13 +484,13 @@ def test_old_work_facts_are_read_again_first():
     today = date(2026, 12, 16)
     jobs = {name: Job(source="X", title=name, url=f"https://a.de/{name}") for name in
             ("normal", "honorar", "beides", "remote", "neu_gelesen", "alt")}
-    store = {jobs["normal"].key: {"v": details.CACHE_VERSION, "read": True, "sm": {}, "date": "2026-12-15", "wk": ["unbefristet"]},
-             jobs["honorar"].key: {"v": details.CACHE_VERSION, "read": True, "sm": {}, "date": "2026-12-15", "wk": ["Honorar"]},
-             jobs["beides"].key: {"v": details.CACHE_VERSION, "read": True, "sm": {}, "date": "2026-12-15", "wk": ["Anstellung", "Honorar"]},
-             jobs["remote"].key: {"v": details.CACHE_VERSION, "read": True, "sm": {}, "date": "2026-12-15", "wk": [], "rm": True},
-             jobs["neu_gelesen"].key: {"v": details.CACHE_VERSION, "read": True, "sm": {}, "date": "2026-12-15", "wk": ["Honorar"],
+    store = {jobs["normal"].key: {"v": details.CACHE_VERSION, "read": True, "on": 1, "sm": {}, "date": "2026-12-15", "wk": ["unbefristet"]},
+             jobs["honorar"].key: {"v": details.CACHE_VERSION, "read": True, "on": 1, "sm": {}, "date": "2026-12-15", "wk": ["Honorar"]},
+             jobs["beides"].key: {"v": details.CACHE_VERSION, "read": True, "on": 1, "sm": {}, "date": "2026-12-15", "wk": ["Anstellung", "Honorar"]},
+             jobs["remote"].key: {"v": details.CACHE_VERSION, "read": True, "on": 1, "sm": {}, "date": "2026-12-15", "wk": [], "rm": True},
+             jobs["neu_gelesen"].key: {"v": details.CACHE_VERSION, "read": True, "on": 1, "sm": {}, "date": "2026-12-15", "wk": ["Honorar"],
                                        "wr": details.WORK_RULES},
-             jobs["alt"].key: {"v": details.CACHE_VERSION, "read": True, "sm": {}, "date": "2026-12-01", "wk": []}}
+             jobs["alt"].key: {"v": details.CACHE_VERSION, "read": True, "on": 1, "sm": {}, "date": "2026-12-01", "wk": []}}
     class N: blocked = set()
     picked, new = details._choose(list(jobs.values()), N(), store, today, max_new=10, max_per_host=10)
     assert [s.title for s in picked] == ["beides", "honorar", "remote", "alt"] and new == 0
@@ -515,8 +515,8 @@ def test_forum_ads_with_fee_are_read_again():
     forum = Job(source="Forum Deutsch als Fremdsprache", title="Festanstellung DaF",
                 url="https://www.deutsch-als-fremdsprache.de/austausch/forum/read.php?6,1")
     other = Job(source="X", title="Honorarlehrkraft", url="https://a.de/1")
-    store = {forum.key: {"v": details.CACHE_VERSION, "read": True, "sm": {}, "date": "2026-12-16", "wk": ["Anstellung", "Honorar"], "wr": 2},
-             other.key: {"v": details.CACHE_VERSION, "read": True, "sm": {}, "date": "2026-12-16", "wk": ["Honorar"], "wr": 2}}
+    store = {forum.key: {"v": details.CACHE_VERSION, "read": True, "on": 1, "sm": {}, "date": "2026-12-16", "wk": ["Anstellung", "Honorar"], "wr": 2},
+             other.key: {"v": details.CACHE_VERSION, "read": True, "on": 1, "sm": {}, "date": "2026-12-16", "wk": ["Honorar"], "wr": 2}}
     class N: blocked = set()
     picked, _ = details._choose([forum, other], N(), store, date(2026, 12, 16), max_new=10, max_per_host=10)
     assert picked == [forum]
@@ -664,7 +664,7 @@ def test_old_entries_of_geo_and_marketing_jobs_are_read_again():
     """Ab 19.12.2026 werden das Fachurteil (Kulturgeographie) und das Design-/Wirtschaftsstudium (Marketing) gemerkt.
     Ältere Einträge dieser Stellen gelten als nicht ausreichend, andere bleiben gültig."""
     from hss_job_finder import details
-    old = {"v": details.CACHE_VERSION, "read": True, "wr": details.WORK_RULES, "sm": {}}
+    old = {"v": details.CACHE_VERSION, "read": True, "wr": details.WORK_RULES, "sm": {}, "on": 1}
     geo = Job(source="x", title="Stadtplaner*in", url="u"); geo.areas = ["geo_urban"]
     mk = Job(source="x", title="Content Creator", url="u"); mk.areas = ["marketing"]
     daf = Job(source="x", title="DaF-Lehrkraft", url="u"); daf.areas = ["daf"]
@@ -696,3 +696,63 @@ def test_curated_list_loads():
     jobs = cli.manual_jobs([str(root / "manual_jobs.yaml")], checked)
     assert jobs and all(j.title and j.url.startswith("https://") and j.preset_area for j in jobs)
     assert "manual_jobs.yaml" in (root / "config.yaml").read_text(encoding="utf-8")
+
+
+AD_TEXTS = {  # Warum die Stelle herausfällt: Titel und Anzeigentext
+    "Promotion": ("Akademische Rätin / Akademischer Rat (m/w/d) Germanistische Linguistik", "Einstellungsvoraussetzung ist eine abgeschlossene Promotion in Germanistischer Linguistik."),
+    "Lehramt": ("Lehrkraft (m/w/d) für Deutsch und Geschichte am Gymnasium", "Sie haben das Zweite Staatsexamen für das Lehramt an Gymnasien."),
+    "Technikfach": ("Technischer Redakteur (m/w/d)", "Abgeschlossenes Studium im Maschinenbau oder in der Elektrotechnik."),
+    "Wirtschaft": ("Marketing Manager (m/w/d)", "Abgeschlossenes Studium der Betriebswirtschaftslehre mit Schwerpunkt Marketing."),
+    "Pflichtsprache": ("Redakteur (m/w/d) Kommunikation", "Verhandlungssichere Polnischkenntnisse in Wort und Schrift sind zwingend erforderlich."),
+    "Muttersprache": ("Lokalisierung und Linguistik (m/w/d)", "Sie sind Muttersprachler (Türkisch) und haben ein Studium der Linguistik."),
+    "Ehrenamt": ("Redakteur (m/w/d) für unser Magazin", "Diese Position ist unbezahlt. Es handelt sich um eine ehrenamtliche Tätigkeit ohne Vergütung."),
+    "ohne Studium": ("Bibliotheksbeschäftigte (m/w/d) in der Abteilung Erwerbung", "Abgeschlossene Ausbildung als Fachangestellte für Medien- und Informationsdienste."),
+    "gelöscht": ("Lektor (m/w/d) im Verlag", None),
+    "bleibt": ("Lehrkraft (m/w/d) für Deutsch als Fremdsprache", "Abgeschlossenes Hochschulstudium und Erfahrung im Unterricht mit Erwachsenen."),
+}
+
+
+def test_ads_that_were_sorted_out_are_not_read_again_every_time():
+    """Bis zum 28.12.2026 vergaß jeder Lauf alle Anzeigen, die nicht auf der Seite landeten, und las sie beim nächsten Mal wieder.
+    Das waren Hunderte Abrufe je Lauf, und manche Seiten sperrten deshalb."""
+    from hss_job_finder import state as state_store
+    urls = {f"https://uni{n}.example/stelle/{n}": name for n, name in enumerate(AD_TEXTS)}
+    listing = "".join(f'<li><a href="{url}">{AD_TEXTS[name][0]}</a></li>' for url, name in urls.items())
+    cfg = yaml_config()
+    asked = []
+
+    class Net:
+        blocked: set = set()
+
+        def text(self, url, **kw):
+            return f"<html><body><ul>{listing}</ul></body></html>"
+
+        def get(self, url, **kw):
+            asked.append(urls[url])
+            r = requests.Response(); r.url, r.encoding = url, "utf-8"
+            title, text = AD_TEXTS[urls[url]]
+            r.status_code = 200 if text else 404
+            r.headers["Content-Type"] = "text/html; charset=utf-8"
+            r._content = f"<html><body><main><h1>{title}</h1><p>{text} Wir freuen uns auf Ihre Bewerbung. {'Weitere Angaben zur Stelle. ' * 20}</p></main></body></html>".encode()
+            if not text:
+                raise requests.HTTPError("HTTP 404", response=r)
+            return r
+    state = {}
+    for _ in range(3):
+        jobs, errors = cli.run(cfg, {"pages"}, state, Net())
+        state_store.mark(jobs, state)
+        state_store.prune(state)
+        assert [j.title for j in jobs] == [AD_TEXTS["bleibt"][0]] and not errors
+    assert sorted(asked) == sorted(AD_TEXTS)  # jede Anzeige genau einmal
+
+    # Steht eine Anzeige nirgends mehr, verschwindet sie nach einem Monat auch aus dem Gedächtnis
+    from datetime import date, timedelta
+    later = date.today() + timedelta(days=state_store.KEEP_SORTED_OUT + 1)
+    state_store.prune(state, later.isoformat())
+    assert len(state["details"]) == 1
+
+
+def yaml_config():
+    return {"areas": ["daf", "linguistics", "humanities", "editorial", "marketing", "education", "techwriting"], "exclude_doctoral": True, "exclude_teaching_license": True,
+            "native_languages": ["Deutsch"], "allowed_required_languages": ["Deutsch", "Englisch"], "max_age_days": 0,
+            "sources": {"pages": {"enabled": True, "list": [{"name": "Test", "url": "https://liste.example/", "link_contains": "/stelle/"}]}}}

@@ -853,6 +853,7 @@ sources:
       - name: FaDaF, Stellenausschreibungen
         url: https://www.fadaf.de/mitgliederservice/stellenausschreibungen/
         link_contains: /stellenanzeige/
+        employer_in_title: true
         area: daf
         trusted: true
       # DeutschAkademie: Honorarstellen für DaF in Stuttgart, München, Frankfurt, Köln, Hamburg, Berlin, Leipzig und online

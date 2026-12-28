@@ -31,7 +31,7 @@ def test_degree_survives_the_cache_and_hand_lists():
 
 def test_ads_without_the_degree_verdict_are_read_once_more():
     s = job()
-    entry = {"v": details.CACHE_VERSION, "read": True, "hq": "fits", "nl": 1, "tl": 1, "bd": 1}
+    entry = {"v": details.CACHE_VERSION, "read": True, "hq": "fits", "nl": 1, "tl": 1, "bd": 1, "on": 1}
     assert not details._usable(s, entry)
     assert details._usable(s, {**entry, "sm": {}})
     school = job("LOT Winter School", areas=["summer_schools"])
@@ -97,7 +97,7 @@ def test_every_area_has_points_on_the_page():
 def test_ads_with_a_cut_off_salary_are_read_once_more():
     """Bis zum 23.12.2026 wurde aus "€ 3000" der Betrag "€ 300". Diese wenigen Anzeigen liest das Tool noch einmal."""
     s = job("Content Manager", areas=["editorial"], country="Niederlande")
-    entry = {"v": details.CACHE_VERSION, "read": True, "hq": "fits", "nl": 1, "tl": 1, "bd": 1, "td": False, "sm": {}}
+    entry = {"v": details.CACHE_VERSION, "read": True, "hq": "fits", "nl": 1, "tl": 1, "bd": 1, "td": False, "sm": {}, "on": 1}
     assert not details._usable(s, {**entry, "g": "€ 300"}) and not details._usable(s, {**entry, "g": "€ 940 - € 104"})
     assert details._usable(s, {**entry, "g": "€ 300", "gp": 1})  # nur einmal
     for fine in ("€ 3.000", "€ 45", "300 €", "42 € pro UE", "TV-L E13", ""):
@@ -125,7 +125,7 @@ def test_an_ad_behind_a_login_is_gone():
 
 def test_editorial_ads_from_before_the_technical_check_are_read_once_more():
     """Ob hinter "Redakteur/in" technische Dokumentation steckt, erkennt das Tool seit dem 28.12.2026."""
-    entry = {"v": details.CACHE_VERSION, "read": True, "hq": "fits", "nl": 1, "tl": 1, "bd": 1, "gp": 1, "sm": {}}
+    entry = {"v": details.CACHE_VERSION, "read": True, "hq": "fits", "nl": 1, "tl": 1, "bd": 1, "gp": 1, "sm": {}, "on": 1}
     editor, teacher = job("Redakteur/in", areas=["editorial"]), job("Lehrkraft DaF", areas=["daf"])
     assert not details._usable(editor, entry) and details._usable(editor, {**entry, "td": True})
     assert details._usable(teacher, entry)

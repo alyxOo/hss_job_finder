@@ -1,5 +1,6 @@
 """Doppelte Anzeigen, Orte und Arbeitgeber, die in der echten Liste vom 22.12.2026 falsch oder leer waren."""
 import copy
+import itertools
 
 import pytest
 
@@ -331,3 +332,18 @@ def test_two_research_posts_of_one_university_stay_apart():
 def test_names_of_universities_and_public_employers(a, b, one):
     pair = [job(*a, url="https://a.example/1"), job(*b, url="https://b.example/1")]
     assert (len(bundle(pair)) == 1) is one
+
+
+def test_joined_groups_lose_no_posting():
+    """Romanische Sprachwissenschaft in Rostock (28.12.2026): Eine Anzeige ohne Ort verband zwei Gruppen, die nächste Anzeige derselben
+    Stelle leerte sie. Übrig blieb Glassdoor, die Anzeige der Universität mit der verlangten Promotion war weg."""
+    title = "Wissenschaftliche/r Mitarbeiter/in (m/w/d) - Romanische Sprachwissenschaft / Linguistik"
+    ads = [Job(source="Universität Rostock", title=title, url="https://uni.example/1", employer="Universität Rostock", place="Rostock"),
+           Job(source="Indeed", title=title, url="https://indeed.example/2", employer="Traditio et Innovatio", place="Warnemünde"),
+           Job(source="romanistik.de", title=title, url="https://romanistik.example/3"),
+           Job(source="hochschul-job.de", title=title, url="https://hochschul-job.example/4"),
+           Job(source="Glassdoor", title=title, url="https://glassdoor.example/5", employer="Universität Rostock", place="Rostock")]
+    for order in itertools.permutations(ads):
+        jobs = bundle([copy.deepcopy(s) for s in order], last={"Glassdoor"})
+        assert len(jobs) == 1 and jobs[0].source != "Glassdoor", [s.source for s in order]
+        assert {jobs[0].url} | {o["url"] for o in jobs[0].others} == {s.url for s in ads}, [s.source for s in order]

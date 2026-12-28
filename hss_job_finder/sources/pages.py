@@ -21,6 +21,7 @@ from ..countries import CODE_TO_NAME, code_from_text
 from ..markup import keep_content
 from ..model import Job, normalize_text
 from ..net import Blocked, Net, is_gone
+from ..requirements import parse_date
 from . import bite
 
 log = logging.getLogger(__name__)
@@ -62,14 +63,20 @@ NO_AD_LINK = re.compile(r"entgelttabelle|tarifvertrag|tarif-?tabelle|datenschutz
 
 def _is_no_ad(url: str, base_url: str) -> bool:
     """Entgelttabellen und Datenschutzhinweise neben einer Anzeige (VHS Hamburg), Startseiten anderer Anbieter ("DaF" als Link auf
-    deutsch-als-fremdsprache.de) und Adressen des eigenen Rechners oder Netzes ("http://localhost:8080/…" bei difo Dresden)."""
+    deutsch-als-fremdsprache.de), Seiten über der Liste und Adressen des eigenen Rechners oder Netzes ("http://localhost:8080/…" bei
+    difo Dresden)."""
     try:
         target, base = urlsplit(url), urlsplit(base_url)
         own_network = not target.hostname or "." not in target.hostname or re.fullmatch(r"[\d.]+|.*:.*", target.hostname)
     except ValueError:  # kaputte Adresse
         return True
     host = lambda part: part.netloc.lower().removeprefix("www.")
-    return bool(NO_AD_LINK.search(url) or own_network) or (target.path in ("", "/") and not target.query and host(target) != host(base))
+    if NO_AD_LINK.search(url) or own_network:
+        return True
+    if host(target) != host(base):
+        return target.path in ("", "/") and not target.query
+    # Der Weg zurück: "Unsere Ansprechpersonen finden Sie hier" führt von /ueber-uns/kursleitende-gesucht nach /ueber-uns (VHS Nagold)
+    return bool(not target.query and target.path.strip("/") and base.path.startswith(target.path.rstrip("/") + "/") and base.path.rstrip("/") != target.path.rstrip("/"))
 
 
 # Titel einer Karte, die keine Überschrift hat: Klasse "title", "h3" oder "jobs-overview__job-title" (Kolping, Caritas, Beltz).
@@ -852,8 +859,23 @@ EMPLOYER_TITLE = re.compile(r"^(?P<employer>[^:]{2,120}):\s+(?P<title>.+?)(?:,\s
                             r"(?P<day>\d{1,2})\.\s?(?P<month>\d{1,2})\.\s?(?P<year>20\d\d)?))?$", re.I)
 
 
+# FaDaF: "Universität Bielefeld sucht sofort eine Lehrkraft (m/w/d) für ... (45% E13 TV-L), Bewerbungsfrist: 07.01.2027"
+SEEKING_TITLE = re.compile(
+    r"^(?:(?:Die|Das|Der)\s+)?(?P<employer>.{4,120}?)\s+sucht\s+(?:(?:ab\s+sofort|sofort|(?:ab|zum|im)\s+(?:\d{1,2}\.\s?\d{1,2}\.\s?20\d\d|"
+    r"[A-ZÄÖÜ][a-zäöü]+(?:\s+20\d\d)?))\s+)?(?:eine(?:\*n|:n|n|r)?\s+|ein\s+|mehrere\s+)?(?P<title>.{6,}?)"
+    r"(?:,?\s*Bewerbungs(?:frist|schluss):?\s*(?P<deadline>\d{1,2}\.\s?\d{1,2}\.\s?(?:20)?\d\d))?\W*$")
+
+
 def split_employer_title(s: Job, today: date) -> None:
-    """Trennt "Arbeitgeber: Titel, Frist". Eine Frist ohne Jahr meint den nächsten solchen Tag."""
+    """Trennt "Arbeitgeber: Titel, Frist" und "Arbeitgeber sucht Titel, Bewerbungsfrist". Eine Frist ohne Jahr meint den nächsten
+    solchen Tag."""
+    seeking = SEEKING_TITLE.match(s.title)
+    if seeking:
+        s.employer, s.title = s.employer or seeking["employer"].strip(), seeking["title"].strip(" ,;")
+        s.title = s.title[:1].upper() + s.title[1:]
+        found = parse_date(seeking["deadline"] or "")
+        s.deadline = s.deadline or (found.isoformat() if found else "")
+        return
     m = EMPLOYER_TITLE.match(s.title)
     if not m:
         return
