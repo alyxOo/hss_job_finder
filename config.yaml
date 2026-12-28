@@ -507,7 +507,6 @@ sources:
         url: https://dav-medien.softgarden.io/de/vacancies
         link_contains: /job/
         browser_only: true
-      # Glassdoor und service.bund.de bitten in der robots.txt, Such- und Stellenseiten nicht automatisch abzurufen.
       # Niederlande (Recherche 18.12.2026, für forensische Linguistik nach dem Master in Amsterdam):
       # Werken voor Nederland zeigt alle Stellen der Rijksoverheid, darunter NFI (Nederlands Forensisch Instituut),
       # IND, Justiz und Defensie. Die Liste lädt per JavaScript, die Sitemap aber steht als XML bereit (robots.txt erlaubt
@@ -1037,10 +1036,13 @@ sources:
         place: Den Haag
       - name: Deutsch-Niederländische Handelskammer, Jobbörse
         url: https://job.dnhk.org/de/jobs.rss
+      # Glassdoor und service.bund.de bitten in der robots.txt, Such- und Stellenseiten nicht automatisch abzurufen.
       # Das Browser-Skript liest trotzdem diese Suchseiten, einmal pro Lauf mit Pause (Entscheidung vom 16.12.2026),
-      # die einzelnen Anzeigen aber nicht (read_ads: false). Bei einer Sicherheitsabfrage hört es auf.
-      # Die Anzeigenseiten von Glassdoor zeigen eine Sicherheitsabfrage (Cloudflare, geprüft am 16.12.2026). Steht
-      # dieselbe Stelle auch auf einer anderen Seite, wird beim Bündeln diese die Hauptanzeige und ihr Text gelesen.
+      # und bei service.bund.de auch die passenden Anzeigen (Entscheidung vom 28.12.2026: die Trefferliste nennt keine
+      # Voraussetzungen). Bei einer Sicherheitsabfrage hört es auf.
+      # Die Anzeigenseiten von Glassdoor zeigen eine Sicherheitsabfrage (Cloudflare, geprüft am 16.12.2026), deshalb dort
+      # nur die Trefferliste (read_ads: false). Steht dieselbe Stelle auch auf einer anderen Seite, wird beim Bündeln diese
+      # die Hauptanzeige und ihr Text gelesen.
       - name: Glassdoor, Linguistik
         url: https://www.glassdoor.de/Job/linguistik-jobs-SRCH_KO0,10.htm
         link_contains: htm?jl=
@@ -1076,31 +1078,27 @@ sources:
         link_contains: stellenangebote-detail/
         browser_only: true
         ignore_robots: true
-        read_ads: false
       - name: service.bund.de, Germanistik
         url: https://service.bund.de/stellenangebote?tx_solr%5Bq%5D=Germanistik
         link_contains: stellenangebote-detail/
         browser_only: true
         ignore_robots: true
-        read_ads: false
       - name: service.bund.de, Sprachwissenschaft
         url: https://service.bund.de/stellenangebote?tx_solr%5Bq%5D=Sprachwissenschaft
         link_contains: stellenangebote-detail/
         browser_only: true
         ignore_robots: true
-        read_ads: false
       - name: service.bund.de, Deutsch als Fremdsprache
         url: https://service.bund.de/stellenangebote?tx_solr%5Bq%5D=%22Deutsch%20als%20Fremdsprache%22
         link_contains: stellenangebote-detail/
         browser_only: true
         ignore_robots: true
-        read_ads: false
       # stellenanzeigen.de: robots.txt erlaubt Such- und Stellenseiten, Abrufe von Servern weist die Seite aber ab
       # (geprüft 16.12.2026). Deshalb nur im Browser-Skript. Die Suche ist unscharf, die Bereichsfilter sortieren aus.
       # Probeweise im Browser-Skript (Wunsch vom 18.12.2026): Seiten mit Bot-Check. Das Skript löst keine Prüfung
       # und wartet sie nicht ab. Zeigt die Seite eine Prüfung, gilt sie als gesperrt und das Skript meldet das.
       # Bleibt die Prüfung, kommen die Einträge wieder raus (nach Rückfrage). Civil Service Jobs (UK) zeigte auch im
-      # Skript die Prüfseite und ist deshalb am 18.12.2026 wieder entfernt worden.
+      # Skript die Prüfseite und ist deshalb am 18.12.2026 wieder entfernt worden, jobsgopublic (UK) am 28.12.2026.
       - name: HU Berlin, Stellenausschreibungen
         employer: Humboldt-Universität zu Berlin
         url: https://www.hu-berlin.de/universitaet/arbeiten-an-der-hu/stellenangebote
@@ -1161,16 +1159,6 @@ sources:
         page_step: 20
         browser_only: true
         ignore_robots: true
-      # jobsgopublic: Suche über ?search=, Liste im HTML, robots.txt erlaubt sie (Crawl-delay 10), im Browser am
-      # 18.12.2026 ohne Prüfseite. /vacancies?keywords= leitete nur auf alle Stellen um.
-      - name: jobsgopublic, forensic
-        url: https://www.jobsgopublic.com/jobs?search=forensic
-        link_contains: /job/
-        browser_only: true
-      - name: jobsgopublic, intelligence analyst
-        url: https://www.jobsgopublic.com/jobs?search=intelligence%20analyst
-        link_contains: /job/
-        browser_only: true
       - name: stellenanzeigen.de, Deutsch als Fremdsprache
         url: https://www.stellenanzeigen.de/suche/?fulltext=Deutsch%20als%20Fremdsprache
         link_contains: /job/
@@ -1323,7 +1311,7 @@ sources:
         place: Berlin
       # Nur im Browser-Skript (Punkt 5 in fetch_jobs.sh), wie die Einträge derselben Seiten für Linguistik und DaF:
       # service.bund.de sperrt Such- und Stellenseiten in der robots.txt (Ausnahme vom 16.12.2026 für wenige
-      # Suchseiten, Anzeigen werden nicht geöffnet), stellenanzeigen.de weist Abrufe von Servern ab.
+      # Suchseiten, seit dem 28.12.2026 auch für die passenden Anzeigen), stellenanzeigen.de weist Abrufe von Servern ab.
       # Die robots.txt lässt nur Suchmaschinen zu, deshalb nur im Browser-Skript (28.12.2026, dort noch nicht erprobt)
       - name: Universität Kiel, Stellen in der Wissenschaft
         employer: Universität Kiel
@@ -1428,14 +1416,12 @@ sources:
         field: geo
         browser_only: true
         ignore_robots: true
-        read_ads: false
       - name: service.bund.de, Geographie
         url: https://service.bund.de/stellenangebote?tx_solr%5Bq%5D=Geographie
         link_contains: stellenangebote-detail/
         field: geo
         browser_only: true
         ignore_robots: true
-        read_ads: false
       - name: stellenanzeigen.de, Stadtplanung in Berlin
         url: https://www.stellenanzeigen.de/suche/?fulltext=Stadtplanung%20Berlin
         link_contains: /job/

@@ -675,7 +675,7 @@ def test_arbeitsagentur_start_and_term(ref, start, until, months):
 
 
 def test_page_entry_without_ad_reading_keeps_card_text():
-    # read_ads: false (Glassdoor, service.bund.de): nur die Suchseite wird abgerufen, die Anzeigen selbst nicht.
+    # read_ads: false (Glassdoor, bis 28.12.2026 auch service.bund.de): nur die Suchseite wird abgerufen, die Anzeigen selbst nicht.
     # Der Kurztext der Karte dient als Anzeigentext, deshalb steht die Stelle nicht zum Lesen an.
     from datetime import date
     from hss_job_finder import details
@@ -691,6 +691,26 @@ def test_page_entry_without_ad_reading_keeps_card_text():
     class B: blocked = set()
     picked, new = details._choose(jobs, B(), {}, date(2026, 12, 16), max_new=10, max_per_host=10)
     assert picked == []
+
+
+def test_service_bund_ads_are_opened_by_the_local_script_only():
+    # Die robots.txt von service.bund.de schließt Such- und Stellenseiten aus. Seit dem 28.12.2026 öffnet das Skript auf dem
+    # eigenen Rechner dort auch die Anzeigen, denn die Trefferliste nennt keine Voraussetzungen. GitHub ruft nichts davon ab.
+    from datetime import date
+    from hss_job_finder import cli, details
+    from hss_job_finder.sources import pages
+    cfg, _ = cli.load_config(Path(__file__).resolve().parents[1] / "config.yaml")
+    entries = [e for e in cfg["sources"]["pages"]["list"] if "service.bund.de" in e["url"]]
+    assert entries and all(e["browser_only"] and e["ignore_robots"] for e in entries)
+    html = (FX / "servicebund_cards.html").read_text(encoding="utf-8")
+    class N(FixtureNet):
+        def text(self, url, **kw):
+            return html
+    class B: blocked = set()
+    for entry in entries:
+        jobs = pages.watch(N(), entry, {})
+        picked, new = details._choose(jobs, B(), {}, date(2026, 12, 28), max_new=10, max_per_host=10)
+        assert len(jobs) == 3 and picked == jobs
 
 
 def test_goethe_starts_with_pages_not_read_last_time():

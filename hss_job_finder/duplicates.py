@@ -35,8 +35,9 @@ FILLER_WORDS = {"m", "w", "d", "f", "x", "div", "und", "oder", "für", "fuer", "
                 "vollzeit", "teilzeit", "full", "time", "part", "befristet", "unbefristet"}
 LEGAL_FORM = re.compile(r"\b(gmbh|ggmbh|mbh|ag|kg|e\s?v|ev|ug|gbr|ltd|limited|inc|llc|plc|sa|sl|s\s?l|srl|bv|b\s?v|"
                         r"co|kgaa|se|stiftung|the)\b")
+# service.bund.de zuletzt: Die Seite kann nur das Skript auf dem eigenen Rechner lesen, die anderen prüft GitHub jeden Tag
 PRIORITY = ["Goethe-Institut", "DAAD", "Lehrer weltweit", "LINGUIST", "jobs.ac.uk", "Arbeitsagentur", "Bildungsserver", "KULTweet",
-           "AATG", "stellenanzeigen.de", "Jobware", "StepStone", "jobs.ch", "Indeed", "LinkedIn"]
+           "AATG", "stellenanzeigen.de", "Jobware", "StepStone", "jobs.ch", "Indeed", "LinkedIn", "service.bund.de"]
 
 
 LONG_TITLE_WORDS = 5   # ab so vielen Wörtern (ohne Füllwörter) gilt ein Titel als eigen

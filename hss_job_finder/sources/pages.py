@@ -1055,7 +1055,7 @@ def jobs_in(net: Net, html: str, entry_cfg: dict, state: dict, today: date | Non
         fill_from_source(s, entry_cfg)
         s.reused_url = bool(entry_cfg.get("reused_addresses"))
         s.field = entry_cfg.get("field", "")  # field: geo, Seiten für die Kulturgeographie
-        # read_ads: false (Glassdoor, service.bund.de): nur die Suchseite abrufen, nicht jede Anzeige.
+        # read_ads: false (Glassdoor): nur die Suchseite abrufen, nicht jede Anzeige.
         # Der Kurztext der Karte gilt als Anzeigentext, damit niemand die Anzeige selbst abruft.
         if entry_cfg.get("read_ads") is False:
             s.description = s.description or s.context or s.title

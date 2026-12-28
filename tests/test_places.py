@@ -370,7 +370,7 @@ def test_kultweet_second_city_is_not_a_country():
 
 
 def test_bundle_prefers_postings_whose_ad_is_read():
-    # Glassdoor und service.bund.de liefern nur den Text der Trefferliste (read_ads: false), ihre Anzeigen zeigen eine
+    # Glassdoor liefert nur den Text der Trefferliste (read_ads: false), die Anzeigen dort zeigen eine
     # Sicherheitsabfrage. Steht dieselbe Stelle auch bei der Arbeitsagentur oder Indeed, wird diese die Hauptanzeige,
     # damit ihr Anzeigentext gelesen wird (16.12.2026). Der Kurztext darf das Lesen nicht verhindern.
     from hss_job_finder import cli
@@ -390,6 +390,23 @@ def test_bundle_prefers_postings_whose_ad_is_read():
                                             "read_ads": False}]}}}
     selected = cli.select(jobs(), cfg, ["daf"])
     assert [s.source for s in selected] == ["Arbeitsagentur"]
+
+
+def test_service_bund_is_the_main_ad_only_when_there_is_no_other():
+    # service.bund.de kann nur das Skript auf dem eigenen Rechner lesen. Die Anzeige auf einer anderen Seite prüft GitHub jeden Tag,
+    # dort stehen also die neueren Angaben (28.12.2026: drei Stellen, deren Voraussetzungen von der anderen Seite stammen).
+    from hss_job_finder.duplicates import bundle
+    def ad(source, url):
+        return Job(source=source, title="Sachbearbeiter Regionalplanung (m/w/d)", url=url, manual="bund" in url,
+                   employer="Regionale Planungsgemeinschaft Havelland-Fläming", place="Teltow")
+    bund = "https://service.bund.de/stellenangebote/stellenangebote-detail/sachbearbeiter-regionalplanung"
+    for other in ("Arbeitsagentur", "Indeed", "LinkedIn", "stellenanzeigen.de, Stadtplanung in Berlin", "Regionale Planungsgemeinschaft"):
+        for order in (1, -1):
+            result = bundle([ad("service.bund.de, Geographie", bund), ad(other, "https://andere.example/1")][::order])
+            assert [s.source for s in result] == [other] and result[0].others[0]["url"] == bund
+    # Von Glassdoor ist nur die Trefferliste bekannt
+    result = bundle([ad("Glassdoor, Geographie", "https://www.glassdoor.de/1"), ad("service.bund.de, Geographie", bund)], last={"Glassdoor, Geographie"})
+    assert [s.source for s in result] == ["service.bund.de, Geographie"]
 
 
 INDIA = """<html><body><main><h2>Stellenangebote</h2>

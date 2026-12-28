@@ -48,6 +48,9 @@ FOLLOW = {
                 '<a href="{0}"><span> Bekijk Engelstalige vacature </span></a>'),
     "named": ("https://verband.example/news/stelle", "https://www.traeger.example/karriere/lehrkraft-deutsch-als-zweitsprache",
               'Mehr dazu: <a href="{0}">Zur vollständigen Stellenausschreibung</a>'),
+    # Stellenbörse einer Behörde, die nur Eckdaten nennt
+    "offer": ("https://service.bund.example/stellenangebote/stellenangebote-detail/lehrkraft-daf", "https://karriere.stadt.example/stellen/lehrkraft-daf-61-2026",
+              'Kurzinfo: Vollzeit, unbefristet <a href="{0}">Stellenangebot</a>'),
 }
 
 
@@ -70,6 +73,7 @@ def test_a_short_notice_leads_to_the_real_ad(name):
     ("https://uni.example/bewerbungsformular/2027-15", "https://uni.example/bewerbungsformular/2027-15"),
     ("https://uni.example/datenschutz/hinweise-zum-verfahren-2027", "https://uni.example/datenschutz/hinweise-zum-verfahren-2027"),
     ("https://uni.example/ueber/unsere-schoene-stadt-am-fluss", "Leben in der Stadt"),
+    ("https://stadt.example/karriere/", "Stellenangebot"),                                 # die Übersicht der Stadt
 ])
 def test_other_links_of_a_notice_are_not_followed(target, label):
     url = "https://verband.example/stelle/1"
@@ -94,6 +98,14 @@ def test_the_file_named_in_the_query_is_the_ad():
             '<a href="/document/download/c5d0_en?filename=DGT%20COM%202026%202118_0.pdf">Download</a></main>')
     assert details._other_page(html, "https://eu-careers.example/jobs/linguist-assistant-0_en") \
         == "https://eu-careers.example/document/download/c5d0_en?filename=DGT%20COM%202026%202118_0.pdf"
+
+
+def test_files_of_federal_authorities_are_the_ad():
+    # Bundesbehörden hängen an die Adressen ihrer PDF-Dateien "?__blob=publicationFile"
+    html = ('<main><a href="/SharedDocs/Datenschutz/hinweise.pdf?__blob=publicationFile&amp;v=5">Datenschutz (PDF)</a>'
+            '<a href="/IMPORTE/2026/12/6679645.pdf?__blob=publicationFile&amp;v=2">Stellenangebot (PDF, 230 KB)</a></main>')
+    assert details._other_page(html, "https://behoerde.example/karriere/referent-1") \
+        == "https://behoerde.example/IMPORTE/2026/12/6679645.pdf?__blob=publicationFile&v=2"
 
 
 def word_file(*paragraphs):

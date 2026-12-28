@@ -316,7 +316,8 @@ def test_goethe_gets_a_long_pause():
     from hss_job_finder import browser
     assert browser.host_pause("www.goethe.de", 3.0) == 12.0
     assert browser.host_pause("www.daad.de", 3.0) == 3.0
-    assert browser.host_pause("www.bnd.bund.de", 3.0) == 5.0  # die robots.txt schließt die Seite aus, deshalb besonders langsam
+    for site in ("www.bnd.bund.de", "service.bund.de"):
+        assert browser.host_pause(site, 3.0) == 5.0  # die robots.txt schließt den Abruf aus, deshalb besonders langsam
 
 
 def test_browser_only_sources_skip_the_daily_run():

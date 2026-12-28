@@ -223,14 +223,15 @@ AD_FILE = re.compile(r"ausschreib|stelle|\bjobs?\b|position|vacan|vacat|postdoc|
 NOT_THE_AD = re.compile(r"datenschutz|privacy|dsgvo|gdpr|formular|application\s*form|satzung|flyer|brosch|leitfaden|tarif|vergütung|besoldung", re.I)
 
 
-FILE_LINK = re.compile(r"\.(?:pdf|docx)$|[?&]file(?:name)?=[^&]*\.pdf(?:&|$)", re.I)  # auch "/download/c5d0_en?filename=DGT%20COM%202118.pdf" (EU Careers)
+# Auch "/download/c5d0_en?filename=DGT%20COM%202118.pdf" (EU Careers) und "6679645.pdf?__blob=publicationFile&v=2" (Bundesbehörden)
+FILE_LINK = re.compile(r"\.(?:pdf|docx)(?:\?__blob=publicationFile\b.*)?$|[?&]file(?:name)?=[^&]*\.pdf(?:&|$)", re.I)
 CLOUD_FILE = re.compile(r"(?:/index\.php)?/s/[A-Za-z0-9]{8,32}/?$")  # ownCloud und Nextcloud: Die Datei liegt unter "/download"
 # Links, die eine Meldung zur eigentlichen Ausschreibung führen: die Adresse selbst als Linktext (FaDaF), "Originalinserat anzeigen"
 # (Börsenblatt), "Bekijk Engelstalige vacature" (Erasmus-Universität), "Zur vollständigen Stellenausschreibung"
 TO_THE_AD = re.compile(
     r"^(?:https?://|www\.)\S+$|\boriginal(?:inserat|anzeige|ausschreibung)|"
     r"\b(?:zur|zum|vollständige\w?|komplette\w?|ausführliche\w?|ganze\w?)\s+(?:vollständigen\s+|kompletten\s+)?(?:stellen)?(?:ausschreibung|anzeige|angebot|inserat)\w*|"
-    r"^(?:stellen)?(?:ausschreibung(?:stext)?|anzeige)$|\bengelstalige\s+vacature|\bvacature\s+in\s+het\s+engels|"
+    r"^(?:stellen)?(?:ausschreibung(?:stext)?|anzeige)$|^stellenangebot$|\bengelstalige\s+vacature|\bvacature\s+in\s+het\s+engels|"
     r"\b(?:full|complete|original)\s+(?:job\s+|vacancy\s+)?(?:ad|advert\w*|posting|description|announcement|notice)\b|"
     r"^(?:vacancy|job)\s+(?:notice|description|announcement)$", re.I)
 NO_AD_HOST = re.compile(r"(?:^|\.)(?:facebook|twitter|x|linkedin|xing|instagram|youtube|whatsapp|wa|t|addtoany|google|goo|bit|maps\.apple)\.(?:com|de|me|gl|ly|org)$", re.I)
