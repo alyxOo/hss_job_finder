@@ -927,3 +927,14 @@ def test_stored_small_amounts_and_course_fees_are_no_salary():
 ])
 def test_a_doctorate_before_the_heading_we_offer_is_required(text, asked):
     assert ("Promotion" in req.requirements(text)) is asked
+
+
+def test_certificates_to_hand_in_are_no_requirements():
+    """Kangwon National University (28.12.2026): Wer einen Doktor hat, legt die Urkunde bei. Verlangt ist ein Bachelor."""
+    text = ("Position Requirements Native German speaker. Bachelor's degree or higher. We are one of the 10 Flagship Korean National Universities. "
+            "Required Application Documents Copies of all diplomas and academic transcripts (Bachelor's, Master's, and Doctorate).")
+    found = req.requirements(text)
+    assert "Promotion" not in found and "nur Staatsangehörige" not in found and "Hochschulabschluss" in found
+    assert "Promotion" not in req.requirements("Bitte reichen Sie Zeugnisse (Bachelor, Master, Promotion) ein.")
+    assert "Promotion" in req.requirements("Sie haben eine abgeschlossene Promotion. Bitte reichen Sie Zeugnisse ein.")
+    assert "nur Staatsangehörige" in req.requirements("Korean nationals only") and "nur Staatsangehörige" in req.requirements("This role is for Saudi nationals")

@@ -60,7 +60,8 @@ REQUIREMENTS: list[tuple[str, re.Pattern]] = [
     ("nur Staatsangehörige", re.compile(
         r"\b(?:saudi|emirati|uae|bahraini|qatari|omani|kuwaiti|singaporean|malaysian|indian|filipino|nigerian|egyptian|"
         r"pakistani|indonesian|thai|vietnamese|chinese|korean|japanese|us|american|canadian|australian)\s+"
-        r"(?:nationals?|citizens?)(?:\s+only)?\b(?!\s+(?:and|or)\s+(?:residents|expats))|\bsaudi[sz]ation\b|\bemirati[sz]ation\b|"
+        r"(?:nationals?|citizens?)(?:\s+only)?\b(?!\s+(?:and|or)\s+(?:residents|expats))(?!\s+(?:universit|museum|librar|institut|health|assembly|day\b|team\b))|"
+        r"\bsaudi[sz]ation\b|\bemirati[sz]ation\b|"
         r"\bopen\s+(?:only\s+)?to\s+(?:saudi|emirati|bahraini|qatari|omani|kuwaiti)\b", I)),
     # Notruf-Leitstelle (Durchsicht 19.12.2026): "Communications Officer" heißt in den USA oft Notrufannahme
     ("Notruf-Leitstelle", re.compile(
@@ -134,8 +135,9 @@ PHD_ALTERNATIVE = re.compile(
     r"(?:bachelor\w*|master\w*|magister\w*|m\.\s?a\.?|m\.\s?sc\.?)['’]?s?\W{0,3}(?:\w+\W+){0,3}?(?:or|oder|bzw\.?|und/oder|/|,)\s*"
     r"(?:a\s+)?(?:ph\.?\s?d|promotion|doctorate)|"
     r"(?:ph\.?\s?d\.?|promotion|doctorate)\W{0,3}(?:or|oder|bzw\.?|/)\s*(?:a\s+)?(?:master|equivalent|gleichwertig|vergleichbar)", I)
-# "Empfehlungsschreiben einer promovierten Mitarbeiterin": die Promotion gehört zu jemand anderem
-REFERENCE = re.compile(r"empfehlungsschreiben|gutachten|referenz\w*|recommendation|referee", I)
+# "Empfehlungsschreiben einer promovierten Mitarbeiterin": die Promotion gehört zu jemand anderem. "Zeugnisse (Bachelor, Master,
+# Promotion)", "copies of all diplomas and transcripts (Bachelor's, Master's, and Doctorate)": Unterlagen, keine Voraussetzung
+REFERENCE = re.compile(r"empfehlungsschreiben|gutachten|referenz\w*|recommendation|referee|\btranscripts?\b|\bcopies\s+of\b|\bzeugnisse?\s*\(|\burkunden\s*\(", I)
 # Hilfe beim Visum ist ein Angebot, keine Voraussetzung. Tes schreibt unter jede Anzeige einen Hinweis auf Visaregeln.
 PERMIT_HELP = re.compile(r"unterstütz\w*|behilflich|hilfe\s+bei|übernahme|übernehmen|assist\w*|support\w*|\bhelp\w*|"
                          r"may\s+apply|check\s+for\s+the\s+latest|not\s+responsible", I)

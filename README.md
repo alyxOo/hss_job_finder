@@ -38,7 +38,8 @@ GitHub Actions runs the search twice a day (`.github/workflows/hss_job_finder.ym
    career pages of about 800 employers (`career_pages.yaml`): providers of integration courses, language schools,
    universities, institutes and publishers in Germany, its neighbours and Scandinavia. Lists that only appear in a browser are
    read with the Chrome that GitHub's machines already have,
-2. reads the ads and extracts requirements, pay and deadlines (`details.py`, `requirements.py`, `facts.py`),
+2. reads the ads, including the real one behind a short notice, and extracts requirements, pay and deadlines (`details.py`,
+   `requirements.py`, `facts.py`),
 3. sorts out jobs that do not fit the degree or need a work permit the employer will hardly arrange (`filters/`,
    `rules.py`), and notes which degree an ad asks for (`filters/degrees.py`),
 4. builds the page (`report.py`, `page/`) and publishes it with GitHub Pages.
