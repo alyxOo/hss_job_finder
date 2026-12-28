@@ -14,9 +14,14 @@ VOLUNTEER_STAFF = re.compile(r"koordin\w*|referent\w*|leitung|leiter\w*|manag\w*
                              r"co[oö]rdinat\w*|officer", I)
 
 
+# "Dozent:innen und Ehrenamtliche für Sprachförderung auf Honorarbasis": ein Teil der Stellen ist bezahlt
+PAID_AS_WELL = re.compile(r"honorarbasis|honorarkr", I)
+
+
 def volunteer_position(title: str) -> bool:
     """Ehrenamtliche Tätigkeit oder Freiwilligendienst statt einer Stelle."""
-    return bool(VOLUNTEER.search(title)) and not VOLUNTEER_STAFF.search(title)
+    return bool(VOLUNTEER.search(title)) and not VOLUNTEER_STAFF.search(title) and not PAID_AS_WELL.search(title)
+
 
 # Dauerhafte Hinweis-Kacheln auf Goethe-Seiten, keine Stellen
 NOT_A_JOB = re.compile(

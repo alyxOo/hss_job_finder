@@ -1199,3 +1199,21 @@ def test_jobs_with_german_as_a_skill_are_no_teaching(title):
 ])
 def test_lektor_teaches_languages_in_the_east(title, areas):
     assert set(F.areas_of(Job(source="EURES", title=title, url="u"))) & {"daf", "editorial", "humanities"} == areas
+
+
+@pytest.mark.parametrize("title, context", [
+    # Durchsicht der abgelehnten Titel am 28.12.2026
+    ("Temporary German Language Acquisition Teacher – January 2027", ""),  # an IB-Schulen heißt so Deutsch als Fremdsprache
+    ("Klassenlehrperson Deutsch Intensiv, Bildungszentrum Glarus, 2. Klasse bis 3. Oberstufe, 80 - 100 %, per August 2027", ""),
+    ("Pädagogische Mitarbeitende (m/w/d) für das Sprachförderprogramm MITsprache an Bremer Grundschulen", "Sozialarbeiter/in · Lehrer/in - Deutsch als Fremdsprache"),
+    ("Dozent:innen und Ehrenamtliche für Sprachförderung (m/w/d) auf Honorarbasis thüringenweit", ""),
+])
+def test_language_support_and_intensive_german(title, context):
+    s = Job(source="Arbeitsagentur", title=title, url="u", context=context)
+    assert F.score(s, [], F.AREAS) and "daf" in s.areas
+
+
+@pytest.mark.parametrize("title", ["Ehrenamtliche Deutschlehrer/-innen für ukrainische Geflüchtete gesucht", "Ehrenamtliche für Sprachförderung", "Erzieher/in an Grundschulen", "Ehrenamtliche und Freiwillige für Deutschkurse"])
+def test_volunteers_stay_out(title):
+    s = Job(source="Arbeitsagentur", title=title, url="u")
+    assert not F.score(s, [], F.AREAS) or "daf" not in s.areas

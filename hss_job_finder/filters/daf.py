@@ -80,6 +80,9 @@ STRONG = [
                r"berufsbezogene\w*\s+(?:deutsch|sprachförder\w*)|deutsch\s+für\s+den\s+beruf", I),
     re.compile(r"\bgoethe-institut\w*\b.*\b(lehrkr|unterricht|sprachkurs)", I),
     re.compile(r"\bnémet(?:nyelv)?(?:tanár|oktató)\w*", I),
+    # "Language Acquisition" ist an IB-Schulen die Fremdsprache, "Deutsch Intensiv" in der Schweiz der Unterricht für neu Zugezogene (28.12.2026)
+    re.compile(r"\bgerman\s+language\s+acquisition\b|\bdeutsch[-\s]?intensiv\w*", I),
+    re.compile(r"\bpädagogische\w*\s+(?:mitarbeit|fachkr)\w*[^.]{0,50}\bsprachförder\w*|\b(?:honorarkr|dozent|lehrkr|kursleit)\w*[^.]{0,40}\bsprachförder\w*", I),
 ]
 
 # Unterricht in Deutsch in anderen Sprachen: wer unterrichtet und wie das Fach heißt. Dazwischen dürfen nur Bindewörter, weitere Sprachen
@@ -170,6 +173,8 @@ OTHER_ROLE = re.compile(r"erzieher\w*|kindergarten\w*|vorschul\w*|\bkita\b|kripp
                         r"schulleitung|klassenleitung|gymnasiallehrer\w*|biolog\w*|chemi\w*|physik\w*|physics|mathemati\w*|"
                         r"\bmaths?\b|\bkunst\b|\bart\b|musik\w*|\bmusic\b|\bsport\w*|geschicht\w*|history|geograph\w*|"
                         r"informatik|computer\s+science|sachkunde|ethik|naturwissenschaft\w*|\bscience\b", I)
+# "Sprachförderprogramm an Bremer Grundschulen": die Schule ist nur der Ort
+LANGUAGE_SUPPORT = re.compile(r"sprachförder", I)
 # Verwaltung, Sozialarbeit und Vertrieb rund um Sprachkurse sind keine DaF-Stellen
 DAF_ADMIN = re.compile(r"sachbearbeit\w*|verwaltungsfachkraft|sozialpädagog\w*|sozialarbeiter\w*|"
                        r"gewinnung\s+von\s+teilnehmenden|teilnehmendengewinnung|vertrieb\w*|"
@@ -203,7 +208,8 @@ def _daf(posting: Job, title: str) -> int | None:
     """Punkte, wenn die Stelle eine DaF-Stelle ist, sonst None."""
     subject_title = TEACHING_LANGUAGES.sub(" ", title)
     has_german = bool(GERMAN_SUBJECT.search(subject_title))
-    if DAF_ADMIN.search(title) or CARE_JOB.match(title) or AI_TRAINER.search(title) or (OTHER_ROLE.search(subject_title) and not has_german):
+    if DAF_ADMIN.search(title) or CARE_JOB.match(title) or AI_TRAINER.search(title) or (
+            OTHER_ROLE.search(subject_title) and not has_german and not LANGUAGE_SUPPORT.search(title)):
         return None
     if posting.source.startswith("Lehrer weltweit") and not has_german \
             and not re.search(r"Fächer:[^.]*\b(deutsch|daf|daz)", posting.context, I):

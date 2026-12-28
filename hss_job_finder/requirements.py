@@ -35,7 +35,7 @@ REQUIREMENTS: list[tuple[str, re.Pattern]] = [
     ("Lehramt/Lehrbefähigung", re.compile(
         r"lehramts?(?:studium|abschluss|befähigung|prüfung)\w*|\(lehramt\)|"
         r"(?:studium|abschluss|staatsexamen|staatsprüfung|examen)\s+(?:für\s+(?:das\s+|ein\s+)?|im\s+|des\s+)?lehramt\w*|"
-        r"lehrbefähigung|(?<!rechts)(?<!bibliotheks)(?<!archiv)referendariat|(?:2\.|zweite[sn]?)\s*staatsexamen|\bqts\b|\bpgce\b|"
+        r"lehrbefähigung|\blehrdiplom\w*|(?<!rechts)(?<!bibliotheks)(?<!archiv)referendariat|(?:2\.|zweite[sn]?)\s*staatsexamen|\bqts\b|\bpgce\b|"
         r"teaching\s+(license|licence|credential)|qualified teacher|"
         # Niederlande: Lehrbefähigung für Schulen (eerste-/tweedegraads bevoegdheid)
         r"(?:eerste|tweede|1e|2e)[\s-]*(?:of\s+(?:eerste|tweede|1e|2e)[\s-]*)?graads?\s*(?:les|onderwijs)?bevoegdheid|"

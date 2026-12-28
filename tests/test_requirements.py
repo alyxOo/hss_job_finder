@@ -1064,3 +1064,8 @@ def test_whose_mother_tongue(text, expected):
 ])
 def test_unpaid_leave_is_a_benefit(text, unpaid):
     assert ("unbezahlt" in req.findings(text)) == unpaid
+
+
+def test_the_swiss_teaching_diploma_is_a_licence():
+    assert "Lehramt/Lehrbefähigung" in req.findings("Sie verfügen über ein EDK-anerkanntes Lehrdiplom für die Primar- oder Sekundarstufe I.")
+    assert "Lehramt/Lehrbefähigung" not in req.findings("Ein Lehrdiplom ist von Vorteil.")
