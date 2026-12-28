@@ -248,6 +248,13 @@ def _same_employer(a: Job, b: Job) -> bool:
     return bool(short) and (short == long or _compact(a.employer) == _compact(b.employer) or long.startswith(short + " "))
 
 
+def _same_wording(a: Job, b: Job) -> bool:
+    """Beide Anzeigen verlangen das Studium mit denselben Worten. Bei gleichem Titel und Ort ist das eine Ausschreibung, auch wenn die
+    Börsen verschiedene Arbeitgeber nennen (Erzbistum, Ordinariat und Caritasverband in Berlin, 28.12.2026)."""
+    said = [re.sub(r"\W+", " ", " ".join(found[1] for found in (s.degree_fit or {}).values() if len(found) > 1).lower()).strip()[:80] for s in (a, b)]
+    return len(said[0]) >= 40 and said[0] == said[1]
+
+
 def _matches(a: Job, b: Job) -> bool:
     key = title_key(a.title)
     if not key or key != title_key(b.title) or _other_reference(a, b) or _two_research_posts(a, b):
@@ -262,7 +269,7 @@ def _matches(a: Job, b: Job) -> bool:
     same_place = bool(place_a) and place_a == place_b
     # Ein langer, eigener Titel am selben Ort ist dieselbe Stelle, auch wenn zwei Börsen den Arbeitgeber
     # verschieden angeben (Glassdoor und stellenanzeigen.de, 18.12.2026)
-    if same_place and _distinctive(words):
+    if same_place and (_distinctive(words) or _same_wording(a, b)):
         return True
     if employer_key(a.employer) and employer_key(b.employer):
         if _same_employer(a, b):

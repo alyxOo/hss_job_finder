@@ -484,3 +484,18 @@ def test_a_city_and_its_adult_education_centre():
     teacher = "Lehrkraft für Integrationskurse (m/w/d)"
     assert len(bundle([job("Indeed", teacher, "Stadt Krefeld", "Krefeld"), job("VHS", teacher, "Volkshochschule Krefeld", "Krefeld")])) == 1
     assert len(bundle([job("Indeed", teacher, "Stadt Krefeld", "Krefeld"), job("AWO", teacher, "AWO Kreisverband", "Krefeld")])) == 2
+
+
+def test_the_same_wording_is_the_same_job_even_under_other_employers():
+    # Erzbischöfliches Ordinariat (Arbeitsagentur), Erzbistum Berlin und Caritasverband (Indeed) am 28.12.2026: eine Ausschreibung, drei Arbeitgeber
+    asked = "ein erfolgreich abgeschlossenes Hochschulstudium (Bachelor) mit den Schwerpunkten Umweltingenieurwesen, Energie- und Umwelttechnik"
+
+    def ad(source, employer, said):
+        s = Job(source=source, title="Sachbearbeiter:in Klimaschutz (m/w/d)", url=f"https://x.example/{employer}", employer=employer, place="Berlin")
+        s.degree_fit = {"geo": ["near", said]}
+        return s
+    same = [ad("Arbeitsagentur", "Erzbischöfl. Ordinariat Zentrale Verwaltung", asked), ad("Indeed", "Erzbistum Berlin KdöR", asked), ad("Indeed", "Deutscher Caritasverband e. V.", asked + ".")]
+    assert len(bundle(same)) == 1
+    other = ad("Indeed", "Bezirksamt Pankow von Berlin", "Abgeschlossenes Studium der Umweltwissenschaften oder Geographie mit Berufserfahrung")
+    assert len(bundle([*same, other])) == 2
+    assert len(bundle([ad("Indeed", "Firma A", ""), ad("Indeed", "Verein B", "")])) == 2
