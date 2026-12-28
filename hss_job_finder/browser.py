@@ -1,7 +1,7 @@
 """Aufruf: hss_job_finder_browser [--config DATEI] [--only QUELLEN] [--hosts HOSTS] [--out DATEI] [--auto]
 
 Liest Seiten, die das Tool auf GitHub nicht abrufen kann, auf dem eigenen Rechner in einem sichtbaren
-Browserfenster: goethe.de und daad.de sperren GitHub, dazu kommen alle Einträge mit browser_only in der config.yaml
+Browserfenster: goethe.de sperrt GitHub, daad.de zeitweise, dazu kommen alle Einträge mit browser_only in der config.yaml
 (etwa baito, Glassdoor, service.bund.de, stellenanzeigen.de) und alle Seiten, die der letzte Lauf auf GitHub nicht
 abrufen konnte. Die passenden Stellen landen als Handliste im Branch
 data auf GitHub (browser.yaml), der tägliche Lauf übernimmt sie von dort. Auf dem Rechner bleibt nichts liegen.
@@ -435,6 +435,7 @@ class BrowserNet(Net):
             self.blocked.add(where)
             raise Blocked(f"{where} sperrt bei {page.url} (HTTP {page.status_code}), keine weiteren Abrufe dort in diesem Lauf")
         page.raise_for_status()
+        self.refuse_stand_in(url, page)
         return page
 
     def close(self) -> None:

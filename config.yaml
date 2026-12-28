@@ -240,7 +240,8 @@ sources:
 
   daad:
     enabled: true             # freie Lektorate und Dozenturen
-    browser_only: true        # daad.de sperrt GitHub seit dem 18.12.2026 bei jedem Lauf (HTTP 403): nur das Skript liest sie
+    # Seit dem Cyberangriff vom 17.12.2026 ist daad.de abgeschaltet und leitet auf eine Ersatzseite (geprüft 28.12.2026).
+    # Jeder Lauf fragt einmal nach. Sobald die Seite zurück ist, kommen die Stellen von selbst wieder.
 
   # AATG Job Board (USA): Deutschlehrstellen an Schulen und Hochschulen, viel Fremdes dabei
   # Lehrer weltweit: Stellen der Deutschen Auslandsschulen, DaF und Quereinstieg mit Deutsch
@@ -1207,13 +1208,11 @@ sources:
         url: https://www.daad.de/de/im-ausland-studieren-forschen-lehren/lehren-im-ausland/daad-sprachassistentenprogramm/
         area: daf
         mode: change
-        browser_only: true   # GitHub erreicht daad.de nicht, das Browser-Skript liest die Seite
       - name: DAAD Lektorenprogramm
         employer: DAAD
         url: https://www.daad.de/de/im-ausland-studieren-forschen-lehren/lehren-im-ausland/daad-lektorenprogramm/
         area: daf
         mode: change
-        browser_only: true   # GitHub erreicht daad.de nicht, das Browser-Skript liest die Seite
 
       # ---------- Kulturgeographie, Berlin und Umgebung (Recherche 18.12.2026) ----------
       # Alle Listen stehen im HTML oder als Feed, robots.txt erlaubt die Seiten. field: geo heißt, die Stellen bekommen

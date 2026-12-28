@@ -88,3 +88,68 @@ def test_page_names_sources_that_fail_on_the_own_computer_too(tmp_path):
     path = tmp_path / "x.html"
     report.write_html([], ["Tes: Fehler auf dem Server (HTTP 503), seit 25.12.2026"], path)
     assert "1 Quelle nicht erreichbar" in path.read_text(encoding="utf-8") and "seit 25.12.2026" in path.read_text(encoding="utf-8")
+
+
+INTERIM = "https://www.daad-interim.de/de/"
+
+
+def _redirecting_net(monkeypatch):
+    """Alle Adressen des DAAD leiten seit dem Cyberangriff vom 17.12.2026 auf eine Ersatzseite."""
+    from hss_job_finder.net import Net
+    net = Net(pause=0)
+    asked = []
+
+    def answer(url, **kwargs):
+        asked.append(url)
+        r = response(200)
+        r.url = INTERIM if "daad.de" in url else url
+        r.headers["Content-Type"] = "text/html; charset=utf-8"
+        r._content = "<main><h1>Informationen über einen Cyberangriff</h1><p>Die Systeme bleiben abgeschaltet.</p></main>".encode()
+        return r
+    monkeypatch.setattr(net.session, "get", answer)
+    monkeypatch.setattr(net, "_wait", lambda url: None)
+    return net, asked
+
+
+def test_a_stand_in_page_is_no_empty_list(monkeypatch):
+    from hss_job_finder.sources import daad, pages
+    net, asked = _redirecting_net(monkeypatch)
+    with pytest.raises(Blocked) as error:
+        daad.search(net, {})
+    assert reason(error.value) == "Die Seite ist abgeschaltet und leitet auf eine Ersatzseite (www.daad-interim.de)"
+    # Beobachtete Seiten merken sich die Ersatzseite nicht, sonst gälte jede Änderung dort als neue Ausschreibung
+    state = {"page_hashes": {"https://www.daad.de/x/": "alt"}}
+    with pytest.raises(Blocked):
+        pages.watch(net, {"name": "DAAD Lektorenprogramm", "url": "https://www.daad.de/x/", "mode": "change"}, state)
+    assert state == {"page_hashes": {"https://www.daad.de/x/": "alt"}} and len(asked) == 1  # nach der ersten Antwort kein Abruf mehr
+
+
+def test_an_ad_behind_a_stand_in_page_stays_unread(monkeypatch):
+    from hss_job_finder import details
+    net, _ = _redirecting_net(monkeypatch)
+    s = Job(source="TU Dresden, DaZ/DaF", title="Lehrassistenz-Stipendien", url="https://www2.daad.de/ausland/?detail=56391741")
+    with pytest.raises(Blocked):  # Blocked heißt für details: weder gelesen noch gelöscht
+        details.fetch_text(net, s)
+
+
+def test_other_redirects_still_work(monkeypatch):
+    net, _ = _redirecting_net(monkeypatch)
+    assert "Cyberangriff" in net.text("https://karriere.example/interimsleitung")
+
+
+def test_the_local_script_recognises_stand_in_pages(monkeypatch):
+    net = browser.BrowserNet.__new__(browser.BrowserNet)
+    net.hosts, net.limits, net.blocked, net.read, net.partial, net.pages_read = ("daad.de",), {}, set(), {}, set(), 0
+    net.robots_exceptions, net._robots = ("daad.de",), {}
+    monkeypatch.setattr(net, "_fetch", lambda url, turns=0: browser.Page(INTERIM, 200, {}, b"x" * 100))
+    with pytest.raises(Blocked, match="abgeschaltet"):
+        net._get("https://www.daad.de/x")
+    assert "www.daad.de" in net.blocked
+
+
+def test_github_asks_the_daad_again():
+    """Bis 28.12.2026 galt daad.de als gesperrt für GitHub. Der Grund für HTTP 403 war die Abschaltung nach dem Angriff."""
+    import yaml
+    cfg = yaml.safe_load(open("config.yaml", encoding="utf-8"))
+    assert "DAAD" in [n for n, _ in cli.source_steps(cfg, set(), {}, None, ["daf"], False)]
+    assert not any(e.get("browser_only") for e in cfg["sources"]["pages"]["list"] if "daad.de" in e["url"])

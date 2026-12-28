@@ -125,7 +125,7 @@ def _notice_blocks(errors: list[str], local_read: str = "") -> str:
     e = html.escape
     out = ""
     if local_read:
-        out += (f"<p>Goethe-Institut, DAAD und einige andere Seiten lassen sich nur von einem eigenen Rechner aus lesen, "
+        out += (f"<p>Das Goethe-Institut und einige andere Seiten lassen sich nur von einem eigenen Rechner aus lesen, "
                 f"zuletzt geschah das am {e(local_read)}.</p>")
     if errors:
         out += (f'<details class="notice"><summary><svg class="icon" aria-hidden="true"><use href="#i-warning-circle"/></svg>'

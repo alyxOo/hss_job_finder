@@ -55,6 +55,17 @@ def is_waiting_page(html: str) -> bool:
     return len(text) < WAITING_CHARS if waits else not text
 
 
+# Nach einem Angriff oder bei Wartung leiten alle Adressen auf eine Ersatzseite (DAAD seit 17.12.2026: daad-interim.de).
+# Ihr Text ist weder eine leere Liste noch eine Anzeige und keine Änderung einer beobachteten Seite.
+STAND_IN = re.compile(r"(?:^|[.-])(?:interim|notfall|notbetrieb|wartung|maintenance)(?:[.-]|$)", re.I)
+
+
+def stand_in(asked: str, answered: str) -> str:
+    """Der Host der Ersatzseite, wenn die Antwort von einer kommt."""
+    host = urlparse(answered or "").netloc
+    return host if host != urlparse(asked).netloc and STAND_IN.search(host) else ""
+
+
 def is_gone(error: Exception) -> bool:
     """Die Seite antwortet, dass es sie nicht mehr gibt. Alles andere (Sperre, Zeitüberschreitung) sagt darüber nichts."""
     return getattr(getattr(error, "response", None), "status_code", None) in GONE
@@ -187,6 +198,7 @@ class Net:
                                    response=response)
                 if response.status_code not in RETRY_ON:
                     response.raise_for_status()
+                    self.refuse_stand_in(url, response)
                     return response
                 last_error = requests.HTTPError(f"HTTP {response.status_code}", response=response)
                 log.info("HTTP %d bei %s (Versuch %d)", response.status_code, url, attempt)
@@ -198,6 +210,13 @@ class Net:
         if isinstance(last_error, requests.ConnectTimeout):
             self.unreachable[host] = self.unreachable.get(host, 0) + 1
         raise last_error
+
+    def refuse_stand_in(self, url: str, response) -> None:
+        """Eine Ersatzseite zählt wie eine Sperre: kein weiterer Abruf in diesem Lauf, die gemerkten Stellen gelten weiter."""
+        host = stand_in(url, getattr(response, "url", ""))
+        if host:
+            self.blocked.add(urlparse(url).netloc)
+            raise Blocked(f"Die Seite ist abgeschaltet und leitet auf eine Ersatzseite ({host})", response=response)
 
     def allowed(self, url: str) -> bool:
         """Erlaubt die robots.txt diese Adresse? Nötig für Seiten, die das Tool selbst findet, die in den Listen sind geprüft."""
