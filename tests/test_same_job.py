@@ -347,3 +347,17 @@ def test_joined_groups_lose_no_posting():
         jobs = bundle([copy.deepcopy(s) for s in order], last={"Glassdoor"})
         assert len(jobs) == 1 and jobs[0].source != "Glassdoor", [s.source for s in order]
         assert {jobs[0].url} | {o["url"] for o in jobs[0].others} == {s.url for s in ads}, [s.source for s in order]
+
+
+def test_a_title_cut_with_dots_is_the_same_job_even_in_one_source():
+    # Arbeitsagentur, 28.12.2026: dieselbe Stelle einmal mit gekürztem und einmal mit vollem Titel
+    short = job("Arbeitsagentur", "Mitarbeiter:in (m/w/d) in der Verwaltung der Volkshochschule d...", "Stadt Erftstadt", "Erftstadt", url="https://ba.example/1")
+    full = job("Arbeitsagentur", "Mitarbeiter:in (m/w/d) in der Verwaltung der Volkshochschule der Stadt Erftstadt", "Stadt Erftstadt", "Erftstadt", url="https://ba.example/2")
+    for order in ([short, full], [full, short]):
+        only, = bundle([copy.deepcopy(s) for s in order])
+        assert only.title.endswith("Stadt Erftstadt") and len(only.others) == 1
+    elsewhere = job("Arbeitsagentur", full.title, "Stadt Brühl", "Brühl", url="https://ba.example/3")
+    assert len(bundle([copy.deepcopy(short), elsewhere])) == 2
+    # Ohne Punkte sind es in einer Quelle zwei Anzeigen
+    plain = job("Arbeitsagentur", "Mitarbeiter:in (m/w/d) in der Verwaltung der Volkshochschule", "Stadt Erftstadt", "Erftstadt", url="https://ba.example/4")
+    assert len(bundle([plain, copy.deepcopy(full)])) == 2

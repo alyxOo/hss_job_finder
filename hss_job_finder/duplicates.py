@@ -130,13 +130,14 @@ def _specific_place(s: Job) -> bool:
 
 
 def _rank(s: Job, last=frozenset()) -> tuple:
+    """Reihenfolge in einer Gruppe, die erste wird Hauptanzeige."""
     priority = next((i for i, p in enumerate(PRIORITY) if s.source.startswith(p)), len(PRIORITY) - 3)
     # Hochschul- und Programmseiten (Seitenbeobachter) stehen gleichauf mit DAAD
     if not any(s.source.startswith(p) for p in PRIORITY):
         priority = 1
     # Quellen, deren Anzeigen das Tool nicht öffnet (read_ads: false, etwa Glassdoor), kommen zuletzt: so wird eine
     # gleiche Anzeige mit lesbarem Text die Hauptanzeige
-    return (s.source in last, priority, -len(s.context or ""), s.url)
+    return (s.source in last, priority, bool(CUT_MARK.search(s.title)), -len(s.context or ""), s.url)
 
 
 # Wörter, die viele Einrichtungen im Namen tragen. Sie zeigen nicht, dass zwei Namen denselben Arbeitgeber meinen.
@@ -249,13 +250,17 @@ def _title_start(title: str) -> str:
     return " ".join(words[:START_WORDS]) if len(words) >= START_WORDS else ""
 
 
+CUT_MARK = re.compile(r"(?:\.{3}|…)\s*$")
+
+
 def _shortened(a: Job, b: Job) -> bool:
     """Eine Quelle hat den Titel gekürzt oder ergänzt: der kürzere ist der Anfang des längeren, Arbeitgeber und Ort
-    passen. Nur zwischen verschiedenen Quellen, in einer Quelle sind es zwei Anzeigen."""
+    passen. In einer Quelle sind es sonst zwei Anzeigen, außer der kürzere Titel endet mit "..."."""
     short, long = sorted((title_key(a.title), title_key(b.title)), key=len)
     # Die Arbeitsagentur schneidet Titel nach 100 Zeichen ab, auch mitten im Wort
-    cut = 97 <= min(len(a.title), len(b.title)) <= 100
-    if a.source == b.source or _other_reference(a, b) or len(short.split()) < START_WORDS or not long.startswith(short if cut else short + " ") \
+    marked = any(CUT_MARK.search(s.title) and title_key(s.title) == short for s in (a, b))
+    cut = marked or 97 <= min(len(a.title), len(b.title)) <= 100
+    if (a.source == b.source and not marked) or _other_reference(a, b) or len(short.split()) < START_WORDS or not long.startswith(short if cut else short + " ") \
             or OTHER_JOB.search(long[len(short):]):
         return False
     towns = [{w for w in re.split(r"[^\wäöüß]+", (s.place or "").lower()) if len(w) >= 3} - {(s.country or "").lower()} for s in (a, b)]
