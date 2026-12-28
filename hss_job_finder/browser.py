@@ -180,22 +180,6 @@ class Page:
             raise requests.HTTPError(f"HTTP {self.status_code} bei {self.url}", response=self)  # daran erkennt net.is_gone gelöschte Anzeigen
 
 
-INTERRUPTED = "interrupted by another navigation"  # so meldet Playwright, dass die Seite davor noch lädt
-RESTLESS = 6  # so oft wechselt eine Seite beim Laden höchstens ihre Adresse, danach bekommt die nächste einen neuen Tab
-
-
-def html_of(page) -> str:
-    """Das HTML der Seite im Browser. Lädt sie sich nach dem Öffnen selbst noch einmal (jobs.babbel.com), kurz warten."""
-    for wait in (500, 1000, 2000):
-        try:
-            return page.content()
-        except Exception as e:  # noqa: BLE001
-            if "navigating" not in str(e):
-                raise
-            page.wait_for_timeout(wait)
-    return page.content()
-
-
 class BrowserNet(Net):
     """Wie Net, holt aber Seiten der genannten Hosts über ein sichtbares Browserfenster.
 
@@ -228,7 +212,6 @@ class BrowserNet(Net):
         self.problems: dict[str, list[str]] = {}  # Host -> warum Seiten nicht gelesen wurden
         self._jobs: queue.Queue = queue.Queue()
         self._last: dict[str, float] = {}
-        self._moves = 0  # so oft hat die Seite beim Laden ihre Adresse gewechselt
         self._thread = threading.Thread(target=self._work, daemon=True)
         self._started = threading.Event()
         self._start_error: Exception | None = None
@@ -251,7 +234,8 @@ class BrowserNet(Net):
             else:
                 browser = pw.chromium.launch(headless=self.headless, channel=self.channel)
                 context = browser.new_context(locale="de-DE")
-            page = self._new_tab(context)
+            page = context.new_page()
+            self._prepare(context, page)
         except Exception as e:  # noqa: BLE001
             self._start_error = RuntimeError(
                 f"Browser lässt sich nicht starten: {e}. Ist Google Chrome oder Chromium installiert? "
@@ -264,19 +248,10 @@ class BrowserNet(Net):
             if item is None:
                 break
             url, turns, box = item
-            for _ in range(2):
-                box.pop("error", None)
-                self._moves = 0
-                try:
-                    box["result"] = self._load(context, page, url, turns)
-                    if self._moves > RESTLESS:
-                        page = self._fresh_tab(context, page)
-                    break
-                except Exception as e:  # noqa: BLE001
-                    box["error"] = e
-                    page = self._fresh_tab(context, page)
-                    if INTERRUPTED not in str(e):  # nur wenn die Seite davor gestört hat, lohnt ein zweiter Versuch
-                        break
+            try:
+                box["result"] = self._load(context, page, url, turns)
+            except Exception as e:  # noqa: BLE001
+                box["error"] = e
             box["done"].set()
         try:
             browser.close()
@@ -285,29 +260,6 @@ class BrowserNet(Net):
             pass
         if self._process:
             self._process.terminate()
-
-    def _new_tab(self, context):
-        tab = context.new_page()
-        tab.on("framenavigated", self._count_move)
-        self._prepare(context, tab)
-        return tab
-
-    def _count_move(self, frame) -> None:
-        self._moves += frame.parent_frame is None
-
-    def _fresh_tab(self, context, page):
-        """Ein neuer Tab statt des alten. Eine Seite, die sich dauernd selbst neu lädt, bricht sonst jeden weiteren Abruf ab oder
-        steht noch da, wenn die nächste gelesen wird."""
-        try:
-            tab = self._new_tab(context)
-        except Exception as e:  # noqa: BLE001
-            log.info("Neuer Tab nicht möglich: %s", e)
-            return page
-        try:
-            page.close()
-        except Exception:  # noqa: BLE001
-            pass
-        return tab
 
     def _prepare(self, context, page) -> None:
         """Bilder und Schriften weglassen, im täglichen Lauf das Fenster verkleinern. Geht etwas davon in einer Chrome-Fassung
@@ -371,7 +323,7 @@ class BrowserNet(Net):
             if path.endswith((".txt", ".xml", ".json", ".rss")) or ("xml" in kind and "xhtml" not in kind):
                 return Page(page.url, response.status if response else 0, response.headers if response else {},
                             response.body() if response else b"")
-            first = html_of(page)
+            first = page.content()
             if CHALLENGE.search(first[:20000]):
                 # Prüfseite (Anubis, Cloudflare …) nicht abwarten, sonst löst der Browser sie von selbst.
                 # _get meldet sie als Sperre, das Skript liest die Seite in diesem Lauf nicht weiter.
@@ -386,7 +338,7 @@ class BrowserNet(Net):
             if "pdf" in headers.get("content-type", ""):
                 # Nach einer Weiterleitung liegt die Datei beim Ziel: von dort laden, nicht über die alte Adresse
                 return self._file(page, page.url or url)
-            html = html_of(page)
+            html = page.content()
             for _ in range(turns):
                 following = self._turn(page)
                 if not following:
