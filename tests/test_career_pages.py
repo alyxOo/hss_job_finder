@@ -177,6 +177,8 @@ def test_titles_end_where_the_ad_text_begins(raw, title):
     ("Lehrkraft DaF (m/w/d) - Festanstellung [Standort Heilbronn]", ["Stuttgart", "Heilbronn"], "Heilbronn"),
     ("Lehrkraft DaF (m/w/d) - Festanstellung [Standort Esslingen]", ["Stuttgart", "Heilbronn"], "Esslingen"),
     ("Lehrkräfte für Deutsch", ["Tübingen"], "Tübingen"),
+    ("Deutsch-Trainer (m/w/d) im Raum Ohrdruf in Thüringen", ["Berlin"], "Ohrdruf"),  # inlingua Berlin
+    ("Kursleiter:in Deutsch (DaZ/DaF) im Raum Zürich", ["Basel", "Zürich"], "Zürich"),
     ("Deutschlehrkraft (m/w/d) für Berufssprachkurse", ["Ingolstadt", "Bamberg", "Dachau"], ""),  # viele Orte, keiner genannt
 ])
 def test_place_of_an_ad(title, places, expected):
@@ -610,6 +612,47 @@ def test_ads_with_the_same_title_and_different_addresses_all_count():
     html = f"""<main><ul><li><a href="/1.pdf">{title}</a> Germanistik, bis 10.01.2027</li><li><a href="/2.pdf">{title}</a> Anglistik, bis 11.01.2027</li>
       <li><a href="/2.pdf">{title}</a> Anglistik, bis 11.01.2027</li></ul><h3>{title}</h3><p>Zwei Stellen</p></main>"""
     assert [s.url for s in pages.jobs_from_page(html, "https://x.de/jobs", "X")] == ["https://x.de/1.pdf", "https://x.de/2.pdf"]
+
+
+def test_empty_links_take_the_heading_of_their_card():
+    # hochschul-job.de: Der Link über der Karte ist leer, die Überschrift steht daneben. Bis 28.12.2026 stand jede Stelle doppelt auf der Seite.
+    html = """<main><ul><li><a href="https://h.de/job/webarchiv/" class="job_listing-clickbox"></a><div><h3>Wissenschaftliche*r Mitarbeiter*in im Projekt „Webarchivierung“</h3>
+      <div>Kenntnisse qualitativer Forschungsmethoden</div></div><a href="#" class="job-category"></a><a href="https://h.de/fachgebiet/linguistik/">Linguistik</a></li>
+      <li><a href="https://h.de/job/research/" class="job_listing-clickbox"></a><h3>Research Assistant Position 20 – 40 %</h3><p>Master's student in Linguistics</p></li></ul>
+      <div><h3>Aktuelles</h3><ul><li>Dozent*in für Deutsch gesucht <a href="/1.pdf">hier</a></li><li>Praktikum DaF in Prag <a href="/2.pdf">hier</a></li></ul></div></main>"""
+    found = {}
+    for s in pages.jobs_from_page(html, "https://h.de/liste", "X"):
+        found.setdefault(s.url, (s.title, s.context))  # je Adresse zählt der erste Eintrag, wie in cli.select
+    assert found["https://h.de/job/webarchiv/"][0] == "Wissenschaftliche*r Mitarbeiter*in im Projekt „Webarchivierung“"
+    assert "qualitativer Forschungsmethoden" in found["https://h.de/job/webarchiv/"][1]
+    assert found["https://h.de/job/research/"][0] == "Research Assistant Position 20 – 40 %"
+    assert not [url for url in found if "#wissenschaftliche" in url or "#research" in url]
+    # Eine Überschrift über mehreren solchen Links gehört zu keinem von ihnen
+    assert found["https://h.de/1.pdf"][0].startswith("Dozent*in für Deutsch") and found["https://h.de/2.pdf"][0].startswith("Praktikum DaF")
+
+
+IDS = """<main><h1>Stellenausschreibungen</h1><p><a href="/org/karriere/stellen/stelle1/">eine Stelle als wissenschaftliche/r Mitarbeiter/in (m/w/d)
+  (Kennziffer 15/2026)</a> in der Abteilung Digitale Sprachwissenschaft ( Bewerbungsfrist: 22.01.2027)</p>
+  <p><a href="/org/karriere/stellen/stelle4/">eine Stelle als ungeprüfte/geprüfte (BA) studentische Hilfskraft</a> in der Abteilung Grammatik ( Bewerbungsfrist: 01.01.2027 )</p>
+  <p><a href="/org/karriere/promotion-am-ids/">Doktorandinnen und Doktoranden am IDS</a></p></main>"""
+
+
+def test_addresses_that_carry_one_ad_after_the_other():
+    """IDS Mannheim: /stelle1/ gehört heute zu dieser und in drei Monaten zu einer anderen Anzeige. Dann zählt der Titel mit, sonst gälte die neue
+    Anzeige als schon gesehen und schon gelesen."""
+    entry = {"name": "IDS Mannheim", "url": "https://ids.de/org/karriere/stellen/", "link_contains": "/stellen/stelle", "reused_addresses": True}
+    first, second = pages.jobs_in(None, IDS, entry, {})
+    assert (first.title, second.title) == ("wissenschaftliche/r Mitarbeiter/in (m/w/d)", "ungeprüfte/geprüfte (BA) studentische Hilfskraft")
+    assert "22.01.2027" in first.context and "Digitale Sprachwissenschaft" in first.context
+    # Alle Forschungsabteilungen des Instituts sind Linguistik, auch wenn das Wort nicht dasteht
+    from hss_job_finder import filters
+    assert all(filters.score(s, [], filters.AREAS) and "linguistics" in s.areas for s in (first, second))
+    later = pages.jobs_in(None, IDS.replace("wissenschaftliche/r Mitarbeiter/in", "Dokumentar/in"), entry, {})[0]
+    assert later.url == first.url and later.key != first.key
+    assert pages.jobs_in(None, IDS, {**entry, "reused_addresses": False}, {})[0].key != first.key
+    # Der Merkzettel für ausgefallene Quellen behält es bei
+    from hss_job_finder.state import STORED_FIELDS
+    assert Job(**{f: getattr(first, f) for f in STORED_FIELDS}).key == first.key
 
 
 # Portal aller niederländischen Hogescholen: Die Karten stehen nur in den Daten, aus denen der Browser die Seite baut (Next.js)

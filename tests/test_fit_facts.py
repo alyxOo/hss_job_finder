@@ -104,6 +104,25 @@ def test_ads_with_a_cut_off_salary_are_read_once_more():
         assert details._usable(s, {**entry, "g": fine}), fine
 
 
+def test_an_ad_behind_a_login_is_gone():
+    """Uni Gießen, DaZ in der Praxis: Die Ausschreibungen von 2023 führen auf die Anmeldung der Universität."""
+    import requests
+
+    class Net:
+        blocked = frozenset()
+
+        def get(self, url, **kw):
+            r = requests.Response()
+            r.status_code, r._content, r.encoding = 200, b"<html><body>Anmelden Fehler</body></html>", "utf-8"
+            r.headers["Content-Type"] = "text/html;charset=utf-8"
+            r.url = f"https://uni.de/login?came_from={url}" if "alt" in url else url
+            return r
+    old, fine = job("Lehrkraft DaF", areas=["daf"]), job("Lehrkraft DaZ", areas=["daf"])
+    old.url, fine.url = "https://uni.de/dateien/alt.pdf", "https://uni.de/login-hilfe/lehrkraft"
+    details.enrich([old, fine], Net(), {})
+    assert old.dead and not fine.dead
+
+
 def test_editorial_ads_from_before_the_technical_check_are_read_once_more():
     """Ob hinter "Redakteur/in" technische Dokumentation steckt, erkennt das Tool seit dem 28.12.2026."""
     entry = {"v": details.CACHE_VERSION, "read": True, "hq": "fits", "nl": 1, "tl": 1, "bd": 1, "gp": 1, "sm": {}}

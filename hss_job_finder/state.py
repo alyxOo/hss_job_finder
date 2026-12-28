@@ -91,7 +91,8 @@ def prune(state: dict, today: str | None = None, days: int = KEEP_DAYS) -> None:
 # ---------- Ersatz, wenn eine Quelle ausfällt ----------
 FALLBACK_DAYS = 7
 STORED_FIELDS = ("source", "title", "url", "employer", "place", "country", "date_text", "context", "trusted", "require_job_word",
-                 "preset_area", "ad_language", "salary", "work", "remote", "start", "term_end", "term_months", "field", "still_listed", "sites")
+                 "preset_area", "ad_language", "salary", "work", "remote", "start", "term_end", "term_months", "field", "still_listed", "sites",
+                 "reused_url")
 
 
 def remember_or_replace(state: dict, name: str, postings: list[Job], failed: bool,

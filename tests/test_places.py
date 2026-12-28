@@ -344,6 +344,9 @@ def test_places_from_text_and_institution():
     assert done("DaF-Lehrkraft", text="Standort: Esplande 6 | 20354 Hamburg") == ("Hamburg", "")
     assert done("Sachbearbeitung", text="Einsatzort: Hauptverwaltung in der Innenstadt") == ("", "")
     assert done("Dozent an der Hochschule für Technik") == ("", "")
+    # Volkshochschulen und Universitäten, die nicht nach einer einzelnen Stadt heißen (Karriereseiten, 28.12.2026)
+    for name in ("VHS Mittleres Taubertal", "VHS Detmold-Lemgo", "Universität Duisburg-Essen"):
+        assert done("Lehrkräfte DaZ / DaF gesucht", employer=name) == ("", ""), name
     keep = Job(source="Indeed", title="Lehrkraft Universität Kassel", url="https://x.de/k", place="Berlin")
     places.complete(keep); assert keep.place == "Berlin"
 

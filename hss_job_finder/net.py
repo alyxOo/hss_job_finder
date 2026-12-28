@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import gzip
 import logging
+import re
 import threading
 import time
 from collections.abc import Iterable
@@ -31,7 +32,24 @@ SLOW_HOSTS = {"www.goethe.de": 3.0, "goethe.de": 3.0, "www.daad.de": 3.0, "daad.
 
 
 class Blocked(requests.HTTPError):
-    """Die Seite hat weitere Abrufe abgelehnt (403/429). Für diesen Lauf nichts mehr abrufen."""
+    """Die Seite hat weitere Abrufe abgelehnt (403/429, Prüfseite). Für diesen Lauf nichts mehr abrufen."""
+
+
+# Prüfseiten, die mit HTTP 200 statt des Inhalts kommen (Kohlhammer, VHS Bern, 28.12.2026): fast kein Text, nur die Bitte zu warten
+WAITING = re.compile(r"während ihre anfrage geprüft wird|checking your browser|just a moment|nur einen moment|verify(?:ing)? (?:that )?you are (?:a )?human|"
+                     r"enable javascript and cookies to continue|überprüfung ihres browsers|your request is being (?:checked|verified)", re.I)
+WAITING_CHARS = 600
+# Eine HTML-Seite aus ein paar Zeichen ohne jeden Text ist eine Weiterleitung auf eine Prüfung (Carl Hanser, Zebus Berlin)
+EMPTY_HTML = re.compile(r"\s*(?:<!doctype html|<html|<head)", re.I)
+EMPTY_CHARS = 2000
+
+
+def is_waiting_page(html: str) -> bool:
+    waits, tiny = bool(WAITING.search(html)), len(html) < EMPTY_CHARS and bool(EMPTY_HTML.match(html))
+    if not waits and not tiny:
+        return False
+    text = " ".join(re.sub(r"<(script|style|noscript|title)\b.*?</\1>|<[^>]+>", " ", html, flags=re.S | re.I).split())
+    return len(text) < WAITING_CHARS if waits else not text
 
 
 def reason(error: Exception) -> str:
@@ -173,4 +191,11 @@ class Net:
         raise last_error
 
     def text(self, url: str, **kwargs) -> str:
-        return decode(self.get(url, **kwargs))
+        """Der Text einer Seite. Eine Prüfseite statt des Inhalts zählt wie eine Sperre, sonst sähe sie aus wie eine leere Liste."""
+        response = self.get(url, **kwargs)
+        text = decode(response)
+        if is_waiting_page(text):
+            host = urlparse(url).netloc
+            self.blocked.add(host)
+            raise Blocked(f"{host} zeigt eine Prüfseite statt des Inhalts, später erneut versuchen", response=response)
+        return text

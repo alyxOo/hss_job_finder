@@ -68,7 +68,8 @@ LING_STRONG = [
                r"lingüístic[ao]s?\b|linguistique|linguïst\w*|taalwetenschap\w*|"
                # Abteilungen des MPI für Psycholinguistik in Nijmegen
                r"psychology\s+of\s+language|multimodal\s+language|language\s+(?:evolution|comprehension|cognition)\b", I),
-    re.compile(r"sprachwissenschaft|sprachwissenschaftlich|germanistische\w*\s+(linguistik|sprachwissenschaft)", I),
+    re.compile(r"sprachwissenschaft|sprachwissenschaftlich|germanistische\w*\s+(linguistik|sprachwissenschaft)|"
+               r"abteilung\s+(?:grammatik|lexik|pragmatik)\b", I),  # Leibniz-Institut für Deutsche Sprache
     re.compile(r"\b(phonetik|phonetics|phonolog\w*|"
                r"soziolinguist\w*|sociolinguist\w*|psycholinguist\w*|neurolinguist\w*|korpuslinguist\w*|"
                r"corpus linguist\w*|dialektolog\w*|lexikograf\w*|lexikograph\w*|lexicograph\w*|"

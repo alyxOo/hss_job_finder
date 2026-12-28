@@ -72,6 +72,7 @@ class Job:
     tech_req: str = ""             # Textstelle, an der ein Technikfach verlangt wird (Technische Redaktion)
     tech_doc: bool = False         # Redaktionsstelle, die laut Anzeige technische Dokumentation schreibt
     remote: bool = False           # laut Quelle oder Anzeigentext vollständig ortsunabhängig
+    reused_url: bool = False       # die Adresse gehört nacheinander zu verschiedenen Anzeigen (IDS Mannheim: stelle1, stelle2)
     still_listed: bool = False     # steht auf der Karriereseite des Arbeitgebers, ist also noch offen, auch wenn sie älter ist
     sites: list[str] = field(default_factory=list)  # Orte des Arbeitgebers, gelten, wenn die Anzeige keinen nennt (geo.py)
     from_run: str = ""            # Datum, wenn die Stelle aus einem früheren Lauf übernommen wurde (Quelle ausgefallen)
@@ -98,10 +99,11 @@ class Job:
 
         Eine eigene URL je Stelle ist der beste Schlüssel. Zeigt die URL nur
         auf die Sammelseite (Anker oder gleiche Seite für mehrere Einträge),
-        zählt der Titel mit.
+        zählt der Titel mit, ebenso bei Adressen, die nacheinander zu
+        verschiedenen Anzeigen gehören (reused_url).
         """
         base = self.url
-        if "#" in self.url or not self.url:
+        if "#" in self.url or not self.url or self.reused_url:
             base = f"{self.url.split('#')[0]}|{self.title.lower()}"
         return hashlib.sha1(f"{self.source}|{base}".encode()).hexdigest()[:16]
 

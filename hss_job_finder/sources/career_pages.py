@@ -190,13 +190,13 @@ def wanted_in_text(html: str, url: str, source: str, country: str = "") -> Job |
     return None
 
 
-SITE = re.compile(r"\bStandorte?:?\s+([A-ZÄÖÜ][\w-]+(?:\s(?:am|an\sder|im|ob\sder)\s[A-ZÄÖÜ][\w-]+)?)")
+SITE = re.compile(r"\b(?:Standorte?:?|im\s+(?:Groß)?[Rr]aum)\s+([A-ZÄÖÜ][\w-]+(?:\s(?:am|an\sder|im|ob\sder)\s[A-ZÄÖÜ][\w-]+)?)")
 
 
 def place_of(s: Job, places: list[str]) -> str:
-    """Ort einer Anzeige: im Titel genannt ("[Standort Heilbronn]"), sonst einer der Orte des Trägers aus Titel oder Kurztext, sonst
-    sein einziger Ort. Nennt niemand den Ort, bleibt er leer. Dann suchen ihn später die Anzeige und das Ortsverzeichnis (geo.py), und
-    wenn auch die nichts finden, gelten die Orte des Trägers (sites)."""
+    """Ort einer Anzeige: im Titel genannt ("[Standort Heilbronn]", "im Raum Ohrdruf"), sonst einer der Orte des Trägers aus Titel oder
+    Kurztext, sonst sein einziger Ort. Nennt niemand den Ort, bleibt er leer. Dann suchen ihn später die Anzeige und das Ortsverzeichnis
+    (geo.py), und wenn auch die nichts finden, gelten die Orte des Trägers (sites)."""
     site = SITE.search(s.title)
     if site:
         return site[1]

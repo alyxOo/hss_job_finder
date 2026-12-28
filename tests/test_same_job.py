@@ -304,3 +304,26 @@ def test_two_research_posts_of_one_university_stay_apart():
     c = Job(source="Arbeitsagentur", employer="Universität Trier", title=title + " Anglistische Linguistik", url="https://aa.de/1", place="Trier")
     d = Job(source="Universität Trier", employer="Universität Trier", title=title + " Anglistische Linguistik", url="https://t.de/a51.pdf", place="Trier")
     assert len(bundle([c, d])) == 1
+
+
+@pytest.mark.parametrize("a, b, one", [
+    # Lauf vom 28.12.2026: Karriereseite der Hochschule und Arbeitsagentur oder Indeed nennen denselben Arbeitgeber verschieden
+    (("TU Braunschweig, Verwaltung", "Lehrkraft für besondere Aufgaben (m/w/d) Deutsch als Fremdsprache", "TU Braunschweig", "Braunschweig"),
+     ("Arbeitsagentur", "12.29-130/26 Lehrkraft für besondere Aufgaben (m/w/d) Deutsch als Fremdsprache", "Technische Universität Braunschweig", "Braunschweig"), True),
+    (("Universität Gießen", "Wissenschaftliche/r Mitarbeiter/in (m/w/d) Deutsch als Zweitsprache", "Universität Gießen", "Gießen"),
+     ("Arbeitsagentur", "Wissenschaftliche/r Mitarbeiter/in (m/w/d) Deutsch als Zweitsprache", "Justus-Liebig-Universität", "Gießen, Lahn"), True),
+    (("BTU Cottbus-Senftenberg", "Redakteur*in (m/w/d) Standortkommunikation", "BTU Cottbus-Senftenberg", "Senftenberg"),
+     ("Indeed", "Redakteur*in (m/w/d) Standortkommunikation", "Landesregierung Brandenburg", "Senftenberg, BB, Germany"), True),
+    (("Arbeitsagentur", "Gehobene Redakteurin (m/w/d) 2298", "MDR- Mitteldeutscher Rundfunk", "Erfurt"),
+     ("Indeed", "Gehobene Redakteurin (m/w/d)", "Mitteldeutscher Rundfunk", "Erfurt, TH, Germany"), True),
+    # Zwei Universitäten in einer Stadt, zwei Jahrgänge, zwei Behörden
+    (("Freie Universität Berlin", "Wissenschaftliche*r Mitarbeiter*in Linguistik", "Freie Universität Berlin", "Berlin"),
+     ("Humboldt-Universität", "Wissenschaftliche*r Mitarbeiter*in Linguistik", "Humboldt-Universität zu Berlin", "Berlin"), False),
+    (("ActiLingua Academy", "Deutschlehrer:in Summer Camp 2026", "ActiLingua Academy", "Wien"),
+     ("Indeed", "Deutschlehrer:in Summer Camp 2027", "ActiLingua Academy", "Wien"), False),
+    (("Arbeitsagentur", "Redakteur*in Standortkommunikation", "Stadt Senftenberg Wirtschaftsförderung GmbH", "Senftenberg"),
+     ("Indeed", "Redakteur*in Standortkommunikation", "Lausitz Energie AG", "Senftenberg, BB, Germany"), False),
+])
+def test_names_of_universities_and_public_employers(a, b, one):
+    pair = [job(*a, url="https://a.example/1"), job(*b, url="https://b.example/1")]
+    assert (len(bundle(pair)) == 1) is one

@@ -299,14 +299,13 @@ sources:
   # trusted: true, wenn auf der Seite nur DaF-Angebote stehen.
   # area: daf / linguistics / computational_linguistics, dann wird die Seite nur für diesen Bereich gelesen.
   # mode: change meldet nur, dass sich die Seite geändert hat.
+  # reused_addresses: true, wenn dieselbe Adresse nacheinander zu verschiedenen Anzeigen gehört (IDS Mannheim).
   pages:
     enabled: true
     list:
       - name: Uni Göttingen, Interkulturelle Germanistik
         url: https://www.uni-goettingen.de/de/441836.html
-      - name: Uni Göttingen, Lektorat DaF
-        url: https://uni-goettingen.de/de/546554.html
-        area: daf
+        skip_titles: "^interessant für"  # Verweis auf das Lektorat DaF, dessen Seite in career_pages.yaml steht
       - name: TU Dresden, DaZ/DaF
         url: https://tu-dresden.de/gsw/slk/germanistik/daz-daf/studium/stellenangebote
         area: daf
@@ -1154,8 +1153,11 @@ sources:
       - name: IDS Mannheim, Stellenausschreibungen
         employer: Leibniz-Institut für Deutsche Sprache (IDS)
         url: https://www.ids-mannheim.de/org/karriere/stellen/
-        mode: change
+        link_contains: /org/karriere/stellen/stelle
+        reused_addresses: true  # /stelle1/ gehört nacheinander zu verschiedenen Anzeigen, deshalb zählt der Titel mit
         area: linguistics
+        country: Deutschland
+        place: Mannheim
       - name: PAD Fremdsprachenassistenz
         employer: Pädagogischer Austauschdienst (PAD)
         url: https://www.kmk-pad.org/programme/fremdsprachenassistenz/fsa-programm-fuer-studierende-aus-deutschland

@@ -83,6 +83,23 @@ def _title_in_card(a: Tag) -> str:
     return normalize_text(heading.get_text(" ")) if heading is not None else ""
 
 
+def _card_heading(a: Tag) -> tuple[str, str]:
+    """(Überschrift, Text) der Karte um einen Link ohne eigenen Titel: ein leerer Link über der ganzen Karte (hochschul-job.de) oder
+    "mehr erfahren". Nur, wenn die Karte genau eine Überschrift und genau einen solchen Link hat."""
+    for box in a.parents:
+        if not isinstance(box, Tag) or box.name in ("main", "body", "html", "ul", "ol", "section", "table", "tbody", "tr"):
+            break
+        headings = box.find_all(["h2", "h3", "h4", "h5"])
+        if not headings:
+            continue
+        untitled = [x for x in box.find_all("a", href=True) if not x["href"].startswith(("#", "mailto:", "tel:", "javascript:"))
+                    and (not (text := normalize_text(x.get_text(" "))) or MEANINGLESS.match(text))]
+        if len(headings) > 1 or len({x["href"] for x in untitled}) > 1:
+            break
+        return normalize_text(headings[0].get_text(" ")), normalize_text(box.get_text(" "))
+    return "", ""
+
+
 WORD = re.compile(r"[^\W\d_]{5,}")
 
 
@@ -155,6 +172,10 @@ def candidates(html: str, base_url: str) -> list[tuple[str, str, str]]:
         row_title, row_text = _row_title(a, link_text)
         if row_title:
             environment, link_text = row_text, row_title
+        if not link_text or MEANINGLESS.match(link_text):
+            beside, card_text = _card_heading(a)
+            if len(beside) >= 6:
+                environment, link_text = card_text, beside
         if not link_text or MEANINGLESS.match(link_text) or len(link_text) < 6:
             if not environment:
                 continue
@@ -323,7 +344,7 @@ def jobs_from_links(html: str, url: str, source: str, link_contains: str, truste
         label = normalize_text(a.get("title") or "")
         label = "" if TECHNICAL_NAME.match(label) else label
         title = label or (normalize_text(heading.get_text(" ")) if heading else "") or END_NOTE.sub("", text)
-        title = FILE_NUMBER.sub("", without_articles(CARD_DETAILS.sub("", CARD_PREFIX.sub("", title))))
+        title = AD_NUMBER.sub("", FILE_NUMBER.sub("", without_articles(CARD_DETAILS.sub("", CARD_PREFIX.sub("", title)))))
         title = READ_MORE.sub("", title)  # telc: title="Mehr erfahren Redakteur Testentwicklung (m/w/d)"
         text = title if READ_MORE.sub("", text) == title else text  # Zoll: "Externer Link Mitarbeit Zollzahlstelle"
         title = GENDER_NOTE.sub(r"(\1)", title)
@@ -352,12 +373,13 @@ def jobs_from_links(html: str, url: str, source: str, link_contains: str, truste
         if len(title) < 6 or target in seen or GENERIC_LINK.match(title):
             continue
         seen.add(target)
-        context = text if text != title and not view else ""
+        # Der Linktext nennt nur dann mehr als den Titel, wenn neben Artikel und Kennziffer noch etwas bleibt
+        context = text if title not in (text, AD_NUMBER.sub("", without_articles(text))) and not view else ""
         employer = date_text = ""
         if not context:
             # Tabellen- und Listenzeilen (Umantis), Karten (Jobware) und Kacheln (Klett): Ort und Art stehen
             # neben dem Link in derselben Zeile
-            row = card if card is not None else a.find_parent(["tr", "li", "article"])
+            row = card if card is not None else a.find_parent(["tr", "li", "article"]) or a.find_parent("p")
             row_text = _until_next_job(row, a, link_contains, title) if row is not None else ""
             context = row_text if row_text != title and len(row_text) <= 600 else ""
             if context:
@@ -596,7 +618,7 @@ GENDER_NOTE = re.compile(r"\(([mwd]/[mwd]/[mwd])\s*\(\s*(?:männlich|weiblich|di
 CARD_PREFIX = re.compile(r"^(?:(?:stellenangebot|stellenausschreibung)(?:\s*:\s*|\s+(?=(?-i:[A-ZÄÖÜ])))|aktuell\s+(?=\d{1,2}\.)|(?:der|die|das)\s+[^.:]{3,40}?\s+sucht\s+(?:dich|sie)\s+als\s+)", re.I)
 # BAMF: "mehrere Entscheiderinnen bzw. Entscheider (w/m/d) Stuttgart-Weilimdorf BAMF-2026-311". Der Artikel zählt nur
 # kleingeschrieben, "Eine Welt" bleibt stehen.
-ARTICLE = re.compile(r"^(?:mehrere|einen?|ein)\s+(?=[A-ZÄÖÜ])")
+ARTICLE = re.compile(r"^(?:eine\s+)?Stelle\s+als\s+|^(?:mehrere|einen?|ein)\s+(?=[A-ZÄÖÜ])")  # "eine Stelle als wissenschaftliche/r …" (IDS)
 SECOND_ARTICLE = re.compile(r"(?<=\w)(\s*/\s*|\s+(?:bzw\.|oder)\s+)(?:einen?|ein)\s+(?=[A-ZÄÖÜ])")
 FILE_NUMBER = re.compile(r"[\s,]+[A-ZÄÖÜ]{2,6}-20\d\d-\d{1,5}$")
 CARD_DETAILS = re.compile(r"\s*(?:arbeitsbeginn|bewerbungsfrist|einsatzort|dienstort)\s*:.*$", re.I)
@@ -901,6 +923,7 @@ def jobs_in(net: Net, html: str, entry_cfg: dict, state: dict, today: date | Non
         if entry_cfg.get("employer_in_title"):
             split_employer_title(s, today or date.today())
         fill_from_source(s, entry_cfg)
+        s.reused_url = bool(entry_cfg.get("reused_addresses"))
         s.field = entry_cfg.get("field", "")  # field: geo, Seiten für die Kulturgeographie
         # read_ads: false (Glassdoor, service.bund.de): nur die Suchseite abrufen, nicht jede Anzeige.
         # Der Kurztext der Karte gilt als Anzeigentext, damit niemand die Anzeige selbst abruft.

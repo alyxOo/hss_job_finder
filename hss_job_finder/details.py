@@ -227,6 +227,14 @@ def _with_other_page(net: Net, posting: Job, text: str, html: str) -> str:
     return f"{text}\n{more}".strip()[:MAX_CHARS]
 
 
+# Eine Anzeige, die auf eine Anmeldung führt, kann niemand mehr lesen (alte Dateien der Uni Gießen, 28.12.2026)
+LOGIN = re.compile(r"/(?:login|log-in|signin|sign-in|cas|idp|sso)(?:[/?]|$)", re.I)
+
+
+class LoginNeeded(Exception):
+    pass
+
+
 def fetch_text(net: Net, posting: Job) -> str:
     url = posting.url
     if url.startswith(ba.DETAIL_URL):
@@ -236,6 +244,8 @@ def fetch_text(net: Net, posting: Job) -> str:
     if url.startswith(eures.PAGE_URL.split("{", 1)[0]):
         return eures.ad_text(net, url)
     response = net.get(url)
+    if LOGIN.search(getattr(response, "url", "") or "") and not LOGIN.search(url):
+        raise LoginNeeded(response.url)
     kind = response.headers.get("Content-Type", "")
     if url.lower().endswith(".pdf") or "pdf" in kind:
         return pdf_text(response.content)
@@ -317,6 +327,9 @@ def _fetch_parallel(net: Net, postings: list[Job], threads: int,
             return fetch_text(net, s)
         except Blocked:
             return ""
+        except LoginNeeded:
+            log.info("Anzeige nur mit Anmeldung lesbar: %s", s.url)
+            return DEAD
         except Exception as e:  # noqa: BLE001  ein unlesbarer Anhang soll den Lauf nicht stoppen
             status = getattr(getattr(e, "response", None), "status_code", None)
             if status in GONE:

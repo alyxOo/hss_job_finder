@@ -45,6 +45,9 @@ NOT_A_CITY = {"Deutschland", "Europa", "Bayern", "Hessen", "Sachsen", "Thüringe
               "Die", "Der", "Das", "Den", "Dem", "Ein", "Eine", "Wir", "Sie", "Ihr", "Ihre", "Unser", "Unsere", "Und", "Oder",
               "Für", "Mit", "Bei", "Im", "In", "Am", "An", "Zum", "Zur", "Als", "Sind", "Ist", "Es", "Bitte", "Hier", "Jetzt",
               "Neu", "Mehr", "Stellen", "Kontakt", "Hauptverwaltung", "IB-Freiwilligendienste",
+              # Volkshochschulen und Universitäten für mehrere Städte ("VHS Mittleres Taubertal")
+              "Mittleres", "Oberes", "Unteres", "Südliches", "Nördliches", "Landkreis", "Kreis", "Detmold-Lemgo", "Duisburg-Essen", "Erlangen-Nürnberg",
+              "Halle-Wittenberg", "Cottbus-Senftenberg", "Koblenz-Landau", "Kaiserslautern-Landau", "Eichstätt-Ingolstadt",
               # Hochschulen, die nicht nach einer Stadt heißen
               "Baden-Württemberg", "Nordrhein-Westfalen", "Schleswig-Holstein", "Rheinland-Pfalz", "Sachsen-Anhalt", "Mecklenburg-Vorpommern", "Rheinland",
               "Fresenius", "Macromedia", "Bonn-Rhein", "Ruhr", "Ruhr-West", "Niederrhein", "Rhein", "Rhein-Main", "Rhein-Waal", "Bonn-Rhein-Sieg", "Mittelhessen",

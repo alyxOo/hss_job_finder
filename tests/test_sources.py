@@ -246,6 +246,30 @@ def test_net_merkt_block(monkeypatch):
     assert calls == ["https://www.goethe.de/a"]
 
 
+def test_a_waiting_page_counts_as_blocked(monkeypatch):
+    """Kohlhammer und die VHS Bern zeigen GitHub manchmal mit HTTP 200 nur eine Wartseite. Bis 28.12.2026 sah das aus wie eine leere Liste."""
+    from hss_job_finder import net as net_module
+
+    def answer(body):
+        r = requests.Response(); r.status_code = 200; r.url = "https://www.kohlhammer.de/karriere"
+        r._content, r.encoding, r.headers["Content-Type"] = body.encode(), "utf-8", "text/html"
+        return r
+    waiting = "<html><head><title>Einen Moment bitte</title><style>" + "x" * 3000 + "</style></head><body><h1>Einen Moment bitte …</h1><div>Loader</div>" \
+              "<p>Bitte warten Sie, während Ihre Anfrage geprüft wird …</p></body></html>"
+    article = "<html><body><p>Checking your browser: Was diese Meldung bedeutet.</p>" + "<p>Wir erklären, wie Prüfseiten im Netz arbeiten.</p>" * 40 + "</body></html>"
+    n = net_module.Net(pause=0)
+    monkeypatch.setattr(n.session, "get", lambda url, **kw: answer(article))
+    assert "Prüfseiten" in n.text("https://www.kohlhammer.de/karriere")
+    monkeypatch.setattr(n.session, "get", lambda url, **kw: answer(waiting))
+    with pytest.raises(net_module.Blocked, match="Prüfseite"):
+        n.text("https://www.kohlhammer.de/karriere")
+    assert "www.kohlhammer.de" in n.blocked
+    # Carl Hanser, Zebus Berlin: 170 Zeichen HTML ohne Text, beim nächsten Abruf wieder die ganze Seite
+    assert net_module.is_waiting_page('<html><head><link rel="icon" href="data:;"><meta http-equiv="refresh" content="0;/.well-known/x/?r=%2Fjobs"></meta></head></html>')
+    assert not net_module.is_waiting_page("<html><body><p>Zurzeit keine offenen Stellen.</p></body></html>")
+    assert not net_module.is_waiting_page('<?xml version="1.0"?><rss><channel></channel></rss>') and not net_module.is_waiting_page("")
+
+
 def test_net_fragt_heute_gesperrte_seiten_nicht_wieder(monkeypatch):
     # Hat eine Seite heute in einem früheren Lauf gesperrt, bekommt sie bis morgen keinen Abruf mehr.
     # "gesperrt" muss in der Meldung stehen, sonst fehlen bei Goethe die Ersatzlinks im Bericht.

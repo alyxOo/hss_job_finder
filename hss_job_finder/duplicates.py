@@ -41,6 +41,10 @@ LONG_TITLE_WORDS = 5   # ab so vielen Wörtern (ohne Füllwörter) gilt ein Tite
 REFERENCE = re.compile(r"\b(?:kennziffer|kennzahl|referenznummer|ref\.?-?\s?nr\.?|job-?id|ausschreibungs-?id|stellen-?id)\b\W*(.*)$", re.I)
 
 
+# Dieselbe Kennung ohne ein Wort davor: "12.29-130/26 Lehrkraft ...", "Gehobene Redakteurin 2298". Eine Jahreszahl gehört zum Titel.
+LOOSE_NUMBER = re.compile(r"^\W*\d[\w./-]*[./-]\d[\w./-]*\s+|\s+(?!20\d\d\s*$)\d{4,}\s*$")
+
+
 def _other_reference(a: Job, b: Job) -> bool:
     numbers = [re.sub(r"\W+", "", m[1].lower()) for s in (a, b) if (m := REFERENCE.search(s.title))]
     return len(numbers) == 2 and numbers[0] != numbers[1]
@@ -55,7 +59,7 @@ def title_key(title: str) -> str:
     t = re.sub(r"(ent|ant|ist|eur|og|er|or)in\b", r"\1", t)       # Referentin, Linguistin, Lehrerin
     t = re.sub(r"(?<=kräfte)n\b", "", t)  # "Wir suchen Honorarkräfte", "Bewerbung von Honorarkräften"
     t = re.sub(r"[’'`´]", "", t)
-    t = REFERENCE.sub(" ", t)
+    t = REFERENCE.sub(" ", LOOSE_NUMBER.sub(" ", t))
     t = re.sub(r"\bwiss(?:\.|\b|enschaftliche[rnms]?\b)", "wissenschaftlich", t)
     t = re.sub(r"[^\wäöüß]+", " ", t)
     words = [w for w in t.split() if w not in FILLER_WORDS]
@@ -67,6 +71,7 @@ def title_key(title: str) -> str:
 SHORT_NAMES = [(re.compile(long, re.I), short) for long, short in (
     (r"industrie-?\s+und\s+handelskammer(?:\s+(?:zu|für))?", "ihk"), (r"handwerkskammer", "hwk"), (r"deutsche[sn]?\s+rote[sn]?\s+kreuz(?:es)?", "drk"),
     (r"arbeiterwohlfahrt", "awo"), (r"volkshochschule", "vhs"), (r"landeshauptstadt", "stadt"), (r"internationaler\s+bund", "ib"),
+    (r"technische\s+universität", "tu"), (r"technische\s+hochschule", "th"), (r"fachhochschule", "fh"), (r"pädagogische\s+hochschule", "ph"),
     (r"christliche[sr]?\s+jugenddorfwerk\s+deutschlands?", "cjd"), (r"berufsfortbildungswerk", "bfw"),
     (r"deutsche\s+schillergesellschaft|deutsches\s+literaturarchiv(?:\s+marbach)?", "dla"),
     (r".*\braabe\b.*", "ernst klett"),  # Raabe gehört zur Klett Gruppe
@@ -134,6 +139,23 @@ COMMON_NAME = re.compile(r"^(?:institut\w*|schulen?|schule|sprachschule|akademie
                          r"\w*wissenschaft\w*|technisch\w*|klinik\w*|krankenhaus|kirche\w*|stadtwerke|werke|holding|deutscher?)$")
 
 
+# In diesen Städten gibt es mehrere Universitäten, "Universität" im Namen genügt dort nicht
+SEVERAL_UNIVERSITIES = {"berlin", "münchen", "hamburg", "stuttgart", "frankfurt", "köln", "hannover", "dresden", "wien", "graz", "linz", "salzburg",
+                        "innsbruck", "zürich", "lausanne", "paris", "lyon", "brüssel", "amsterdam", "potsdam", "bonn"}
+# Indeed nennt bei Stellen von Hochschulen und Behörden manchmal das Land als Arbeitgeber
+STATE = re.compile(r"^(?:Landesregierung|Freistaat|Land)\s+[A-ZÄÖÜ]")
+PUBLIC_BODY = re.compile(r"universität|hochschule|\b(?:tu|btu|th|fh|ph|rwth|haw)\b|ministerium|landesamt|landesbetrieb|museum|bibliothek|archiv", re.I)
+
+
+def _same_public_employer(a: Job, b: Job) -> bool:
+    """"Universität Gießen" und "Justus-Liebig-Universität" am selben Ort, "Landesregierung Brandenburg" und "BTU Cottbus"."""
+    names = [s.employer or "" for s in (a, b)]
+    town = place_key(a.place)
+    if all(re.search(r"universität", n, re.I) for n in names) and town not in SEVERAL_UNIVERSITIES:
+        return any(re.fullmatch(rf"universität\s+(?:zu\s+)?{re.escape(town)}\W*", n, re.I) for n in names)
+    return any(STATE.search(x) and PUBLIC_BODY.search(y) for x, y in (names, names[::-1]))
+
+
 def _related_employers(a: Job, b: Job) -> bool:
     """Zwei Schreibweisen desselben Arbeitgebers: ein gemeinsames eigenes Wort ("Lehmbaugruppe", "Auslandsbeziehungen"),
     dasselbe Kürzel am Anfang ("SIS ...") oder eine Abkürzung ("Ijf" für "Initiative Junge Forscherinnen und Forscher").
@@ -191,7 +213,7 @@ def _matches(a: Job, b: Job) -> bool:
         short, long = sorted((emp_a, emp_b), key=len)
         if emp_a == emp_b or _compact(a.employer) == _compact(b.employer) or long.startswith(short + " "):
             return True
-        return (same_place or len(words) >= LONG_TITLE_WORDS) and _related_employers(a, b)
+        return (same_place or len(words) >= LONG_TITLE_WORDS) and _related_employers(a, b) or same_place and _same_public_employer(a, b)
     if same_place:
         return True
     # Einer Seite fehlt der Arbeitgeber. Der Titel nennt den Ort selbst ("... in Hatzfeld (Eder)", "..., Verlag, Berlin")
