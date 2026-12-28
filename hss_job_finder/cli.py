@@ -312,7 +312,9 @@ def manual_jobs(files: list[str], today: date | None = None, read_now: set[str] 
             if e.get("details"):
                 # Dieselbe Adresse in zwei Listen (eigene Liste und Skript): beide Angaben zählen, die spätere geht vor
                 MANUAL_DETAILS[e["url"]] = {**MANUAL_DETAILS.get(e["url"], {}), **e["details"]}
-            found.append(Job(source=e.get("source") or data.get("source", "Handliste"), title=pages.READ_MORE.sub("", e["title"]), url=e["url"],
+            title = pages.READ_MORE.sub("", e["title"])  # die Liste des Skripts kann noch mit älteren Regeln entstanden sein
+            title = pages.clean_title(title) if path.name == LOCAL_LIST else title
+            found.append(Job(source=e.get("source") or data.get("source", "Handliste"), title=title, url=e["url"],
                              country=e.get("country", ""), place="" if e.get("place") in NOT_A_CITY else e.get("place", ""),
                              trusted=True, manual=True,
                              employer=e.get("employer", ""), date_text=e.get("date", ""),

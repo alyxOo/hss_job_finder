@@ -102,7 +102,7 @@ _STOP = re.compile(r"(?<!\bggf)(?<!\bbzw)(?<!\bca)(?<!\bevtl)(?<!\binkl)(?<!\bmi
                    r"(?<!\bo\.ä)(?<!\bdr)(?<!\bprof)(?<!\bm\.a)(?<!\bb\.a)(?<!\bm\.sc)(?<!\bb\.sc)(?<!\bph\.d)(?<!\b[bm])(?<!\b[bm]\.\sa)(?<!\b\d)[.](?=\s|$)|"
                    r"[;!?•\n](?=\s|$)", I)
 SOFT = re.compile(r"von vorteil|wünschenswert|erwünscht|idealerweise|gerne gesehen|ein plus|vorteilhaft|nicht\s+(zwingend|unbedingt)|"
-                  r"\bggf\.?|gegebenenfalls|falls\s+vorhanden|sofern\s+vorhanden|if\s+applicable|if\s+available|"
+                  r"\bggf\.?|gegebenenfalls|falls\s+vorhanden|sofern\s+vorhanden|if\s+applicable|if\s+available|\boptional\b|"
                   r"kein(e)?\s+(muss|voraussetzung)|bereitschaft|zu\s+erwerben|nachzuholen|desirable|preferred|preferably|an advantage|a plus|\bideally\b|"
                   r"not\s+(required|necessary|essential)|willing(ness)? to", I)
 STUDENTS = re.compile(r"studierende|student\w*|immatrikul\w*|eingeschrieben|enrolled|derzeit|currently\s+(pursuing|enrolled|studying)|"

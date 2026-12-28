@@ -479,3 +479,12 @@ def test_second_bundle_keeps_earlier_bundles():
     c.employer, c.place = "Edel", "München"                  # nach dem Lesen der Anzeige
     second = bundle(first)
     assert len(second) == 1 and {o["url"] for o in second[0].others} | {second[0].url} == {"i", "g", "b"}
+
+
+@pytest.mark.parametrize("employer,city", [
+    ("University of Vienna", "Vienna"), ("University of Leeds", "Leeds"),
+    ("Hankuk University of Foreign Studies", ""), ("Breda University of Applied Sciences", ""), ("University of Fine Arts", ""),
+])
+def test_the_subject_of_a_university_is_not_its_city(employer, city):
+    from hss_job_finder import places
+    assert places.from_institution(employer)[0] == city

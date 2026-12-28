@@ -263,7 +263,8 @@ AD_NUMBER = re.compile(r"\s*\[V?\d{5,}\]\s*$|\s+[A-Z]{2,5}\d{4}-\d{1,3}\s*$|"
                        r"\s*\((?:Kennziffer|Kennzahl|Kenn-?Nr\.?|Ref\.?(?:-?\s?Nr\.?)?)\s*:?\s?[^()]{2,25}\)\s*$", re.I)
 # "Stellenanzeige:" oder eine Kennziffer davor: "41/13 - Koordinator:in" (Stadt Chemnitz), "248/2027 Wissenschaftliche" (Uni Magdeburg)
 # "T546-2026 — Projektmitarbeiter:in" (TU Darmstadt, Uni Frankfurt)
-AD_TITLE_PREFIX = re.compile(r"^(?:(?:stellenanzeige|stellenausschreibung|stellenangebot)\s*:\s*|\d{2}(?:-\d{1,2})?/\d{1,4}\s+[-–]\s+|"
+AD_TITLE_PREFIX = re.compile(r"^(?:(?:stellenanzeige|stellenausschreibung|stellenangebot)\s*(?::\s*|\s(?=(?:Lehr|Dozent|Sprach|Honorar|Vertrags|Mitarbeit|"
+                             r"Wissenschaftlich|Akademisch|Referent|Redakt|Volont|Projekt|Prakti|Leit)))|\d{2}(?:-\d{1,2})?/\d{1,4}\s+[-–]\s+|"
                              r"\d{1,4}/20\d\d\s+|[A-Z]{1,2}\d{1,4}-20\d\d\s+[—–-]\s+)(?=[^\W\d_])", re.I)
 LEADING_SIGN = re.compile(r"^[+•·»>–-]+\s+")
 
@@ -863,7 +864,7 @@ EMPLOYER_TITLE = re.compile(r"^(?P<employer>[^:]{2,120}):\s+(?P<title>.+?)(?:,\s
 SEEKING_TITLE = re.compile(
     r"^(?:(?:Die|Das|Der)\s+)?(?P<employer>.{4,120}?)\s+sucht\s+(?:(?:ab\s+sofort|sofort|(?:ab|zum|im)\s+(?:\d{1,2}\.\s?\d{1,2}\.\s?20\d\d|"
     r"[A-ZÄÖÜ][a-zäöü]+(?:\s+20\d\d)?))\s+)?(?:eine(?:\*n|:n|n|r)?\s+|ein\s+|mehrere\s+)?(?P<title>.{6,}?)"
-    r"(?:,?\s*Bewerbungs(?:frist|schluss):?\s*(?P<deadline>\d{1,2}\.\s?\d{1,2}\.\s?(?:20)?\d\d))?\W*$")
+    r"(?:,?\s*Bewerbungs(?:frist|schluss):?\s*(?P<deadline>\d{1,2}\.\s?\d{1,2}\.\s?(?:20)?\d\d))?[\s,;.]*$")
 
 
 def split_employer_title(s: Job, today: date) -> None:

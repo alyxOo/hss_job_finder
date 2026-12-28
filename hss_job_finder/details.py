@@ -212,7 +212,8 @@ AD_FILE = re.compile(r"ausschreib|stelle|\bjobs?\b|position|vacan|vacat|postdoc|
 NOT_THE_AD = re.compile(r"datenschutz|privacy|dsgvo|gdpr|formular|application\s*form|satzung|flyer|brosch|leitfaden|tarif|vergütung|besoldung", re.I)
 
 
-PDF_LINK = re.compile(r"\.pdf$|[?&]file(?:name)?=[^&]*\.pdf(?:&|$)", re.I)  # auch "/download/c5d0_en?filename=DGT%20COM%202118.pdf" (EU Careers)
+FILE_LINK = re.compile(r"\.(?:pdf|docx)$|[?&]file(?:name)?=[^&]*\.pdf(?:&|$)", re.I)  # auch "/download/c5d0_en?filename=DGT%20COM%202118.pdf" (EU Careers)
+CLOUD_FILE = re.compile(r"(?:/index\.php)?/s/[A-Za-z0-9]{8,32}/?$")  # ownCloud und Nextcloud: Die Datei liegt unter "/download"
 # Links, die eine Meldung zur eigentlichen Ausschreibung führen: die Adresse selbst als Linktext (FaDaF), "Originalinserat anzeigen"
 # (Börsenblatt), "Bekijk Engelstalige vacature" (Erasmus-Universität), "Zur vollständigen Stellenausschreibung"
 TO_THE_AD = re.compile(
@@ -241,13 +242,15 @@ def _other_page(html: str, url: str) -> str:
     here = urlparse(url)
     links = [(a, normalize_text(a.get_text(" ")), urljoin(url, a["href"].strip())) for a in soup.find_all("a", href=True)]
     printed = next((href for _, _, href in links if "/candidate/job/print/" in href and urlparse(href).netloc == here.netloc), "")
-    files = list(dict.fromkeys(href for _, text, href in links if urlparse(href).netloc == here.netloc and PDF_LINK.search(href.split("#")[0])
+    files = list(dict.fromkeys(href for _, text, href in links if urlparse(href).netloc == here.netloc and FILE_LINK.search(href.split("#")[0])
                                and not NOT_THE_AD.search(unquote(f"{text} {href}"))))
     named = [f for f in files if AD_FILE.search(f)]
     if printed or named or len(files) == 1:
         return printed or (named or files)[0]
     for a, text, href in links:
         target = urlparse(href)
+        if TO_THE_AD.search(text) and CLOUD_FILE.search(target.path):
+            return f"{href.split('?')[0].rstrip('/')}/download"
         if (TO_THE_AD.search(text) and target.scheme in ("http", "https") and href.split("#")[0] != url.split("#")[0] and _names_one_ad(href)
                 and not NO_AD_HOST.search(target.netloc) and not a.find_parent(["nav", "footer"])
                 and not NOT_THE_AD.search(unquote(href)) and not APPLICATION.search(target.path)):
@@ -271,8 +274,12 @@ def _with_other_page(net: Net, posting: Job, text: str, html: str) -> str:
             return text
         response = net.get(other)
         # am Inhalt erkannt: Die Druckansicht von onlyfy ist ein PDF, ihre Adresse endet aber nicht auf .pdf
-        is_file = response.content.startswith(b"%PDF")
-        more = pdf_text(response.content) if is_file else page_text(posting, decode(response) if elsewhere else response.text)
+        if response.content.startswith(b"%PDF"):
+            more = pdf_text(response.content)
+        elif response.content.startswith(b"PK"):  # Word
+            more = docx_text(response.content)
+        else:
+            more = page_text(posting, decode(response) if elsewhere else response.text)
     except Exception as e:  # noqa: BLE001  die Meldung selbst ist gelesen, der Anhang ist nur eine Ergänzung
         log.info("Anhang nicht lesbar: %s (%s)", other, type(e).__name__)
         return text

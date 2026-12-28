@@ -1,13 +1,15 @@
 # Von Hand recherchierte Stellen, die keine Quelle des Tools liefert (zum Beispiel Daueraufrufe ohne einzelne
 # Anzeigen). Einträge verfallen keep_days Tage nach checked (oder nach ihrem eigenen Datum seen). Recherche-Ergebnisse
 # kommen hierher statt in den Chat. Ansprechpersonen und E-Mail-Adressen stehen nur auf der verlinkten Seite.
+# Liest das Tool eine dieser Seiten inzwischen selbst (career_pages.yaml), steht hier dieselbe Adresse wie dort, samt dem Teil hinter #.
+# So wird daraus eine Stelle, und die Angaben unter details gelten.
 source: Handliste
 checked: '2026-12-23'
 keep_days: 45
 jobs:
   # Sprachschulen und Volkshochschulen im Raum Stuttgart (geprüft 23.12.2026)
   - title: Sprachtrainer/in für Deutsch (DaF), Stuttgart und Ludwigsburg
-    url: https://www.inlingua-stuttgart.de/inlingua-stuttgart/jobs.html
+    url: https://www.inlingua-stuttgart.de/inlingua-stuttgart/jobs.html#sprachtrainer-in-f-r-deutsch-daf-auf-honorarbasis
     source: inlingua Stuttgart
     employer: inlingua Stuttgart
     country: Deutschland
@@ -34,7 +36,7 @@ jobs:
       ad_language: de
       degree_fit: {ling: [own, "Studium im sprachlichen Bereich, (Zusatz)ausbildung in DaF"]}
   - title: Freiberufliche Dozenten Deutsch (DaZ), Onlinekurse der vhs Böblingen-Sindelfingen
-    url: https://www.vhs-aktuell.de/jobs#deutsch-online
+    url: https://www.vhs-aktuell.de/jobs#freiberufliche-dozenten-m-w-d-f-r-onlinekurse-deutsch-als-fr
     source: vhs Böblingen-Sindelfingen
     employer: vhs Böblingen-Sindelfingen
     country: Deutschland
@@ -46,7 +48,7 @@ jobs:
       ad_language: de
       degree_fit: {ling: [any, "Onlinekurse, eine BAMF-Zulassung ist nicht nötig"]}
   - title: Freiberufliche Dozenten Deutsch (DaZ), Integrationskurse in Böblingen und Sindelfingen
-    url: https://www.vhs-aktuell.de/jobs#deutsch-praesenz
+    url: https://www.vhs-aktuell.de/jobs#freiberufliche-dozenten-m-w-d-f-r-deutsch-als-fremd-zweitspr
     source: vhs Böblingen-Sindelfingen
     employer: vhs Böblingen-Sindelfingen
     country: Deutschland
@@ -73,7 +75,7 @@ jobs:
       ad_language: de
       degree_fit: {ling: [any, "Abgeschlossenes Studium reicht, Personen mit Lehramt gehen vor"]}
   - title: Freiberufliche Lehrkräfte (m/w/d) für Deutsch als Fremdsprache, Humboldt-Institut
-    url: https://www.humboldt-institut.org/das-institut/stellenangebote/
+    url: https://www.humboldt-institut.org/das-institut/stellenangebote/#freiberufliche-lehrkr-fte-m-w-d-f-r-deutsch-als-fremdsprache
     source: Humboldt-Institut
     employer: Humboldt-Institut
     country: Deutschland

@@ -109,7 +109,12 @@ manual_files: [data/browser.yaml, manual_jobs.yaml]
 filter:
   # Eigene Ausschlüsse als reguläre Ausdrücke, z. B. "Prüfer\w*$" oder "Kita"
   # Angepinnte Hinweise im DaF-Forum, keine Stellen
-  exclude: ["^DAAD: Freie Lektorate, Dozenturen", "^Nutzungs(hinweise|bedingungen) ", "^Website zum Leben und Lehren"]
+  exclude:
+    - "^DAAD: Freie Lektorate, Dozenturen"
+    - "^Nutzungs(hinweise|bedingungen) "
+    - "^Website zum Leben und Lehren"
+    - "neuro-? ?linguistic (specialist|programming|coach|practitioner)"  # NLP-Coaching
+    - "bahasa inggris"                                                  # Englischunterricht in Indonesien
 
 sources:
   arbeitsagentur:

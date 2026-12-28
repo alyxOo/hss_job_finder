@@ -23,7 +23,7 @@ LABELLED = [
     # Eine Anschrift: "Arbeitsort: Conventstr 14, 22089 Hamburg"
     re.compile(r"\b(?:Arbeitsort|Dienstort|Einsatzort|Beschäftigungsort|Standort)\s*:\s*[A-ZÄÖÜ][\wäöüß. -]{2,50}?\s\d{1,4}\s?[a-z]?\s*[,|·-]?\s*\d{5}\s+"
                r"([A-ZÄÖÜ][\wäöüß.-]+(?:\s(?:am|an der|im|bei|ob der)\s[A-ZÄÖÜ][\wäöüß]+)?)"),
-    re.compile(r"\b(?:Arbeitsort|Dienstort|Einsatzort|Beschäftigungsort|Standort)\s*:\s*"
+    re.compile(r"\b(?:Arbeitsort|Dienstort|Einsatzort|Beschäftigungsort|Standort)\s*:\s*(?:Goethe-Institut\s+)?"
                r"([A-ZÄÖÜ][\wäöüß.-]+(?:\s(?:am|an der|im|bei|ob der)\s[A-ZÄÖÜ][\wäöüß]+)?)"),
 ]
 # Einrichtung mit Ortsnamen. Kleingeschriebene Fortsetzungen ("Hochschule für Technik") passen nicht.
@@ -32,7 +32,8 @@ INSTITUTION = [
     re.compile(r"\b(?:Universität|Uni|Technische Universität|TU|TH|FH|PH|Hochschule|Volkshochschule|VHS|vhs|"
                r"Goethe-Institut|Hansestadt|Landeshauptstadt|Stadtverwaltung)\s+(?:zu\s+)?" + _NAME),
     re.compile(r"\b(?:CAU|LMU|FAU|HU|FU|RWTH|KIT|MLU|JGU|WWU|RUB|HHU|OVGU|BTU|FSU|JLU|JMU)\s+" + _NAME),  # "CAU Kiel"
-    re.compile(r"\bUniversity of\s+([A-Z][a-z]+(?: [A-Z][a-z]+)?)"),
+    re.compile(r"\bUniversity of\s+(?!Foreign|Applied|Fine|Performing|Art|Science|Technology|Education|Economics|International|Music|Agricult)"
+               r"([A-Z][a-z]+(?: [A-Z][a-z]+)?)"),
     re.compile(r",\s*" + _NAME + r"\s+Bewerbungsende"),  # Museumsbund: "Einrichtung, Stadt Bewerbungsende: ..."
 ]
 # Karten von Jobbörsen: "Vollzeit in Magdeburg (DE)", "in Langenhagen, Han (DE)", "in Trier (DE), Mülheim (DE)" (Jobware)
@@ -44,7 +45,7 @@ NOT_A_CITY = {"Deutschland", "Europa", "Bayern", "Hessen", "Sachsen", "Thüringe
               # Satzanfang nach dem Namen ("... am Goethe-Institut Die Ausbildung ..."). "Die" ist auch eine Stadt in Frankreich.
               "Die", "Der", "Das", "Den", "Dem", "Ein", "Eine", "Wir", "Sie", "Ihr", "Ihre", "Unser", "Unsere", "Und", "Oder",
               "Für", "Mit", "Bei", "Im", "In", "Am", "An", "Zum", "Zur", "Als", "Sind", "Ist", "Es", "Bitte", "Hier", "Jetzt",
-              "Neu", "Mehr", "Stellen", "Kontakt", "Hauptverwaltung", "IB-Freiwilligendienste",
+              "Neu", "Mehr", "Stellen", "Kontakt", "Hauptverwaltung", "IB-Freiwilligendienste", "Goethe-Institut",
               # Volkshochschulen und Universitäten für mehrere Städte ("VHS Mittleres Taubertal")
               "Mittleres", "Oberes", "Unteres", "Südliches", "Nördliches", "Landkreis", "Kreis", "Detmold-Lemgo", "Duisburg-Essen", "Erlangen-Nürnberg",
               "Halle-Wittenberg", "Cottbus-Senftenberg", "Koblenz-Landau", "Kaiserslautern-Landau", "Eichstätt-Ingolstadt",
@@ -132,7 +133,7 @@ def complete(posting: Job, text: str = "") -> None:
 
 
 # Vollständig ortsunabhängige Stellen. "Homeoffice möglich" oder Hybrid reicht nicht.
-REMOTE_PLACE = re.compile(r"^\s*(zdalnie|praca zdalna|remoto|en remoto|a distancia|à distance|thuiswerk\w*|remote|home[- ]?office|work from home|desde casa|teletrabajo|t[ée]l[ée]travail|online|virtual|"
+REMOTE_PLACE = re.compile(r"^\s*(ระยะไกล|zdalnie|praca zdalna|remoto|en remoto|a distancia|à distance|thuiswerk\w*|remote|home[- ]?office|work from home|desde casa|teletrabajo|t[ée]l[ée]travail|online|virtual|"
                           r"ortsunabhängig|bundesweit remote|deutschlandweit remote)\b", re.I)
 REMOTE_TITLE = re.compile(r"\b(remote|im home[- ]?office|100 ?% ?home[- ]?office|ortsunabhängig|virtuell\w*|"
                           r"online[- ]?(?:lehrkr\w+|dozent\w*|trainer\w*|tutor\w*|lehrer\w*|unterricht\w*|kurs\w*|sprachkurs\w*|teacher|tutor|german))\b", re.I)

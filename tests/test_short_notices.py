@@ -96,6 +96,30 @@ def test_the_file_named_in_the_query_is_the_ad():
         == "https://eu-careers.example/document/download/c5d0_en?filename=DGT%20COM%202026%202118_0.pdf"
 
 
+def word_file(*paragraphs):
+    import io, zipfile
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as archive:
+        archive.writestr("word/document.xml", '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'
+                         + "".join(f"<w:p><w:r><w:t>{p}</w:t></w:r></w:p>" for p in paragraphs) + "</w:body></w:document>")
+    return data.getvalue()
+
+
+def test_the_ad_may_be_a_word_file():
+    # Kangwon National University (FaDaF, 28.12.2026)
+    url, target = "https://www.fadaf.example/stellenanzeige/kangwon", "https://www.fadaf.example/uploads/2027_German-Instructor-Position_KNU.docx"
+    net = Net({url: notice(f'<a href="{target}">2027_German Instructor Position</a><a href="{target}">Herunterladen</a>', "Lektorin/Lektor für Deutsch"),
+               target: word_file("Lektorin oder Lektor für Deutsch", "Abgeschlossenes Masterstudium in Germanistik oder DaF")})
+    text = details.fetch_text(net, Job(source="FaDaF", title="Lektorin/Lektor für Deutsch", url=url))
+    assert "Abgeschlossenes Masterstudium" in text
+
+
+def test_a_shared_file_in_a_university_cloud_is_the_ad():
+    # Hochschulen legen Ausschreibungen gern in ihre ownCloud oder Nextcloud: Die Datei selbst steht unter "/download"
+    html = '<main><p>Lektorat Deutsch</p><a href="https://owncloud.gwdg.example/index.php/s/uBgYZLxqFjoHJrE">Ausschreibung</a></main>'
+    assert details._other_page(html, "https://verband.example/stelle/1") == "https://owncloud.gwdg.example/index.php/s/uBgYZLxqFjoHJrE/download"
+
+
 def test_ads_read_without_any_requirement_are_read_once_more():
     """Bis zum 28.12.2026 galt eine Meldung ohne Voraussetzungen als gelesen. Sie wird einmal nachgelesen, danach nicht noch einmal."""
     entry = {"v": details.CACHE_VERSION, "read": True, "date": date.today().isoformat(), "a": ["Master/Staatsexamen"], "s": [], "wr": details.WORK_RULES,
@@ -175,6 +199,8 @@ def test_fadaf_names_employer_title_and_deadline():
         ("Westsächsische Hochschule Zwickau", "Lehrkraft für besondere Aufgaben in Deutsch als Fremdsprache (50%) (unbefristet)", "2027-01-03")
     assert split("KANGWON NATIONAL UNIVERSITY CHUNCHEON CAMPUS sucht ab März Lektorin/Lektor für Deutsch (Invited Professor) für ein Jahr, Bewerbungsfrist 29.12.2026") == \
         ("KANGWON NATIONAL UNIVERSITY CHUNCHEON CAMPUS", "Lektorin/Lektor für Deutsch (Invited Professor) für ein Jahr", "2026-12-29")
+    # Die Liste schneidet die Frist manchmal schon ab, die Klammer am Ende bleibt
+    assert split("Universität Bielefeld sucht sofort eine Lehrkraft (m/w/d) für besondere Aufgaben (45% E13 TV-L),")[1] == "Lehrkraft (m/w/d) für besondere Aufgaben (45% E13 TV-L)"
     # Was dazwischen steht, gehört zum Titel
     employer, title, _ = split("Universität Duisburg-Essen sucht für den Einsatzort Essen im Bereich DaF/DaZ eine*n Doktorand*in (w/m/d) zu TV-L 13")
     assert employer == "Universität Duisburg-Essen" and "DaF/DaZ" in title and "Doktorand*in" in title
@@ -214,3 +240,52 @@ def test_the_date_in_the_address_of_a_news_post_counts():
     # Karriereseiten zeigen nur, was offen ist, und Dateien bleiben unter dem Monat liegen, in dem sie hochgeladen wurden
     assert kept("https://www.uni-augsburg.example/stellenangebote/2026/07/21/teamassistenz/", still_listed=True)
     assert kept("https://www.bildungswerk.example/wp-content/uploads/2026/05/Angebot_Honorarkraefte_BSK.pdf")
+
+
+def test_titles_from_the_script_are_cleaned(tmp_path):
+    """Das Skript auf dem eigenen Rechner lief zuletzt mit älteren Regeln, seine Liste enthält noch "Lehrkräfte (PDF, 102 KB)"."""
+    from hss_job_finder import cli
+    listed = tmp_path / "browser.yaml"
+    listed.write_text(f"source: Skript\nchecked: '{date.today()}'\nkeep_days: 30\njobs:\n"
+                      "  - {title: 'Lehrkräfte (PDF, 102 KB)', url: 'https://www.goethe.example/1.pdf', source: Goethe-Institut Deutschland}\n"
+                      "  - {title: 'Stellenausschreibung Lehrkraft für Deutsch als Fremdsprache Lyon (PDF, 175 KB)', url: 'https://www.goethe.example/2.pdf', source: Goethe-Institut Frankreich}\n",
+                      encoding="utf-8")
+    assert [s.title for s in cli.manual_jobs([str(listed)])] == ["Lehrkräfte", "Lehrkraft für Deutsch als Fremdsprache Lyon"]
+
+
+def test_an_optional_licence_is_not_required():
+    # VHS Böblingen-Sindelfingen: Onlinekurse "optional mit Zulassung für Integrationskurse"
+    assert "BAMF-Zulassung" not in req.requirements("Dozenten für Onlinekurse optional mit Zulassung für Integrationskurse des Bundesamtes für Migration und Flüchtlinge (BAMF)")
+    assert "BAMF-Zulassung" in req.requirements("Dozenten mit Zulassung für Integrationskurse des Bundesamtes für Migration und Flüchtlinge (BAMF)")
+
+
+def test_the_city_behind_the_institute_name():
+    from hss_job_finder import places
+    assert places.from_text("Standort: Goethe-Institut Johannesburg Beginn: 1. März") == "Johannesburg"
+    assert places.from_text("Arbeitsort: Goethe-Institut") == ""
+    s = Job(source="Indeed Singapore", title="German Tutor", url="u", place="ระยะไกล, Thailand")
+    places.complete(s)
+    assert s.remote
+
+
+def test_the_hand_list_names_the_same_address_as_the_page():
+    """Stehen Stellen der Handliste inzwischen auf einer Karriereseite, die das Tool selbst liest, führt dieselbe Adresse beide zusammen."""
+    from pathlib import Path
+    import yaml
+    root = Path(__file__).resolve().parents[1]
+    listed = {j["url"].split("#")[0].rstrip("/"): j["url"] for j in yaml.safe_load((root / "manual_jobs.yaml").read_text(encoding="utf-8"))["jobs"]}
+    read = {p["url"].split("#")[0].rstrip("/") for group in yaml.safe_load((root / "career_pages.yaml").read_text(encoding="utf-8")).values() for p in group["pages"]}
+    assert [u for base, u in listed.items() if base in read and "#" not in u] == []
+
+
+@pytest.mark.parametrize("title,kept", [
+    ("TUTOR BAHASA INGGRIS -DKI JAKARTA", False), ("Neuro Linguistic Specialist", False), ("Neuro-Linguistic Programming Coach", False),
+    ("Linguist (m/w/d)", True), ("Neurolinguistics Research Assistant", True),
+])
+def test_no_linguistics_despite_the_word(title, kept):
+    """Englischunterricht in Jakarta und NLP-Coaching standen am 28.12.2026 unter Linguistik."""
+    from pathlib import Path
+    from hss_job_finder import cli
+    cfg, _ = cli.load_config(Path(__file__).resolve().parents[1] / "config.yaml")
+    s = Job(source="Indeed", title=title, url="https://x.example/1", context="Degree in Linguistics or Applied Linguistics required")
+    assert bool(cli.select([s], cfg, ["linguistics"])) is kept
