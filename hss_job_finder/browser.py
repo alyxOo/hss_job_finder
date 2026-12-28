@@ -33,7 +33,6 @@ from collections import Counter
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
-from urllib import robotparser
 from urllib.parse import urlparse
 
 import requests
@@ -41,7 +40,8 @@ import yaml
 
 from . import facts
 from .model import Job
-from .net import BLOCK_ON, Blocked, Net
+from .net import BLOCK_ON, USER_AGENT, Blocked, Net
+from .robots import NOTHING_ALLOWED
 from .sources import career_pages, goethe
 
 log = logging.getLogger(__name__)
@@ -136,6 +136,28 @@ CHALLENGE = re.compile(r"captcha|are you a (human|robot)|sind sie ein (mensch|ro
                        r"überprüfung ihres browsers|browser wird geprüft|ich bin kein roboter|bot[- ]?(check|protection|schutz)", re.I)
 
 
+# Der Knopf zur nächsten Seite einer Liste, deren Seiten keine eigene Adresse haben: "Nächste Seite" (Düsseldorf), nur als
+# aria-label (Bern), ein Pfeil ohne Text als letzter Knopf der Seitenleiste (Salzburg) oder die Zahl hinter der jetzigen Seite
+# (Bielefeld). Klickt ihn und sagt, ob es ihn gab.
+TURN = """() => {
+  const label = e => (e.getAttribute("aria-label") || e.title || e.textContent || "").replace(/\\s+/g, " ").trim();
+  const usable = e => e.offsetParent && !e.disabled && e.getAttribute("aria-disabled") !== "true" && !e.closest(".disabled");
+  const named = /^(?:zur )?(?:nächsten? seite|nächste|weiter|next(?: page)?|mehr (?:laden|anzeigen)|(?:mehr|weitere) (?:stellen|jobs)(?: (?:laden|anzeigen))?)$/i;
+  let next = [...document.querySelectorAll("button, a, [role=button]")].find(e => named.test(label(e)) && usable(e));
+  for (const bar of next ? [] : document.querySelectorAll("[class*=pagination]")) {
+    const arrows = [...bar.querySelectorAll("button, a")];
+    const last = arrows[arrows.length - 1];
+    if (arrows.length > 1 && !label(last) && usable(last)) { next = last; break; }
+    const items = [...bar.querySelectorAll("li")];
+    const behind = items[items.findIndex(e => e.classList.contains("active")) + 1];
+    if (behind && behind !== items[0] && /^\\d+$/.test(label(behind)) && usable(behind)) { next = behind.querySelector("a, button") || behind; break; }
+  }
+  if (next) next.click();
+  return Boolean(next);
+}"""
+TURN_SECONDS = 6.0  # so lange darf die nächste Seite einer Liste brauchen
+
+
 class Page:
     """Antwort im Format, das der Rest des Tools von requests kennt."""
 
@@ -167,7 +189,7 @@ class BrowserNet(Net):
     def __init__(self, hosts=BROWSER_HOSTS, pause: float = 1.0, browser_pause: float = PAUSE, headless: bool = False,
                  channel: str | None = None, own_chrome: bool = False, chrome_path: str | None = None,
                  chrome_args: tuple = (), robots_exceptions: tuple = (), minimized: bool = False,
-                 limits: dict[str, int] | None = None, **kwargs):
+                 limits: dict[str, int] | None = None, identify: bool = False, **kwargs):
         super().__init__(pause=pause, **kwargs)
         self.hosts = tuple(h.lower() for h in hosts)
         # Hosts, deren robots.txt das Skript auf ausdrücklichen Wunsch nicht anwendet (ignore_robots in config.yaml)
@@ -180,6 +202,7 @@ class BrowserNet(Net):
         # HSS_JOB_FINDER_CHROME_ARGS: zusätzliche Startoptionen, auf GitHub nötig (--no-sandbox)
         self.chrome_args = tuple(chrome_args) or tuple(os.environ.get("HSS_JOB_FINDER_CHROME_ARGS", "").split())
         self.minimized = minimized
+        self.identify = identify  # auf GitHub: Chrome nennt den Namen des Tools, wie der einfache Abruf
         self._process = None
         self.pages_read = 0
         self.limits = HOST_LIMIT if limits is None else limits
@@ -188,7 +211,6 @@ class BrowserNet(Net):
         self.done: set[str] = set()     # Quellen, die in diesem Lauf ganz gelesen sind (Goethe: Länder)
         self.problems: dict[str, list[str]] = {}  # Host -> warum Seiten nicht gelesen wurden
         self._jobs: queue.Queue = queue.Queue()
-        self._robots: dict[str, robotparser.RobotFileParser | None] = {}
         self._last: dict[str, float] = {}
         self._thread = threading.Thread(target=self._work, daemon=True)
         self._started = threading.Event()
@@ -225,9 +247,9 @@ class BrowserNet(Net):
             item = self._jobs.get()
             if item is None:
                 break
-            url, box = item
+            url, turns, box = item
             try:
-                box["result"] = self._load(context, page, url)
+                box["result"] = self._load(context, page, url, turns)
             except Exception as e:  # noqa: BLE001
                 box["error"] = e
             box["done"].set()
@@ -245,6 +267,8 @@ class BrowserNet(Net):
         wishes = [("Network.enable", {}), ("Network.setBlockedURLs", {"urls": SKIP_FILES})]
         try:
             chrome = context.new_cdp_session(page)
+            if self.identify:
+                wishes.append(("Network.setUserAgentOverride", {"userAgent": f"{page.evaluate('navigator.userAgent')} {USER_AGENT}"}))
             if self.minimized:
                 window = chrome.send("Browser.getWindowForTarget")["windowId"]
                 wishes.append(("Browser.setWindowBounds", {"windowId": window, "bounds": {"windowState": "minimized"}}))
@@ -283,7 +307,7 @@ class BrowserNet(Net):
                 time.sleep(0.5)
         raise RuntimeError("Chrome hat nicht rechtzeitig geantwortet")
 
-    def _load(self, context, page, url: str) -> Page:
+    def _load(self, context, page, url: str, turns: int = 0) -> Page:
         host = urlparse(url).netloc
         wait = host_pause(host, self.browser_pause) - (time.monotonic() - self._last.get(host, 0.0))
         if wait > 0:
@@ -295,7 +319,8 @@ class BrowserNet(Net):
             if path.endswith((".pdf", ".docx", ".doc")):
                 return self._file(page, url)
             response = page.goto(url, wait_until="domcontentloaded", timeout=self.timeout * 2000)
-            if path.endswith((".txt", ".xml", ".json", ".rss")):
+            kind = response.headers.get("content-type", "") if response else ""
+            if path.endswith((".txt", ".xml", ".json", ".rss")) or ("xml" in kind and "xhtml" not in kind):
                 return Page(page.url, response.status if response else 0, response.headers if response else {},
                             response.body() if response else b"")
             first = page.content()
@@ -314,9 +339,28 @@ class BrowserNet(Net):
                 # Nach einer Weiterleitung liegt die Datei beim Ziel: von dort laden, nicht über die alte Adresse
                 return self._file(page, page.url or url)
             html = page.content()
+            for _ in range(turns):
+                following = self._turn(page)
+                if not following:
+                    break
+                html += following
             return Page(page.url, status, {**headers, "content-type": "text/html; charset=utf-8"}, html.encode("utf-8"), html)
         finally:
             self._last[host] = time.monotonic()
+
+    def _turn(self, page) -> str:
+        """Blättert eine Liste weiter und gibt das HTML der nächsten Seite zurück, leer hinter der letzten."""
+        before = page.content()
+        if not page.evaluate(TURN):
+            return ""
+        last, end = before, time.monotonic() + TURN_SECONDS
+        while time.monotonic() < end:
+            page.wait_for_timeout(500)
+            now = page.content()
+            if now != before and now == last:  # neu und fertig geladen
+                return now
+            last = now
+        return last if last != before else ""
 
     def _file(self, page, url: str) -> Page:
         """Datei (PDF, DOCX) aus der geöffneten Seite heraus laden, wie ein Klick auf den Link."""
@@ -333,9 +377,9 @@ class BrowserNet(Net):
         }""", url)
         return Page(url, got["status"], {"content-type": got["type"]}, base64.b64decode(got["data"]))
 
-    def _fetch(self, url: str) -> Page:
+    def _fetch(self, url: str, turns: int = 0) -> Page:
         box = {"done": threading.Event()}
-        self._jobs.put((url, box))
+        self._jobs.put((url, turns, box))
         box["done"].wait()
         if "error" in box:
             raise requests.ConnectionError(f"{url}: {box['error']}")
@@ -343,30 +387,31 @@ class BrowserNet(Net):
 
     # ---------- Schnittstelle wie Net ----------
     def allowed(self, url: str) -> bool:
-        if on_hosts(url, self.robots_exceptions):
-            return True
-        parts = urlparse(url)
-        if parts.netloc not in self._robots:
-            parser = robotparser.RobotFileParser()
-            try:
-                page = self._fetch(f"{parts.scheme}://{parts.netloc}/robots.txt")
-                parser.parse(page.content.decode("utf-8", "replace").splitlines() if page.status_code == 200 else [])
-                self._robots[parts.netloc] = parser
-            except Exception:  # noqa: BLE001  keine lesbare robots.txt: wie keine Vorgabe behandeln
-                self._robots[parts.netloc] = None
-        parser = self._robots[parts.netloc]
-        return parser is None or parser.can_fetch("*", url)
+        return on_hosts(url, self.robots_exceptions) or super().allowed(url)
+
+    def _robots_text(self, address: str) -> str:
+        if not self.uses_browser(address):
+            return super()._robots_text(address)
+        try:
+            page = self._fetch(address)
+        except requests.RequestException:
+            return NOTHING_ALLOWED
+        if page.status_code == 200:
+            return page.content.decode("utf-8", "replace")
+        return "" if 400 <= page.status_code < 500 else NOTHING_ALLOWED
 
     def get(self, url: str, **kwargs):
         if not self.uses_browser(url):
             return super().get(url, **kwargs)
         try:
-            return self._get(url)
+            return self._get(url, kwargs.get("turns", 0))
         except Exception as e:  # noqa: BLE001  Grund merken, der Aufrufer behandelt den Fehler wie bisher
             self.problems.setdefault(urlparse(url).netloc, []).append(f"{type(e).__name__}: {str(e)[:160]}")
+            if isinstance(e, requests.ConnectionError):
+                self.silent.add(urlparse(url).netloc)
             raise
 
-    def _get(self, url: str):
+    def _get(self, url: str, turns: int = 0):
         host = urlparse(url).netloc
         if host in self.blocked:
             raise Blocked(f"{host} hat Abrufe in diesem Lauf gesperrt")
@@ -377,7 +422,7 @@ class BrowserNet(Net):
             self.partial.add(host)
             self.blocked.add(host)
             raise Blocked(f"{host}: {self.limits[limited]} Seiten gelesen, der Rest kommt im nächsten Lauf dran")
-        page = self._fetch(url)
+        page = self._fetch(url, turns) if turns else self._fetch(url)
         self.pages_read += 1
         if limited:
             self.read[limited] += 1

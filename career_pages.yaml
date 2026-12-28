@@ -5,6 +5,7 @@
 #   places         Orte des Arbeitgebers. Bei nur einem gilt er für alle Stellen, sonst zählt der Ort, den eine Anzeige nennt
 #   link_contains  nur bei Bewerbungsportalen: Teil der Adresse, an dem man die Links zu den Stellen erkennt
 #   card_data      dasselbe, wenn die Stellen nur in den Daten stehen, aus denen der Browser die Seite baut (Next.js)
+#   javascript     true, wenn die Seite ihre Stellen erst im Browser lädt. Dann liest Chrome sie und ihre Anzeigen
 #   employer       wenn name nicht der Arbeitgeber ist, leer ("") bei Seiten mit Stellen verschiedener Arbeitgeber
 #
 # Was neben pages steht (country), gilt für die ganze Gruppe. Weitere Angaben wie bei den Seiten in der config.yaml.
@@ -23,7 +24,7 @@ kurstraeger:
     - {name: AIM-Bildung Aschaffenburg, url: 'https://aim-bildung.de/jobs/', places: [Aschaffenburg]}
     - {name: Akademia Nürnberg, url: 'https://linguademia.de/ueber-uns/karriere/', places: [Nürnberg]}
     - {name: Akademie Klausenhof, url: 'https://www.akademie-klausenhof.de/akademie-klausenhof/unsere-stellenangebote-ihre-karrierechancen', places: [Rhede, Isselburg, Wesel, Hamminkeln, Moers]}
-    - {name: Akademie Überlingen, url: 'https://akademie-ueberlingen.softgarden.io/de/widgets/jobs', link_contains: /job/}
+    - {name: Akademie Überlingen, url: 'https://akademie-ueberlingen.softgarden.io/de/vacancies', link_contains: /job/}
     - {name: Akademikerbund Hamburg, url: 'https://www.akademikerbund.de/karriere/', places: [Hamburg]}
     - {name: Akademischer Verein zu Euregio, url: 'https://akademie-bildung.de/stellenausschreibung/', places: [Aachen, Leverkusen, Düren, Alsdorf, Baesweiler]}
     - {name: Akzente Sprachschule, url: 'https://www.akzente-sprachschule.de/deutsch/stellenangebote/', places: [Frankfurt am Main]}
@@ -137,14 +138,14 @@ kurstraeger:
     - {name: Diakonie Aachen, url: 'https://www.diakonie-aachen.de/stellenangebote', places: [Aachen]}
     - {name: Diakonie Hamburg, url: 'https://karriere.diakonie-hamburg.de/startseite/', places: [Hamburg]}
     - {name: Diakonie Mülheim an der Ruhr, url: 'https://diakonie-muelheim.de/jobportal', places: [Mülheim an der Ruhr]}
-    - {name: Diakonie München und Oberbayern, url: 'https://diakonie-muenchen.softgarden.io/de/widgets/jobs', places: [München], link_contains: /job/}
+    - {name: Diakonie München und Oberbayern, url: 'https://diakonie-muenchen.softgarden.io/de/vacancies', places: [München], link_contains: /job/}
     - {name: Diakonie Saar, url: 'https://www.diakonie-saar.de/ich-suche-einen-job/jobboerse', places: [Saarbrücken]}
     - {name: DIALOG-Bildungsinstitut Kassel, url: 'https://dialog-kilian.de/stellenangebote/', places: [Kassel, Vellmar]}
     - {name: die kurbel Oberhausen, url: 'https://www.die-kurbel-oberhausen.de/jobs/', places: [Oberhausen]}
     - {name: difo, url: 'https://dresdner-institut.com/job/', places: [Dresden]}
     - {name: DIWAN Marburg Akademie, url: 'https://diwan-marburg.de/stellenanzeigen/', places: [Marburg, Bonn]}
     - {name: Dolmetscher-Institut Münster, url: 'https://www.di-muenster.de/karriere-integrationskurse.php', places: [Münster]}
-    - {name: Donner + Partner Bildungszentren, url: 'https://donner-partner.de/stellenangebote/feed/', places: [Backnang, Mainz, Bad Kreuznach, Sindelfingen, Waiblingen, Göppingen]}
+    - {name: Donner + Partner Bildungszentren, url: 'https://donner-partner.de/stellenangebote/', places: [Backnang, Mainz, Bad Kreuznach, Sindelfingen, Waiblingen, Göppingen]}
     - {name: DPFA, url: 'https://www.dpfa.de/ihre-karriere-bei-der-dpfa/unsere-stellenangebote'}
     - {name: Dr. Hirsch Akademie, url: 'https://hirschakademie.de/stellenangebote', places: [Pirna]}
     - {name: DRK Frankfurt, url: 'https://www.drkfrankfurt.de/start/mitwirken/stellenangebote/jobboerse.html', places: [Frankfurt am Main]}
@@ -161,8 +162,8 @@ kurstraeger:
     - {name: ESZ Emder Schulungszentrum, url: 'https://www.esz-emden.de/main/viewpage.php?page_id=12', places: [Emden]}
     - {name: EuBiA Rhein Ruhr Ost, url: 'https://www.eubia.de/ueber-uns/jobs/', places: [Duisburg, Lübeck, Dortmund, Moers, Kleve, Düsseldorf]}
     - {name: Euregio-Volkshochschule Gronau, url: 'https://www.gronau.de/rathaus/karriere/', places: [Gronau]}
-    - {name: Euro Akademie, url: 'https://euroakademie.softgarden.io/de/widgets/jobs', places: [Trier], link_contains: /job/}
-    - {name: Euro-Schulen, url: 'https://euro-schulen-organisationgmbh.softgarden.io/de/widgets/jobs', places: [Menden, Düren, Zwickau, Berlin, Nettetal, Kempen], link_contains: /job/}
+    - {name: Euro Akademie, url: 'https://euroakademie.softgarden.io/de/vacancies', places: [Trier], link_contains: /job/}
+    - {name: Euro-Schulen, url: 'https://euro-schulen-organisationgmbh.softgarden.io/de/vacancies', places: [Menden, Düren, Zwickau, Berlin, Nettetal, Kempen], link_contains: /job/}
     - {name: Evangelische Familienbildung Wetterau, url: 'https://www.familienbildungwetterau.de/ueber-uns/jobs', places: [Butzbach, Bad Vilbel, Karben, Rosbach, Wölfersheim]}
     - {name: Evangelischer Verein für Jugendsozialarbeit Frankfurt, url: 'https://recruitingapp-5565.de.umantis.com/Jobs/All?message=', places: [Frankfurt am Main]}
     - {name: Evangelisches Bildungswerk Duisburg, url: 'https://karriere.ebw-duisburg.de/freie-stellen/', places: [Duisburg]}
@@ -298,7 +299,7 @@ kurstraeger:
     - {name: 'LEB Niedersachsen, Göttingen', url: 'https://goettingen.leb-niedersachsen.de/stellenangebote.html', places: [Bad Gandersheim, Göttingen, Northeim, Herzberg am Harz, Einbeck, Goslar]}
     - {name: 'LEB Niedersachsen, Weser-Ems Nord', url: 'https://leb-niedersachsen.de/stellenausschreibungen.html', places: [Großenkneten, Bad Zwischenahn, Apen, Bunde, Hannover, Wallenhorst]}
     - {name: Lebenswelt Berlin, url: 'https://lebenswelt-ggmbh.jobs.personio.de/', places: [Berlin], link_contains: /job/}
-    - {name: Lehmbaugruppe Augsburg, url: 'https://lehmbau.softgarden.io/de/widgets/jobs', places: [Augsburg, Neu-Ulm, Günzburg], link_contains: /job/}
+    - {name: Lehmbaugruppe Augsburg, url: 'https://lehmbau.softgarden.io/de/vacancies', places: [Augsburg, Neu-Ulm, Günzburg], link_contains: /job/}
     - {name: Lehmbaugruppe Leipzig, url: 'https://karriere.lehmbaugruppe.de/', places: [Leipzig]}
     - {name: Lern Point, url: 'https://lernpoint-ev.de/lern-point-e-v/jobs/', places: [Friedberg]}
     - {name: Lern- und Förderzentrum Bruchsal, url: 'https://www.lfz1.de/Stellenangebote', places: [Bretten, Bruchsal, Bad Schönborn, Oberderdingen, Stutensee]}
@@ -610,7 +611,6 @@ kurstraeger:
     - {name: VHS Wasserburg / Inn, url: 'https://www.vhs-wasserburg.de/ueber-uns/jobs', places: [Wasserburg a. Inn]}
     - {name: VHS Weiden-Neustadt, url: 'https://www.vhs-weiden-neustadt.de/ueber-uns/stellenangebote', places: [Weiden, Vohenstrauß, Eschenbach]}
     - {name: VHS Weil am Rhein, url: 'https://www.mein-check-in.de/weil-am-rhein/stellenangebote', places: [Weil am Rhein], link_contains: /weil-am-rhein/position-}
-    - {name: VHS Weingarten, url: 'https://bewerbung.stadt-weingarten.de/index', places: [Weingarten]}
     - {name: VHS Weiterbildungsakademie Kelheim, url: 'https://www.vhs-weiterbildungsakademie.de/ueber-uns/stellenanzeigen', places: [Bad Abbach, Kelheim]}
     - {name: VHS Werra-Meißner, url: 'https://www.vhs-werra-meissner.de/ueber-uns-1/stellenangebote', places: [Witzenhausen, Eschwege]}
     - {name: VHS Wertheim, url: 'https://www.vhs-wertheim.de/stellenangebote', places: [Wertheim]}
@@ -650,7 +650,7 @@ kurstraeger:
 sprachschulen:
   country: Deutschland
   pages:
-    - {name: 'Berlitz Deutschland, Verwaltung', url: 'https://berlitzdeutschlandgmbh.softgarden.io/de/widgets/jobs', link_contains: /job/, employer: Berlitz Deutschland}
+    - {name: 'Berlitz Deutschland, Verwaltung', url: 'https://berlitzdeutschlandgmbh.softgarden.io/de/vacancies', link_contains: /job/, employer: Berlitz Deutschland}
     - {name: Humboldt-Institut, url: 'https://www.humboldt-institut.org/das-institut/stellenangebote/'}
     - {name: 'Humboldt-Institut, Standorte', url: 'https://karriere.humboldt-institut.org/stellenangebote.html', link_contains: -de-j}
     - {name: Speakeasy Sprachzeug, url: 'https://www.speakeasysprachzeug.de/jobs', places: [Berlin]}
@@ -736,6 +736,13 @@ hochschulen:
     - {name: Universität Gießen, url: 'https://jobs.uni-giessen.de/_/joblist', places: [Gießen]}
     - {name: 'Universität Göttingen, Lektorat DaF', url: 'https://uni-goettingen.de/de/546554.html', places: [Göttingen], skip_titles: ^lektorat deutsch als fremdsprache$}
     - {name: Universität Hildesheim, url: 'https://www.uni-hildesheim.de/universitaet/karriere-weiterbildung/stellenangebote/wissenschaftliche-mitarbeiterinnen/', places: [Hildesheim]}
+    - {name: Universität Bielefeld, url: 'https://jobs.uni-bielefeld.de/job/listing/external', places: [Bielefeld], link_contains: /job/view/, javascript: true}
+    - {name: Universität Frankfurt, url: 'https://karriere.uni-frankfurt.de/gu-frankfurt/jobs', places: [Frankfurt am Main], link_contains: /job/, javascript: true}
+    - {name: Universität Mainz, url: 'https://stellenboerse.uni-mainz.de/jgu/jobs', places: [Mainz], link_contains: /job/, javascript: true}
+    - {name: Technische Universität Darmstadt, url: 'https://www.career.tu-darmstadt.de/tu-darmstadt/jobs', places: [Darmstadt], link_contains: /job/, javascript: true}
+    - {name: Universität Hamburg, url: 'https://www.uni-hamburg.de/stellenangebote.html', places: [Hamburg], link_contains: '?jobID=', javascript: true}
+    - {name: Universität Düsseldorf, url: 'https://karriere.hhu.de/index.php?ac=search_result', places: [Düsseldorf], link_contains: '?ac=jobad', javascript: true}
+    - {name: Universität Bayreuth, url: 'https://www.uni-bayreuth.de/stellenangebote', places: [Bayreuth], link_contains: /stelle-kennwort-, javascript: true}
 
 # Großstädte mit Stellen in Bibliotheken, Museen, Archiven und Volkshochschulen. Weitere stehen bei den Kursträgern
 staedte:
@@ -784,7 +791,7 @@ verlage:
     - {name: Penguin Random House Verlagsgruppe, url: 'https://jobsearch.createyourowncareer.com/PRH_DEU/search/?q=&searchResultView=LIST&locale=de_DE', places: [München], link_contains: /PRH_DEU/job/}
     - {name: Suhrkamp Verlag, url: 'https://suhrkamp-verlag-ag.jobs.personio.de/', places: [Berlin], link_contains: /job/}
     - {name: Ullstein Buchverlage, url: 'https://www.ullstein.de/verlag/karriere', places: [Berlin]}
-    - {name: Westermann Gruppe, url: 'https://westermann-gruppe.softgarden.io/de/widgets/jobs', places: [Braunschweig], link_contains: /job/}
+    - {name: Westermann Gruppe, url: 'https://westermann-gruppe.softgarden.io/de/vacancies', places: [Braunschweig], link_contains: /job/}
 
 # Österreich: Sprachschulen, Kursträger, Hochschulen
 oesterreich:
@@ -815,6 +822,9 @@ oesterreich:
     - {name: PH Wien, url: 'https://phwien.ac.at/stellenausschreibungen/', places: [Wien]}
     - {name: Universität Innsbruck, url: 'https://www.uibk.ac.at/de/karriere/', places: [Innsbruck]}
     - {name: WU Wien, url: 'https://jobs.wu.ac.at/', places: [Wien]}
+    - {name: Universität Wien, url: 'https://jobs.univie.ac.at/go/All-Vacancies/8879701/', places: [Wien], link_contains: /job/}
+    - {name: Universität Salzburg, url: 'https://karriere.plus.ac.at/de/jobs', places: [Salzburg], link_contains: /de/jobs/, javascript: true}
+    - {name: Universität Graz, url: 'https://jobs.uni-graz.at/de/jobs', places: [Graz], link_contains: /de/jobs/, javascript: true}
 
 # Schweiz: Sprachschulen, Kursträger, Hochschulen
 schweiz:
@@ -838,6 +848,7 @@ schweiz:
     - {name: Universität Luzern, url: 'https://www.unilu.ch/universitaet/personal/personaldienst/offene-stellen/', places: [Luzern]}
     - {name: Universität St. Gallen, url: 'https://www.unisg.ch/de/universitaet/arbeiten-an-der-hsg/jobs/', places: [St. Gallen]}
     - {name: ZHAW, url: 'https://www.zhaw.ch/de/services/jobs-und-karriere/stellenangebote'}
+    - {name: Universität Bern, url: 'https://ohws.prospective.ch/public/v2/careercenter/1001892/?lang=de', places: [Bern], link_contains: jobs.unibe.ch/, javascript: true, more_pages: 12}
 
 # Luxemburg
 luxemburg:
@@ -873,7 +884,7 @@ niederlande:
     - {name: Volksuniversiteit Rotterdam, url: 'https://www.volksuniversiteitrotterdam.nl/vacatures', places: [Rotterdam]}
     - {name: Volksuniversiteit Utrecht, url: 'https://volksuniversiteitutrecht.nl/vacatures', places: [Utrecht]}
     - {name: Erasmus-Universität Rotterdam, url: 'https://www.eur.nl/werken-bij-eur/vacatures/overzicht', places: [Rotterdam], link_contains: /vacatures/}
-    - {name: Hogeschool van Amsterdam, url: 'https://vacaturesuvahva.nl/HvA/search/', places: [Amsterdam], link_contains: /job/}
+    - {name: Hogeschool van Amsterdam, url: 'https://vacaturesuvahva.nl/HvA/search/', places: [Amsterdam], link_contains: /job/, more_pages: 4, page_param: startrow, page_step: 10}
     - {name: Universität Maastricht, url: 'https://vacancies.maastrichtuniversity.nl/search/', places: [Maastricht], link_contains: /job/}
     - {name: 'Werken bij hogescholen, Deutsch', url: 'https://www.werkenbijhogescholen.nl/vacatures?search=duits', card_data: /vacatures/, employer: ''}
     - {name: 'Werken bij hogescholen, Sprachen', url: 'https://www.werkenbijhogescholen.nl/vacatures?search=taal', card_data: /vacatures/, employer: ''}

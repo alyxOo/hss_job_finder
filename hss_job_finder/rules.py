@@ -128,7 +128,7 @@ LANGUAGE_ROLE = re.compile(r"linguist\w*|auditor|annotat\w*|transcri\w*|transkri
 
 INTERNSHIP_TITLE = re.compile(r"praktik\w*|\binternships?\b|\bintern\b|\bstagiaire?s?\b|^\s*stage\b|\bstages?\s*[-–:]|\bstages?\s+(?:en|de|d['’]|chez)\b|πρακτική|hospitation\w*|\bprácticas\b|\btirocinio\b", re.I)
 STUDENT_JOB = highlights.STUDENT_JOB
-DOCTORAL_TITLE = re.compile(r"\bph\.?\s?d\b|doktorand\w*|promotionsstelle\w*|doctoral|\bpraedoc\b|\bprädoc\b|"
+DOCTORAL_TITLE = re.compile(r"\bph\.?\s?d\b|doktorand\w*|promotionsstelle\w*|doctoral|\bpr(?:ae|ä|e)-?doc\b|"
                             r"profess(or|ur)\w*|tenure|habilitation|\bpostdoc\w*|postdoctoral|juniorprofess\w*", re.I)
 
 

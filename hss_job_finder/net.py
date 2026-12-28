@@ -16,6 +16,8 @@ from urllib.parse import urlparse
 
 import requests
 
+from .robots import NOTHING_ALLOWED, Robots
+
 log = logging.getLogger("hss_job_finder.net")
 
 USER_AGENT = "hss_job_finder/2.0 (persoenliche Stellensuche, +https://github.com/alyxOo/hss_job_finder)"
@@ -112,6 +114,7 @@ class Net:
         # Server, die in diesem Lauf keinen einzigen Abruf beantwortet haben, auch Seiten mit nur einem Abruf. Das Skript auf dem
         # eigenen Rechner versucht sie (browser.missed_on_github)
         self.silent: set[str] = set()
+        self._robots: dict[str, Robots] = {}
 
     @property
     def session(self) -> requests.Session:
@@ -195,6 +198,29 @@ class Net:
         if isinstance(last_error, requests.ConnectTimeout):
             self.unreachable[host] = self.unreachable.get(host, 0) + 1
         raise last_error
+
+    def allowed(self, url: str) -> bool:
+        """Erlaubt die robots.txt diese Adresse? Nötig für Seiten, die das Tool selbst findet, die in den Listen sind geprüft."""
+        parts = urlparse(url)
+        if parts.netloc not in self._robots:
+            self._robots[parts.netloc] = Robots(self._robots_text(f"{parts.scheme}://{parts.netloc}/robots.txt"))
+        return self._robots[parts.netloc].allows(url)
+
+    def _robots_text(self, address: str) -> str:
+        """Gibt es keine robots.txt, macht die Seite keine Vorgabe. Antwortet der Server nur gerade nicht, ist die Vorgabe unbekannt,
+        dann liest dieser Lauf dort nichts."""
+        try:
+            return self.text(address)
+        except requests.RequestException as error:
+            status = getattr(error.response, "status_code", None) or 0
+            return "" if 400 <= status < 500 else NOTHING_ALLOWED
+
+    def uses_browser(self, url: str) -> bool:
+        """Liest diese Seite ein richtiger Browser (browser.BrowserNet)?"""
+        return False
+
+    def close(self) -> None:
+        """Nur ein Browser muss geschlossen werden."""
 
     def text(self, url: str, **kwargs) -> str:
         """Der Text einer Seite. Eine Prüfseite statt des Inhalts zählt wie eine Sperre, sonst sähe sie aus wie eine leere Liste."""

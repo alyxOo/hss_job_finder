@@ -112,8 +112,10 @@ from .humanities import (  # noqa: F401
     ACADEMIC,
     ANY_DEGREE,
     CAREER_CHANGE,
+    FACULTY_OFFTOPIC,
     GER_STRONG,
     HUM_DEGREE,
+    HUM_FACULTY,
     HUM_FITS,
     HUM_GENERAL,
     HUM_OFFTOPIC,
@@ -164,6 +166,8 @@ def _field(posting: Job, title: str, pattern: list[re.Pattern], name: str, use_c
         return None
     if name == "humanities" and not in_title and HUM_DEGREE.search(f"{context} {posting.description}"):
         in_context += 2  # wer ein geisteswissenschaftliches Studium verlangt, sucht Geisteswissenschaftler
+    if name == "humanities" and not in_title and HUM_FACULTY.search(context) and not FACULTY_OFFTOPIC.search(title):
+        return 2 + in_context
     familiar = posting.preset_area == name or (posting.preset_area == "linguistics" and name == "computational_linguistics")
     asks_humanities = name == "humanities" and HUM_DEGREE.search(f"{context} {posting.description}")
     if in_title or (in_context and (familiar or asks_humanities or RESEARCH.search(title))) \

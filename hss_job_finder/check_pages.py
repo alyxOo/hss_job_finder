@@ -16,7 +16,6 @@ import argparse
 import re
 from collections.abc import Iterator
 from pathlib import Path
-from urllib import robotparser
 from urllib.parse import urljoin, urlparse
 
 from bs4 import BeautifulSoup
@@ -24,7 +23,8 @@ from bs4 import BeautifulSoup
 from . import details, facts, filters as job_filter
 from .cli import load_config, run
 from .model import Job, normalize_text
-from .net import USER_AGENT, Net, decode
+from .net import Net, decode
+from .robots import Robots
 from .sources import career_pages, pages
 
 JOBS = re.compile(r"stelle|\bjobs?\b|/jobs?|vacan|vacat|vacature|karriere|career|ausschreib|bewerb|position|offre|empleo|[mwd]/[mwd]/[mwdx]", re.I)
@@ -41,9 +41,7 @@ def robots_allow(net: Net, url: str) -> str:
         text = net.text(f"{parts.scheme}://{parts.netloc}/robots.txt")
     except Exception as e:  # noqa: BLE001
         return f"keine robots.txt ({type(e).__name__})"
-    parser = robotparser.RobotFileParser()
-    parser.parse(text.splitlines())
-    return "robots.txt erlaubt" if parser.can_fetch(USER_AGENT, url) else "robots.txt VERBIETET"
+    return "robots.txt erlaubt" if Robots(text).allows(url) else "robots.txt VERBIETET"
 
 
 def describe(html: str, url: str) -> list[str]:
@@ -183,9 +181,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     urls = " ".join(args.urls).split()
     cfg = load_config(args.config)[0] if args.sources.strip() else {}
+    entries = chosen(args.sources, cfg) + chosen_career_pages(args.sources, cfg) if cfg else []
+    args.browser = args.browser or any(e.get("javascript") for e in entries)
     if args.browser:
         from . import browser
-        pages_read = urls + [e["url"] for e in (chosen(args.sources, cfg) if cfg else [])]
+        pages_read = urls + [e["url"] for e in entries] + [f"https://{h}/" for e in entries if isinstance(e.get("javascript"), list) for h in e["javascript"]]
         net = browser.BrowserNet(hosts=tuple(sorted({urlparse(u).netloc.lower().removeprefix("www.") for u in pages_read})),
                                  headless=True, own_chrome=True, attempts=1)
     else:

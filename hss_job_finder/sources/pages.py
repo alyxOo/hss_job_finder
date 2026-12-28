@@ -127,9 +127,21 @@ def _container_text(el: Tag) -> str:
     return ""
 
 
+WINDOW = re.compile(r"""window\.open\(\s*['"]([^'"]+)""")
+
+
+def _window_links(soup: BeautifulSoup) -> BeautifulSoup:
+    """Links, die ein Fenster öffnen, bekommen dessen Adresse: <a href="#" onclick="window.open('https://...')"> (hr4you)."""
+    for a in soup.select('a[href="#"][onclick]'):
+        target = WINDOW.search(a["onclick"])
+        if target:
+            a["href"] = target[1]
+    return soup
+
+
 def candidates(html: str, base_url: str) -> list[tuple[str, str, str]]:
     """Liefert (Titel, URL, Kontext) für jeden Link und jede Überschrift."""
-    soup = keep_content(BeautifulSoup(html, "lxml"))
+    soup = keep_content(_window_links(BeautifulSoup(html, "lxml")))
     for c in soup.find_all(string=lambda s: isinstance(s, Comment)):
         c.extract()
     for name in DROP:
@@ -243,8 +255,9 @@ AD_NUMBER = re.compile(r"\s*\[V?\d{5,}\]\s*$|\s+[A-Z]{2,5}\d{4}-\d{1,3}\s*$|"
                        r"\s+\d{2}/[A-Z]{1,2}\d{2,3}(?=\s*$|\s+\d{1,2}\.\d{1,2}\.20\d\d).*$|\s+[-–]\s*\d{1,2}/\d{4}(?:/\d{1,4})?\s*$|"
                        r"\s*\((?:Kennziffer|Kennzahl|Kenn-?Nr\.?|Ref\.?(?:-?\s?Nr\.?)?)\s*:?\s?[^()]{2,25}\)\s*$", re.I)
 # "Stellenanzeige:" oder eine Kennziffer davor: "41/13 - Koordinator:in" (Stadt Chemnitz), "248/2027 Wissenschaftliche" (Uni Magdeburg)
+# "T546-2026 — Projektmitarbeiter:in" (TU Darmstadt, Uni Frankfurt)
 AD_TITLE_PREFIX = re.compile(r"^(?:(?:stellenanzeige|stellenausschreibung|stellenangebot)\s*:\s*|\d{2}(?:-\d{1,2})?/\d{1,4}\s+[-–]\s+|"
-                             r"\d{1,4}/20\d\d\s+)(?=[^\W\d_])", re.I)
+                             r"\d{1,4}/20\d\d\s+|[A-Z]{1,2}\d{1,4}-20\d\d\s+[—–-]\s+)(?=[^\W\d_])", re.I)
 LEADING_SIGN = re.compile(r"^[+•·»>–-]+\s+")
 
 
@@ -322,12 +335,21 @@ def split_address(title: str) -> tuple[str, str]:
     return (m["title"].strip(), m["place"]) if m else (title, "")
 
 
+# Uni Graz und Salzburg: <a href="..."><td>Titel <span>Institut</span></td><td>Institut</td></a>. Ein Link darf keine Zellen
+# enthalten, der Parser setzt sie deshalb dahinter und der Link ist leer. Als Blöcke bleiben sie darin.
+LINKED_CELL = re.compile(r"(<a\b[^>]*>\s*)<td\b[^>]*>\s*([^<]+)", re.I)
+TABLE_TAG = re.compile(r"<(/?)(?:table|thead|tbody|tr|td|th)\b", re.I)
+
+
+def _cells_as_blocks(html: str) -> str:
+    return TABLE_TAG.sub(r"<\1div", LINKED_CELL.sub(r"\1<h4>\2</h4><td>", html)) if LINKED_CELL.search(html) else html
+
+
 def jobs_from_links(html: str, url: str, source: str, link_contains: str, trusted: bool = False,
                     country: str = "", area: str = "", link_selector: str = "") -> list[Job]:
     """Für Stellenbörsen mit festem Adressmuster: nur Links, deren Adresse link_contains enthält.
     Der Linktext ist der Titel, eingebettete Stilangaben werden vorher entfernt."""
-    from urllib.parse import urljoin
-    soup = BeautifulSoup(html, "lxml")
+    soup = _window_links(BeautifulSoup(_cells_as_blocks(html), "lxml"))
     for el in soup.find_all(["style", "script", "noscript", "svg"]):  # auch aus dem Kontext der Karten
         el.decompose()
     found, seen = [], set()
@@ -342,9 +364,9 @@ def jobs_from_links(html: str, url: str, source: str, link_contains: str, truste
         # innerhalb des Links (baito), der Rest ist Kontext
         heading = a.find(["h1", "h2", "h3", "h4"])
         label = normalize_text(a.get("title") or "")
-        label = "" if TECHNICAL_NAME.match(label) else label
+        label = "" if TECHNICAL_NAME.match(label) or label.endswith(":") else label  # "Gehe zu:" (Uni Bayreuth)
         title = label or (normalize_text(heading.get_text(" ")) if heading else "") or END_NOTE.sub("", text)
-        title = AD_NUMBER.sub("", FILE_NUMBER.sub("", without_articles(CARD_DETAILS.sub("", CARD_PREFIX.sub("", title)))))
+        title = AD_NUMBER.sub("", FILE_NUMBER.sub("", without_articles(CARD_DETAILS.sub("", CARD_PREFIX.sub("", AD_TITLE_PREFIX.sub("", title))))))
         title = READ_MORE.sub("", title)  # telc: title="Mehr erfahren Redakteur Testentwicklung (m/w/d)"
         text = title if READ_MORE.sub("", text) == title else text  # Zoll: "Externer Link Mitarbeit Zollzahlstelle"
         title = GENDER_NOTE.sub(r"(\1)", title)
@@ -379,7 +401,7 @@ def jobs_from_links(html: str, url: str, source: str, link_contains: str, truste
         if not context:
             # Tabellen- und Listenzeilen (Umantis), Karten (Jobware) und Kacheln (Klett): Ort und Art stehen
             # neben dem Link in derselben Zeile
-            row = card if card is not None else a.find_parent(["tr", "li", "article"]) or a.find_parent("p")
+            row = card if card is not None else a.find_parent(["tr", "li", "article"]) or a.find_parent(class_="matchElement") or a.find_parent("p")
             row_text = _until_next_job(row, a, link_contains, title) if row is not None else ""
             context = row_text if row_text != title and len(row_text) <= 600 else ""
             if context:
@@ -543,13 +565,13 @@ def _until_next_job(row, a, link_contains: str, title: str) -> str:
 
 
 def _card_fields(row, employer: str, place: str, context: str) -> tuple[str, str, str]:
-    """Karten mit eigenen Feldern (Glassdoor): Arbeitgeber, Ort, Gehalt und Kurzbeschreibung. Steht unter dem Titel
+    """Karten mit eigenen Feldern (Glassdoor, softgarden): Arbeitgeber, Ort, Gehalt und Kurzbeschreibung. Steht unter dem Titel
     "Arbeitgeber | Ort" (service.bund.de), werden beide getrennt."""
     def field(css: str) -> str:
         el = row.select_one(css)
         return normalize_text(el.get_text(" ")) if el is not None else ""
     employer = employer or field('[class*="EmployerName"]')
-    place = place or field('[data-test="emp-location"]')
+    place = place or field('[data-test="emp-location"], .location-view-item').strip(" ,;")
     snippet = field('[data-test="descSnippet"]')
     if snippet:
         snippet = re.sub(r"[…\s]*&hellip;|…", " ", snippet)
@@ -846,6 +868,86 @@ def split_employer_title(s: Job, today: date) -> None:
             pass
 
 
+MAX_PAGES = 5  # so viele Seiten einer Liste liest das Tool, wenn der Eintrag nichts anderes sagt
+PAGE_NUMBER = re.compile(r"^(?:(?:zur?\s+)?(?:seite|page|pagina)\s+)?(\d{1,2})$", re.I)
+
+
+# Portale, die unter ihren Listen nur Knöpfe haben, aber ?page=2 verstehen (geprüft am 28.12.2026)
+BUTTON_PAGES = {".onlyfy.jobs": 8, "www.jobware.de": 5, "www.werkenbijhogescholen.nl": 6}
+
+
+def next_pages(html: str, url: str, number: int) -> list[str]:
+    """Adressen der Seiten mit dieser Nummer, auf die eine Liste verweist: "2", "Seite 2" oder rel="next". Stehen mehrere Listen auf
+    einer Seite (HU Berlin), sind es mehrere. Es zählen nur Adressen derselben Seite, denn auch Kalender und Fußnoten sind Zahlen."""
+    here = urlsplit(url)
+    folder = re.sub(r"(?:index)?\.\w{3,5}$|/$", "", here.path)
+    soup = BeautifulSoup(html, "lxml")
+    numbered = [a for a in soup.select("a[href]") if (m := PAGE_NUMBER.match(
+        normalize_text(a.get_text(" ")) or normalize_text(a.get("aria-label") or a.get("title") or ""))) and int(m[1]) == number]
+    found = []
+    for link in numbered or soup.select('link[rel~="next"][href], a[rel~="next"][href]'):
+        target = urljoin(_links_from(soup, url), link["href"].strip()).split("#")[0]
+        there = urlsplit(target)
+        if there.netloc == here.netloc and there.path.startswith(folder) and target != url and target not in found:
+            found.append(target)
+    return found
+
+
+def all_pages(net: Net, html: str, entry_cfg: dict, read) -> list[Job]:
+    """Die Stellen einer Liste und ihrer Folgeseiten, bis eine nichts Neues bringt.
+
+    Die Folgeseiten nennt die Liste selbst (next_pages). Tut sie das nicht, stehen sie im Eintrag: more_pages sagt, wie viele Seiten es
+    höchstens sind (1: nur die erste), page_param, page_start und page_step, wie sie heißen (?page=2, ?start=20). Listen, die ein
+    Skript lädt, hat Chrome schon durchgeblättert (fetch)."""
+    url = entry_cfg["url"]
+    found = read(html, url)
+    if entry_cfg.get("javascript"):
+        return found
+    urls = {s.url for s in found}
+    named, start = "more_pages" in entry_cfg, int(entry_cfg.get("page_start", 1))  # BKA zählt ab 1, die erste Folgeseite ist ?page=2
+    param, step = entry_cfg.get("page_param", "page"), int(entry_cfg.get("page_step", 1))
+    buttons = next((n for host, n in BUTTON_PAGES.items() if urlsplit(url).netloc.endswith(host)), 0)
+    last = [html]
+    for i in range(int(entry_cfg.get("more_pages") or buttons or MAX_PAGES) - 1):
+        if named or buttons:
+            following = [f"{url}{'&' if '?' in url else '?'}{param}={(start + i) * step if named else i + 2}"]
+        else:
+            following = list(dict.fromkeys(p for page in last for p in next_pages(page, url, i + 2)))
+        if not named:  # die Seiten in den Listen sind geprüft, diese hier nicht
+            following = [p for p in following if net.allowed(p)]
+        last = []
+        for page in following:
+            try:
+                page_html = net.text(page)
+            except requests.RequestException as error:
+                if not named or is_gone(error):  # hinter der letzten Seite (Stadt Stuttgart)
+                    log.info("%s: Folgeseite %s nicht gelesen: %s", entry_cfg.get("name"), page, error)
+                    continue
+                raise
+            more = [s for s in read(page_html, page) if s.url not in urls]
+            if more:
+                last.append(page_html)
+                urls |= {s.url for s in more}
+                found += more
+        if not last:
+            break
+    return found
+
+
+def fetch(net: Net, entry_cfg: dict) -> str:
+    """HTML der Seite eines Eintrags.
+
+    javascript: Die Seite lädt ihre Stellen erst im Browser. Ohne Chrome wäre sie leer und sähe aus wie eine Liste ohne Stellen. Ihre
+    Folgeseiten haben meist keine eigene Adresse, deshalb blättert Chrome gleich weiter (turns).
+    bite: Listen des Bewerbungsportals b-ite, wenn die Seite sie nicht selbst im HTML nennt (LMU). Die Seite braucht es dann nicht."""
+    if entry_cfg.get("bite"):
+        return ""
+    if entry_cfg.get("javascript") and not net.uses_browser(entry_cfg["url"]):
+        raise requests.RequestException("Die Liste erscheint erst in einem Browser, hier fehlt Chrome")
+    turns = {"turns": int(entry_cfg.get("more_pages", MAX_PAGES)) - 1} if entry_cfg.get("javascript") else {}
+    return net.text(entry_cfg["url"], **turns)
+
+
 def watch(net: Net, entry_cfg: dict, state: dict, today: date | None = None) -> list[Job]:
     """Eine Seite aus der Konfiguration lesen.
 
@@ -853,8 +955,7 @@ def watch(net: Net, entry_cfg: dict, state: dict, today: date | None = None) -> 
     modus "aenderung": nur melden, wenn sich der Text der Seite geändert hat,
     etwa bei Programmseiten, die einmal im Jahr eine Ausschreibung bekommen.
     """
-    # bite: Listen des Bewerbungsportals b-ite, wenn die Seite sie nicht selbst im HTML nennt (LMU). Die Seite braucht es dann nicht.
-    return jobs_in(net, "" if entry_cfg.get("bite") else net.text(entry_cfg["url"]), entry_cfg, state, today)
+    return jobs_in(net, fetch(net, entry_cfg), entry_cfg, state, today)
 
 
 def jobs_in(net: Net, html: str, entry_cfg: dict, state: dict, today: date | None = None) -> list[Job]:
@@ -877,7 +978,8 @@ def jobs_in(net: Net, html: str, entry_cfg: dict, state: dict, today: date | Non
         found = jobs_from_sitemap(html, name, entry_cfg.get("link_contains", "/"), entry_cfg.get("country", ""),
                                   entry_cfg.get("area", ""))
     elif entry_cfg.get("card_data"):
-        found = jobs_from_card_data(html, url, name, entry_cfg["card_data"], entry_cfg.get("country", ""), entry_cfg.get("area", ""))
+        found = all_pages(net, html, entry_cfg, lambda page_html, page_url: jobs_from_card_data(
+            page_html, page_url, name, entry_cfg["card_data"], entry_cfg.get("country", ""), entry_cfg.get("area", "")))
     elif is_feed(html):
         found = jobs_from_feed(html, name, bool(entry_cfg.get("trusted")), entry_cfg.get("country", ""),
                                entry_cfg.get("area", ""))
@@ -891,28 +993,10 @@ def jobs_in(net: Net, html: str, entry_cfg: dict, state: dict, today: date | Non
             return [s for pattern in patterns
                     for s in jobs_from_links(page_html, page_url, name, pattern, bool(entry_cfg.get("trusted")),
                                              entry_cfg.get("country", ""), entry_cfg.get("area", ""), entry_cfg.get("link_selector", ""))]
-        found = read(html, url)
-        # more_pages: Folgeseiten ?page=1, ?page=2 … lesen, bis eine Seite nichts Neues bringt
-        urls = {s.url for s in found}
-        start = int(entry_cfg.get("page_start", 1))  # BKA zählt ab 1, die erste Folgeseite ist dort ?page=2
-        for i in range(start, start + int(entry_cfg.get("more_pages", 0)) - 1):
-            # page_param/page_step: andere Zählweise, etwa ?start=20, ?start=40 (Berliner Karriereportal)
-            param, step = entry_cfg.get("page_param", "page"), int(entry_cfg.get("page_step", 1))
-            page = f"{url}{'&' if '?' in url else '?'}{param}={i * step}"
-            try:
-                next_html = net.text(page)
-            except requests.HTTPError as error:
-                if is_gone(error):
-                    break  # hinter der letzten Seite (Stadt Stuttgart)
-                raise
-            more = [s for s in read(next_html, page) if s.url not in urls]
-            if not more:
-                break
-            urls |= {s.url for s in more}
-            found += more
+        found = all_pages(net, html, entry_cfg, read)
     else:
-        found = jobs_from_page(html, url, name, bool(entry_cfg.get("trusted")),
-                               entry_cfg.get("country", ""), entry_cfg.get("area", ""))
+        found = all_pages(net, html, entry_cfg, lambda page_html, page_url: jobs_from_page(
+            page_html, page_url, name, bool(entry_cfg.get("trusted")), entry_cfg.get("country", ""), entry_cfg.get("area", "")))
     listings = entry_cfg.get("bite") or bite.listings_in(html)
     if listings:
         found = bite.read(net, listings, name, entry_cfg.get("country", ""), entry_cfg.get("area", "")) + found

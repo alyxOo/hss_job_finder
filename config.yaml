@@ -312,12 +312,17 @@ sources:
       - name: Uni Gießen, DaZ in der Praxis
         url: https://www.uni-giessen.de/de/fbz/fb05/germanistik/absprache/profdaz/daz_inder_praxis
         area: daf
-      # Hochschulstellen weltweit (Recherche 16.12.2026): Times Higher Education als RSS, die robots.txt erlaubt es.
+      # Hochschulstellen weltweit (Recherche 16.12.2026): Times Higher Education als RSS.
       # Academic Positions lehnt Abrufe von GitHub ab (HTTP 403), deshalb nicht dabei.
+      # Die robots.txt sperrt den Feed (/unijobs/jobsrss/*, geprüft 28.12.2026), deshalb nur im Browser-Skript
       - name: THE unijobs, Linguistik
         url: https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=linguistics
+        browser_only: true
+        ignore_robots: true
       - name: THE unijobs, Deutsch
         url: https://www.timeshighereducation.com/unijobs/jobsrss/?keywords=german+language
+        browser_only: true
+        ignore_robots: true
       # vhs stuttgart: Ausschreibungen für Honorar-Dozent*innen als PDF, darunter Deutsch als Fremdsprache (12/2026)
       - name: vhs stuttgart, Honorar-Dozent*innen
         employer: vhs stuttgart
@@ -607,6 +612,15 @@ sources:
         link_contains: /offers/
         link_selector: td.column_heading a
         country: Deutschland
+      # Auf der ersten Seite stehen nur die 20 neuesten von rund 170 Stellen. Alle weiteren Seiten haben eine Abfrage in der Adresse,
+      # und die sperrt die robots.txt. Das Browser-Skript liest die ganze Liste, 50 Stellen je Seite (geprüft 28.12.2026).
+      - name: HU Berlin, Stellenticket, alle Seiten
+        url: https://hu-berlin.stellenticket.de/de/offers/?jobs_companies%5Bview%5D=headings&jobs_companies%5Bper_page%5D=50&jobs_science%5Bview%5D=headings&jobs_science%5Bper_page%5D=50
+        link_contains: /offers/
+        link_selector: td.column_heading a
+        country: Deutschland
+        browser_only: true
+        ignore_robots: true
       # Berlin, Sprachforschung und Verlage (geprüft 23.12.2026, Listen im HTML, robots.txt erlaubt sie). Das ZAS schreibt Praktika
       # als PDF auf der Karriereseite aus, Stellen nur unter Aktuelles, dort zwischen anderen Meldungen.
       - name: ZAS (Leibniz-Zentrum Allgemeine Sprachwissenschaft), Karriere
@@ -769,6 +783,14 @@ sources:
         link_contains: /jobposting/
         country: Deutschland
         place: Ludwigsburg
+      - name: Universität Konstanz, Stellen
+        employer: Universität Konstanz
+        area: humanities
+        url: https://stellen.uni-konstanz.de/sitemap.xml.gz
+        titles_from_ads: true
+        link_contains: /jobposting/
+        country: Deutschland
+        place: Konstanz
       - name: Universität Hohenheim (Stuttgart), Stellen
         employer: Universität Hohenheim
         area: humanities
@@ -1293,6 +1315,28 @@ sources:
       # Nur im Browser-Skript (Punkt 5 in fetch_jobs.sh), wie die Einträge derselben Seiten für Linguistik und DaF:
       # service.bund.de sperrt Such- und Stellenseiten in der robots.txt (Ausnahme vom 16.12.2026 für wenige
       # Suchseiten, Anzeigen werden nicht geöffnet), stellenanzeigen.de weist Abrufe von Servern ab.
+      # Die robots.txt lässt nur Suchmaschinen zu, deshalb nur im Browser-Skript (28.12.2026, dort noch nicht erprobt)
+      - name: Universität Kiel, Stellen in der Wissenschaft
+        employer: Universität Kiel
+        area: humanities
+        url: https://www.uni-kiel.de/personal/de/stellen/wissenschaft
+        country: Deutschland
+        place: Kiel
+        browser_only: true
+        ignore_robots: true
+      - name: Österreichischer Integrationsfonds (ÖIF), Stellen
+        employer: Österreichischer Integrationsfonds
+        url: https://www.integrationsfonds.at/der-oeif/organisation/karriere/
+        country: Österreich
+        browser_only: true
+        ignore_robots: true
+      - name: Stadt Weingarten (mit Volkshochschule), Stellen
+        employer: Stadt Weingarten
+        url: https://bewerbung.stadt-weingarten.de/index
+        country: Deutschland
+        place: Weingarten
+        browser_only: true
+        ignore_robots: true
       # Berliner Karriereportal (Senatsverwaltungen, Bezirksämter): Liste und Suche im HTML, keine Prüfseite
       # (geprüft 18.12.2026). Die robots.txt sperrt Programme wie python-requests. Die Nutzerin hat am 18.12.2026
       # bestätigt, dass sie die Seite auf anderem Weg abrufen darf, deshalb nur im Browser-Skript mit ignore_robots.

@@ -218,7 +218,7 @@ def search(net: Net, cfg: dict, state: dict, areas: list[str], today: date | Non
     def read(entry: dict) -> tuple[list[Job], int, str]:
         """Die Stellen einer Seite, die Zahl aller Einträge darauf und der Fehler, wenn sie nicht zu lesen war."""
         try:
-            html = "" if entry.get("bite") else net.text(entry["url"])
+            html = pages.fetch(net, entry)
             found = pages.jobs_in(net, html, entry, state, today)
         except Exception as error:  # noqa: BLE001  eine Seite darf die übrigen nicht aufhalten
             return [], 0, reason(error)

@@ -36,7 +36,8 @@ GitHub Actions runs the search twice a day (`.github/workflows/hss_job_finder.ym
 
 1. collects postings from job portals, employer pages and feeds (`hss_job_finder/sources`, `config.yaml`) and from the
    career pages of about 800 employers (`career_pages.yaml`): providers of integration courses, language schools,
-   universities, institutes and publishers in Germany, its neighbours and Scandinavia,
+   universities, institutes and publishers in Germany, its neighbours and Scandinavia. Lists that only appear in a browser are
+   read with the Chrome that GitHub's machines already have,
 2. reads the ads and extracts requirements, pay and deadlines (`details.py`, `requirements.py`, `facts.py`),
 3. sorts out jobs that do not fit the degree or need a work permit the employer will hardly arrange (`filters/`,
    `rules.py`), and notes which degree an ad asks for (`filters/degrees.py`),
@@ -46,8 +47,9 @@ What has already been read is kept in the `data` branch, so later runs only read
 
 ## Fetching
 
-The tool waits between requests to the same site. When a site shows a bot check or refuses access, the tool
-stops reading that site and does not try to get around it.
+On GitHub the tool gives its name with every request. It waits between requests to the same site. When a site shows a bot check or refuses
+access, the tool stops reading that site and does not try to get around it. A list that spans several pages is followed as far as
+robots.txt allows (`robots.py`).
 
 ## Local script
 

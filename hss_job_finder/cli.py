@@ -10,9 +10,11 @@ import re
 import sys
 import time
 import webbrowser
+from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 from pathlib import Path
+from urllib.parse import urlparse
 
 import yaml
 
@@ -55,6 +57,33 @@ def _find_career_pages(cfg: dict, config_path: Path) -> None:
         return
     name = career_pages.FILE.name
     chosen["file"] = next((p for p in (config_path.parent / name, Path(name)) if p.is_file()), career_pages.FILE)
+
+
+def script_hosts(cfg: dict) -> tuple[str, ...]:
+    """Server der Seiten, die ihre Stellen erst im Browser laden (javascript: true). Liegen die Anzeigen auf einem anderen Server, der
+    auch einen Browser braucht, steht er dort als Liste."""
+    sources = cfg.get("sources") or {}
+    listed, watched = sources.get("career_pages") or {}, sources.get("pages") or {}
+    entries = career_pages.load(listed.get("file") or career_pages.FILE) if listed.get("enabled") else []
+    entries += [e for e in watched.get("list") or [] if not e.get("browser_only")] if watched.get("enabled", True) else []
+    hosts = set()
+    for e in entries:
+        if e.get("javascript"):
+            hosts |= {urlparse(e["url"]).netloc} | set(e["javascript"] if isinstance(e["javascript"], list) else [])
+    return tuple(sorted(h.lower().removeprefix("www.") for h in hosts))
+
+
+def open_net(cfg: dict, blocked_earlier: Iterable[str]) -> Net:
+    """Die Verbindung eines Laufs. Seiten, die ein Skript brauchen, liest das installierte Chrome, alle übrigen der einfache Abruf."""
+    options = {"pause": float(cfg.get("pause_seconds", 1.0)), "blocked_earlier": blocked_earlier}
+    hosts = script_hosts(cfg)
+    if hosts:
+        from . import browser
+        try:
+            return browser.BrowserNet(hosts=hosts, headless=True, own_chrome=True, identify=True, **options)
+        except RuntimeError as e:
+            logging.warning("Seiten, die einen Browser brauchen, fehlen diesmal: %s", e)
+    return Net(**options)
 
 
 def mark_field(outcome, field: str):
@@ -409,7 +438,7 @@ def main(argv: list[str] | None = None) -> int:
     state = state_store.load(data_dir / state_store.STATE_FILE)
     today = date.today()
     earlier = state_store.blocked_today(state, today)
-    net = Net(pause=float(cfg.get("pause_seconds", 1.0)), blocked_earlier=earlier)
+    net = open_net(cfg, earlier)
     if earlier:
         logging.info("Heute schon gesperrt, kein Abruf bis morgen: %s", ", ".join(sorted(earlier)))
 
@@ -430,6 +459,7 @@ def main(argv: list[str] | None = None) -> int:
     state_store.prune(state)
     rates = fx.fetch(net, state)
     wages = wage_level.fetch(net, state)
+    net.close()
     state_store.remember_blocked(state, net.blocked, today)
     state_store.remember_unreachable(state, net.silent, today)
     highlights.mark_by_field(postings, rates, cfg.get("highlights") or {})

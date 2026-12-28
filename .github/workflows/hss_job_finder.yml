@@ -36,7 +36,7 @@ jobs:
           cache-dependency-path: pyproject.toml
 
       - name: Installieren
-        run: pip install ".[abroad]"
+        run: pip install ".[abroad,browser]"
 
       # Der Merkzettel liegt im eigenen Branch "data", damit main keine Commits vom Bot bekommt
       # und vor eigenen Änderungen kein Pull nötig ist.
@@ -63,7 +63,10 @@ jobs:
           key: geonames-${{ github.run_id }}
           restore-keys: geonames-
 
+      # Chrome ist auf dem Rechner von GitHub schon da. Es liest nur die Seiten mit "javascript" in den Listen.
       - name: Stellen suchen
+        env:
+          HSS_JOB_FINDER_CHROME_ARGS: --no-sandbox
         run: hss_job_finder --config config.yaml --no-browser -v ${{ inputs.review && '--review' || '' }}
 
       # Der Branch data besteht immer aus genau einem Commit: Der neue Stand ersetzt den alten, statt sich
