@@ -109,10 +109,17 @@ def _clearness(s: Job) -> tuple:
     return (bool(MARKED.search(s.title)), -len(s.title))
 
 
+def _above_its_twin(s: Job, following: Job | None) -> bool:
+    """Eine Überschrift ohne eigenen Text, direkt über einer längeren mit demselben Anfang: der Titel zum Aufklappen bei ILS."""
+    return bool(following) and "#" in s.url and s.context.strip() in ("", s.title) and following.title.startswith(s.title + " ")
+
+
 def one_per_ad(found: list[Job]) -> list[Job]:
     """Jede Anzeige einmal. Seiten nennen sie oft als Überschrift, als Link und noch einmal im Fließtext."""
     best: dict[str, Job] = {}
-    for s in found:
+    for s, following in zip(found, [*found[1:], None]):
+        if _above_its_twin(s, following):
+            continue
         if s.url not in best or _clearness(s) > _clearness(best[s.url]):
             best[s.url] = s
     linked = [s for s in best.values() if "#" not in s.url]

@@ -760,3 +760,12 @@ def test_jobs_for_students_count_as_an_ad():
     assert career_pages.is_ad(s, ["daf"])
     s = Job(source="X", title="Studentische Hilfskraft Deutsch als Fremdsprache", url="https://x.example/#b", require_job_word=True)
     assert career_pages.is_ad(s, ["daf"])
+
+
+def test_a_heading_right_above_its_longer_twin_is_the_same_ad():
+    # ILS Zürich und ILS Basel (28.12.2026): Der Titel zum Aufklappen und die Überschrift darunter nennen dieselbe Stelle
+    html = """<main><h3>Sprachkursleiter/in Deutsch</h3><h4>Sprachkursleiter/in Deutsch auf Stundenbasis, ab sofort</h4><p>Planung und Durchführung von
+      Sprachkursen mit Erwachsenen auf den Niveaus A1 bis C1</p>
+      <h3>Lehrkraft Deutsch (m/w/d)</h3><p>In Teilzeit, Unterricht am Vormittag und am Nachmittag</p><h3>Lehrkraft Deutsch (m/w/d) in Vollzeit</h3><p>Ab März</p></main>"""
+    found = career_pages.one_per_ad(pages.jobs_from_page(html, "https://x.example/offene-stellen/", "ILS Zürich"))
+    assert [s.title for s in found] == ["Sprachkursleiter/in Deutsch auf Stundenbasis, ab sofort", "Lehrkraft Deutsch (m/w/d)", "Lehrkraft Deutsch (m/w/d) in Vollzeit"]
