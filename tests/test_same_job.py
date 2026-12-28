@@ -465,3 +465,22 @@ def test_teaching_is_no_town(index):
     s.sites = ["Berlin"]
     index.annotate([s])
     assert s.place == "Berlin"
+
+
+def test_one_job_on_five_boards_is_one():
+    """VHS Krefeld (28.12.2026): Einmal ist die Stadt der Arbeitgeber, einmal die Volkshochschule, und die Arbeitsagentur nennt die VHS
+    nicht im Titel. Die Stelle stand fünfmal auf der Seite."""
+    long, short = "wissenschaftliche/r programmverantwortliche/r Mitarbeiter/in (m/w/d) im Fachbereich Fremdsprachen der VHS", \
+                  "wissenschaftliche/r programmverantwortliche/r Mitarbeiter/in (m/w/d) im Fachbereich Fremdsprachen"
+    ads = [job("service.bund.de", long.replace("e/r p", "e/r / p"), "Stadt Krefeld", "Krefeld"), job("Arbeitsagentur", short, "Stadt Krefeld", "Krefeld"),
+           job("Indeed", long, "Volkshochschule Krefeld", "Krefeld, NW, Germany"), job("Indeed", long, "Stadt Krefeld", "Krefeld, NW, Germany"),
+           job("VHS Krefeld", long, "VHS Krefeld", "Krefeld")]
+    for n, order in enumerate(itertools.permutations(range(5))):
+        if n % 7 == 0:
+            assert len(bundle([copy.deepcopy(ads[i]) for i in order])) == 1, order
+
+
+def test_a_city_and_its_adult_education_centre():
+    teacher = "Lehrkraft für Integrationskurse (m/w/d)"
+    assert len(bundle([job("Indeed", teacher, "Stadt Krefeld", "Krefeld"), job("VHS", teacher, "Volkshochschule Krefeld", "Krefeld")])) == 1
+    assert len(bundle([job("Indeed", teacher, "Stadt Krefeld", "Krefeld"), job("AWO", teacher, "AWO Kreisverband", "Krefeld")])) == 2

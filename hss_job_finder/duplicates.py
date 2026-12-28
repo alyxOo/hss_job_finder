@@ -182,17 +182,19 @@ SEVERAL_UNIVERSITIES = {"berlin", "münchen", "hamburg", "stuttgart", "frankfurt
                         "innsbruck", "zürich", "lausanne", "paris", "lyon", "brüssel", "amsterdam", "potsdam", "bonn"}
 # Indeed nennt bei Stellen von Hochschulen und Behörden manchmal das Land als Arbeitgeber
 STATE = re.compile(r"^(?:Landesregierung|Freistaat|Land)\s+[A-ZÄÖÜ]")
+# "Stadt Krefeld" und "VHS Krefeld": Die Volkshochschule gehört der Stadt oder dem Kreis
+MUNICIPAL = re.compile(r"^(?:stadt|hansestadt|gemeinde|kreis|landkreis)\b(?:verwaltung)?", re.I)
 PUBLIC_BODY = re.compile(r"universität|hochschule|\b(?:tu|btu|th|fh|ph|rwth|haw)\b|ministerium|landesamt|landesbetrieb|museum|bibliothek|archiv", re.I)
 
 
 def _same_public_employer(a: Job, b: Job) -> bool:
-    """"Universität Gießen" und "Justus-Liebig-Universität" am selben Ort, "Landesregierung Brandenburg" und "BTU Cottbus". Nur zusammen
-    mit gleichem Ort verwenden."""
+    """"Universität Gießen" und "Justus-Liebig-Universität" am selben Ort, "Landesregierung Brandenburg" und "BTU Cottbus", "Stadt Krefeld"
+    und "VHS Krefeld". Nur zusammen mit gleichem Ort verwenden."""
     names = [_known_as(s.employer) for s in (a, b)]
     town = place_key(a.place)
     if all(re.search(r"universität", n, re.I) for n in names) and town not in SEVERAL_UNIVERSITIES:
         return any(re.fullmatch(rf"universität\s+(?:zu\s+)?{re.escape(town)}\W*", n, re.I) for n in names)
-    return any(STATE.search(x) and PUBLIC_BODY.search(y) for x, y in (names, names[::-1]))
+    return any(STATE.search(x) and PUBLIC_BODY.search(y) or MUNICIPAL.search(x) and re.match(r"vhs\b", y, re.I) for x, y in (names, names[::-1]))
 
 
 def _related_employers(a: Job, b: Job) -> bool:
@@ -305,7 +307,8 @@ def _shortened(a: Job, b: Job) -> bool:
     towns = [{w for w in re.split(r"[^\wäöüß]+", (s.place or "").lower()) if len(w) >= 3} - {(s.country or "").lower()} for s in (a, b)]
     if not towns[0] & towns[1]:
         return False
-    return (employer_key(a.employer) == employer_key(b.employer) != "") or _related_employers(a, b) or _same_public_employer(a, b)
+    return (employer_key(a.employer) == employer_key(b.employer) != "") or _related_employers(a, b) or _same_public_employer(a, b) \
+        or _distinctive(short.split())
 
 
 def _apart(a: Job, b: Job) -> bool:

@@ -513,7 +513,7 @@ POSTDOC = re.compile(
     r"assistant professor|associate professor|tenure|abgeschlossene\w*\s+promotion|promotion\s+(ist\s+)?"
     r"(erforderlich|vorausgesetzt|voraussetzung)|phd\s+(is\s+)?(required|essential)|(completed|hold\w*)\s+(a\s+)?(phd|doctorate)|"
     r"\blecturer\b|research fellow", I)
-PHD_TITLE = re.compile(r"promotionsstelle|doktorand|promovend|\bph\.?\s?d\b|\bdoctoral\b|\bpr(?:ae|ä|e)-?doc|studentship", I)
+PHD_TITLE = re.compile(r"promotionsstelle|doktorand|promovend|universitätsassisten\S*\s+ohne\s+doktorat|\bph\.?\s?d\b|\bdoctoral\b|\bpr(?:ae|ä|e)-?doc|studentship", I)
 PHD_POSITION = re.compile(
     r"promotionsstelle|doktorand|möglichkeit\s+zur\s+(eigenen\s+)?promotion|gelegenheit\s+zur\s+promotion|"
     r"promotion\w*\s+(wird\s+)?(ermöglicht|gefördert)|\b(?:phd|doctoral)\s+(?:position|studentship)|studentship|graduiertenkolleg|ph\.?d\.?\s+assistant|"

@@ -1086,3 +1086,9 @@ def test_a_misspelt_language_requirement_counts():
 ])
 def test_a_level_makes_a_language_required_only_right_behind_it(text, found):
     assert sorted(req.languages(text)) == found
+
+
+def test_austrian_assistants_without_a_doctorate_write_one():
+    # Universität Graz, 28.12.2026. "Universitätsassistent:in ohne Doktorat" heißt anderswo Prae-Doc
+    assert req.PHD_TITLE.search("Universitätsassistent:in ohne Doktorat (m/w/d)")
+    assert not req.PHD_TITLE.search("Universitätsassistent:in mit Doktorat")
