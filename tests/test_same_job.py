@@ -335,19 +335,54 @@ def test_names_of_universities_and_public_employers(a, b, one):
 
 
 def test_joined_groups_lose_no_posting():
-    """Romanische Sprachwissenschaft in Rostock (28.12.2026): Eine Anzeige ohne Ort verband zwei Gruppen, die nächste Anzeige derselben
-    Stelle leerte sie. Übrig blieb Glassdoor, die Anzeige der Universität mit der verlangten Promotion war weg."""
-    title = "Wissenschaftliche/r Mitarbeiter/in (m/w/d) - Romanische Sprachwissenschaft / Linguistik"
-    ads = [Job(source="Universität Rostock", title=title, url="https://uni.example/1", employer="Universität Rostock", place="Rostock"),
-           Job(source="Indeed", title=title, url="https://indeed.example/2", employer="Traditio et Innovatio", place="Warnemünde"),
-           Job(source="romanistik.de", title=title, url="https://romanistik.example/3"),
-           Job(source="hochschul-job.de", title=title, url="https://hochschul-job.example/4"),
-           Job(source="Glassdoor", title=title, url="https://glassdoor.example/5", employer="Universität Rostock", place="Rostock")]
+    """Bis zum 28.12.2026: Eine Anzeige verband zwei Gruppen, und die nächste Anzeige derselben Stelle leerte sie. Übrig blieb nur diese
+    letzte, oft Glassdoor, und die Anzeige mit den Voraussetzungen war weg."""
+    title = "Kulturmanager:in (m/w/d) im Projektbüro"
+    ads = [job("Jobware", title, "Kulturstiftung Spree", "", "", url="https://jobware.example/1"),
+           job("stellenanzeigen.de", title, "", "Berlin", url="https://stellenanzeigen.example/2"),
+           job("Indeed", title, "Kulturstiftung Spree", "Berlin", url="https://indeed.example/3"),
+           job("StepStone", title, "Kulturstiftung Spree", "Berlin", url="https://stepstone.example/4"),
+           job("Glassdoor", title, "Kulturstiftung Spree", "Berlin", url="https://glassdoor.example/5")]
     for order in itertools.permutations(ads):
         jobs = bundle([copy.deepcopy(s) for s in order], last={"Glassdoor"})
         assert len(jobs) == 1 and jobs[0].source != "Glassdoor", [s.source for s in order]
         assert {jobs[0].url} | {o["url"] for o in jobs[0].others} == {s.url for s in ads}, [s.source for s in order]
 
+
+# Diesen Titel schreiben viele Hochschulen aus
+LFBA = "Lehrkraft (m/w/d) für besondere Aufgaben für Deutsch als Fremdsprache"
+
+
+def test_the_same_common_title_at_three_universities():
+    """28.12.2026: hochschul-job.de nennt keinen Ort. Seine Anzeige verband Regensburg, Braunschweig und Zwickau zu einer Stelle, und weil
+    Regensburg eine Promotion verlangt, fielen alle drei weg."""
+    ads = [job("Universität Regensburg", LFBA, "Universität Regensburg", "Regensburg"),
+           job("TU Braunschweig, Verwaltung", LFBA, "TU Braunschweig", "Braunschweig"),
+           job("Arbeitsagentur", f"{LFBA} (unbefristet)", "Westsächsische Hochschule Zwickau", "Zwickau"),
+           job("hochschul-job.de", LFBA, "", "", "")]
+    for order in itertools.permutations(ads):
+        assert len(bundle([copy.deepcopy(s) for s in order])) == 4, [s.source for s in order]
+    # Nach dem Lesen steht fest, welche Hochschule es ist
+    ads[3].employer, ads[3].place = "Universität Regensburg", "Regensburg"
+    for order in itertools.permutations(ads):
+        jobs = bundle([copy.deepcopy(s) for s in order])
+        assert sorted((s.place, len(s.others)) for s in jobs) == [("Braunschweig", 0), ("Regensburg", 1), ("Zwickau", 0)], [s.source for s in order]
+
+
+def test_an_ad_without_a_place_joins_only_when_it_is_clear_where():
+    title = "Wissenschaftliche/r Mitarbeiter/in (m/w/d) - Romanische Sprachwissenschaft / Linguistik"
+    rostock, nowhere = job("Universität Rostock", title, "Universität Rostock", "Rostock"), job("romanistik.de", title, "", "", "")
+    assert len(bundle([copy.deepcopy(rostock), copy.deepcopy(nowhere)])) == 1 and len(bundle([copy.deepcopy(nowhere), copy.deepcopy(rostock)])) == 1
+    other = job("Universität Gießen", title, "Universität Gießen", "Gießen")
+    for order in itertools.permutations([rostock, nowhere, other]):
+        jobs = bundle([copy.deepcopy(s) for s in order])
+        assert sorted(s.place for s in jobs) == ["", "Gießen", "Rostock"], [s.source for s in order]
+
+
+def test_two_schools_in_one_city_with_the_same_common_title():
+    title = "Lehrkraft für Deutsch als Fremd- und Zweitsprache in Integrationskursen"
+    two = [job("Arbeitsagentur", title, "Sprachschule Alster GmbH", "Hamburg"), job("Indeed", title, "Bildungswerk Elbe e. V.", "Hamburg")]
+    assert len(bundle(two)) == 2
 
 def test_a_title_cut_with_dots_is_the_same_job_even_in_one_source():
     # Arbeitsagentur, 28.12.2026: dieselbe Stelle einmal mit gekürztem und einmal mit vollem Titel
@@ -361,3 +396,22 @@ def test_a_title_cut_with_dots_is_the_same_job_even_in_one_source():
     # Ohne Punkte sind es in einer Quelle zwei Anzeigen
     plain = job("Arbeitsagentur", "Mitarbeiter:in (m/w/d) in der Verwaltung der Volkshochschule", "Stadt Erftstadt", "Erftstadt", url="https://ba.example/4")
     assert len(bundle([plain, copy.deepcopy(full)])) == 2
+
+
+def test_the_same_job_despite_a_common_title():
+    # Euro-Schulen nennen sich bei Glassdoor mit Kürzel, die Universität Gießen dort auf Englisch
+    title = "Lehrkraft (m/w/d) für Deutsch als Zweit-/Fremdsprache (DaZ/DaF)"
+    schools = [job("Arbeitsagentur", title, "Euro-Schulen-Organisation GmbH", "Heidelberg, Neckar"), job("Euro-Schulen", title, "Euro-Schulen", "Heidelberg"),
+               job("Glassdoor", title, "ESO - Euro-Schulen-Organisation", "Heidelberg")]
+    title = "Wissenschaftliche/r Mitarbeiter/in (m/w/d) Deutsch als Zweitsprache"
+    giessen = [job("Arbeitsagentur", title, "Justus-Liebig-Universität", "Gießen, Lahn"), job("Universität Gießen", title, "Universität Gießen", "Gießen"),
+               job("Indeed", title, "Justus-Liebig-Universität Gießen", "Gießen, HE, Germany"), job("Glassdoor", title, "Justus Liebig University Giessen", "Gießen")]
+    # dieselbe Kennziffer, einmal ohne Ort und Arbeitgeber
+    title = "Lehrkraft für besondere Aufgaben Deutsch als Fremdsprache und Französisch (m/w/d), Kennziffer W 1552"
+    saar = [job("Arbeitsagentur", title, "Hochschule für Technik und Wirtschaft des Saarlandes", "Saarbrücken"), job("service.bund.de", title, "", "", "")]
+    # zweimal dasselbe im selben Forum
+    title = "Hochschule Fulda sucht DAF-Lehrkraft Präsenz"
+    forum = [job("Forum", title, "", "", "", url="https://forum.example/1"), job("Forum", title, "", "", "", url="https://forum.example/2")]
+    for group in (schools, giessen, saar, forum):
+        for order in itertools.permutations(group):
+            assert len(bundle([copy.deepcopy(s) for s in order])) == 1, [f"{s.source}: {s.employer}" for s in order]
