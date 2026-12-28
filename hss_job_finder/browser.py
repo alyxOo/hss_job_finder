@@ -30,6 +30,7 @@ import sys
 import threading
 import time
 from collections import Counter
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 from urllib import robotparser
@@ -41,7 +42,7 @@ import yaml
 from . import facts
 from .model import Job
 from .net import BLOCK_ON, Blocked, Net
-from .sources import career_pages
+from .sources import career_pages, goethe
 
 log = logging.getLogger(__name__)
 
@@ -154,7 +155,7 @@ class Page:
 
     def raise_for_status(self) -> None:
         if self.status_code >= 400:
-            raise requests.HTTPError(f"HTTP {self.status_code} bei {self.url}")
+            raise requests.HTTPError(f"HTTP {self.status_code} bei {self.url}", response=self)  # daran erkennt net.is_gone gelöschte Anzeigen
 
 
 class BrowserNet(Net):
@@ -412,10 +413,11 @@ def to_manual(postings: list[Job], today: date, keep_days: int = 21) -> dict:
 
 
 def keep_blocked(jobs: list[dict], old_text: str | None, blocked_hosts, today: date, keep_days: int = 21,
-                 read_hosts: set[str] | None = None, done=()) -> int:
+                 read_hosts: set[str] | None = None, done=(), outdated: Callable[[str], bool] = lambda source: False) -> int:
     """Liest ein Lauf eine Seite nur zum Teil, bleiben ihre Einträge aus der vorhandenen Liste stehen. Ebenso die Einträge
     von Seiten, die in diesem Lauf gar nicht gelesen wurden (read_hosts: die Hosts dieses Laufs ohne "www.").
     done: Quellen dieser Seiten, die ganz gelesen sind. Was dort fehlt, ist nicht mehr ausgeschrieben.
+    outdated: sagt, ob es eine Quelle unter diesem Namen noch gibt. Sonst käme sie nie mehr an die Reihe.
 
     Sonst würde ein abgebrochener oder auf einige Quellen beschränkter Lauf eine vollständige Liste durch eine
     halbe ersetzen. Einträge, die älter als keep_days sind, fallen trotzdem heraus."""
@@ -436,7 +438,8 @@ def keep_blocked(jobs: list[dict], old_text: str | None, blocked_hosts, today: d
         except ValueError:
             continue
         not_read = read_hosts is not None and host.lower().removeprefix("www.") not in read_hosts
-        if (host in blocked_hosts or not_read) and entry["url"] not in have and age <= keep_days and entry.get("source") not in done:
+        source = entry.get("source", "")
+        if (host in blocked_hosts or not_read) and entry["url"] not in have and age <= keep_days and source not in done and not outdated(source):
             jobs.append({**entry, "seen": seen})
             kept += 1
     return kept
@@ -715,7 +718,7 @@ def main(argv: list[str] | None = None) -> int:
     listing = to_manual(postings, date.today())
     read_hosts = {h for hs in sites.values() for h in hs}
     kept = keep_blocked(listing["jobs"], old_list, net.blocked | getattr(net, "partial", set()), date.today(), read_hosts=read_hosts,
-                        done=getattr(net, "done", ()))
+                        done=getattr(net, "done", ()), outdated=goethe.outdated_name(state.get("goethe") or {}))
     list_text = head + yaml.safe_dump(listing, allow_unicode=True, sort_keys=False, width=200)
     if kept:
         print(f"{kept} Stellen von Seiten, die diesmal nicht oder nur zum Teil gelesen sind, aus der bisherigen Liste behalten")

@@ -25,6 +25,7 @@ from .base import (  # noqa: F401
     LANGUAGE_COURSE,
     LINGUISTICS_EVENT,
     NOT_A_JOB,
+    TEACHER_SERVICE,
     VOLUNTEER,
     VOLUNTEER_STAFF,
     WHV_CANADA,
@@ -259,6 +260,11 @@ def in_field(posting: Job, area: str) -> bool:
     return field_of(area) == "ling" or near_berlin(posting)
 
 
+def _never_a_job(title: str) -> bool:
+    """Klare Ausschlüsse am Titel. Sie gelten auch für Einträge aus Handlisten."""
+    return bool(NOT_GERMAN_TEACHING.search(title) or TEACHER_SERVICE.search(title)) or volunteer_position(title)
+
+
 def score(posting: Job, extra_exclude: list[str] | None = None,
             areas: tuple[str, ...] | list[str] | set[str] = ("daf",)) -> bool:
     """Setzt Bereiche, Punkte und Hinweise. Gibt True zurück, wenn die Stelle in einen der gewählten Bereiche fällt."""
@@ -280,7 +286,7 @@ def score(posting: Job, extra_exclude: list[str] | None = None,
         # Handliste, von Hand geprüft oder vom Browser-Skript schon gefiltert: die Einträge kommen in den Bericht. Klare
         # Ausschlüsse gelten trotzdem, und die Bereiche bestimmen die aktuellen Regeln. Die Liste des Browser-Skripts
         # kann aus einer älteren Fassung stammen. Erkennen die Regeln am Titel nichts, bleibt der gemerkte Bereich.
-        if NOT_GERMAN_TEACHING.search(title) or volunteer_position(title):
+        if _never_a_job(title):
             return False
         # ohne den gemerkten Bereich bestimmen, sonst bestätigt der alte Eintrag sich selbst
         neutral = dataclasses.replace(posting, trusted=False, preset_area="")
@@ -307,7 +313,7 @@ def score(posting: Job, extra_exclude: list[str] | None = None,
         return False
     if STUDY_PROGRAM.search(title) or re.match(r"\s*(https?://|www\.)", title):
         return False
-    if NOT_GERMAN_TEACHING.search(title) or volunteer_position(title):
+    if _never_a_job(title):
         return False
     total = f"{title} {posting.employer} {posting.context}"
     for pattern in EXCLUDE:

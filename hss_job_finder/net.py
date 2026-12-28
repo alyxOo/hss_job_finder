@@ -21,6 +21,7 @@ log = logging.getLogger("hss_job_finder.net")
 USER_AGENT = "hss_job_finder/2.0 (persoenliche Stellensuche, +https://github.com/alyxOo/hss_job_finder)"
 RETRY_ON = {500, 502, 503, 504}
 BLOCK_ON = {403, 429}
+GONE = {404, 410}  # die Seite oder Anzeige ist gelöscht
 # Seiten, die schnelle Abrufe sperren (goethe.de antwortete am 13.12.2026 nach
 # rund 100 Abrufen in kurzer Zeit mit 403, daad.de nach mehreren Läufen kurz hintereinander)
 SLOW_HOSTS = {"www.goethe.de": 3.0, "goethe.de": 3.0, "www.daad.de": 3.0, "daad.de": 3.0,
@@ -52,6 +53,11 @@ def is_waiting_page(html: str) -> bool:
     return len(text) < WAITING_CHARS if waits else not text
 
 
+def is_gone(error: Exception) -> bool:
+    """Die Seite antwortet, dass es sie nicht mehr gibt. Alles andere (Sperre, Zeitüberschreitung) sagt darüber nichts."""
+    return getattr(getattr(error, "response", None), "status_code", None) in GONE
+
+
 def reason(error: Exception) -> str:
     """Warum ein Abruf gescheitert ist, in einem kurzen Satz für den Bericht statt der Meldung des Programms."""
     if isinstance(error, Blocked):
@@ -64,7 +70,7 @@ def reason(error: Exception) -> str:
         gone = any(x in str(error) for x in ("resolve", "Name or service", "NXDOMAIN", "getaddrinfo"))
         return "Die Adresse gibt es nicht mehr" if gone else "keine Verbindung"
     status = getattr(getattr(error, "response", None), "status_code", None)
-    if status in (404, 410):
+    if status in GONE:
         return f"Die Seite gibt es nicht mehr (HTTP {status})"
     if status:
         return f"{'Fehler auf dem Server' if status >= 500 else 'lehnt die Abfrage ab'} (HTTP {status})"

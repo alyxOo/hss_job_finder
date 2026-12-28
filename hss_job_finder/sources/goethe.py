@@ -16,6 +16,8 @@ import re
 import sys
 import time
 
+from collections.abc import Callable
+from datetime import date
 from urllib.parse import urljoin
 
 import requests
@@ -23,7 +25,7 @@ from bs4 import BeautifulSoup
 
 from .. import filters as job_filter
 from ..model import Job, normalize_text
-from ..net import Blocked, Net
+from ..net import Blocked, Net, is_gone
 from . import pages
 
 log = logging.getLogger("hss_job_finder.goethe")
@@ -33,6 +35,7 @@ CENTRAL = BASE + "/de/kar/ovr.cfm"
 DETAIL = BASE + "/de/kar/ovr/jpd.cfm"
 COUNTRY_PATHS = ("/ins/{cc}/de/ueb/kar.html", "/ins/{cc}/de/uun/kar.html", "/ins/{cc}/de/m/ueb/kar.html")
 RESEARCH_AFTER_DAYS = 30
+GONE_DAYS = 30          # so lange fragt das Tool eine gelöschte Seite nicht wieder ab
 MAX_SUBPAGES = 5        # Unterseiten pro Land, denen gefolgt wird
 MAX_PARTNER_PAGES = 30     # Partnerseiten pro Unterseite
 RNG = random.Random()      # Reihenfolge der Länderseiten (im Test mit festem Startwert)
@@ -179,6 +182,76 @@ def parse_central(html: str) -> list[Job]:
     return postings
 
 
+class Gone(Exception):
+    """Diese Seite gibt es nicht mehr."""
+
+
+def _days_since(day: str) -> int:
+    return (date.today() - date.fromisoformat(day)).days
+
+
+def _open(net: Net, url: str, gone: dict[str, str]) -> str:
+    """Liest eine Seite. Gelöschte merkt sich das Tool in gone, denn goethe.de erlaubt nur wenige Abrufe je Lauf, und eine
+    gelöschte Länderseite stand sonst bei jedem Lauf wieder an erster Stelle (Hinweis vom 28.12.2026)."""
+    if url in gone:
+        raise Gone(url)
+    try:
+        return net.text(url)
+    except requests.HTTPError as e:
+        if not is_gone(e):
+            raise
+        gone[url] = date.today().isoformat()
+        raise Gone(url) from e
+
+
+# "Karriere mit Deutsch" wirbt fürs Deutschlernen und ist keine Stellenseite
+CAREER_LINK = re.compile(r"(?:karriere(?!\s+mit)|jobs?|stellen(?:angebote|ausschreibungen|markt)?|offene\s+stellen|arbeiten\s+(?:am|beim|bei))\b", re.I)
+
+
+def career_links(html: str, page_url: str, cc: str) -> list[str]:
+    """Links einer Seite, die nach der Karriereseite des Landes klingen. Die der Institute (/sta/<ort>/) liest read_institutes."""
+    found = []
+    for a in BeautifulSoup(html, "lxml").select("a[href]"):
+        url = urljoin(page_url, a["href"].strip()).split("#")[0]
+        if f"/ins/{cc}/" in url and "/sta/" not in url and url not in found and CAREER_LINK.match(normalize_text(a.get_text(" "))):
+            found.append(url)
+    return found
+
+
+def career_page(net: Net, stored: dict, cc: str, address: str) -> tuple[str, str, bool]:
+    """Adresse und HTML der Karriereseite eines Landes.
+
+    Gibt es sie nicht mehr, steht die neue Adresse oft auf der Seite darüber ("Über uns", .../ueb/kar.html -> .../ueb.html). Sonst
+    kommt diese zurück, mit False, denn sie führt noch zu den Instituten des Landes, die eigene Karriereseiten haben."""
+    gone, moved = stored.setdefault("gone", {}), stored.setdefault("moved", {})
+    try:
+        return moved.get(address, address), _open(net, moved.get(address, address), gone), True
+    except Gone:
+        moved.pop(address, None)
+    above = address.rsplit("/", 1)[0] + ".html"
+    try:
+        html = _open(net, above, gone)
+    except Gone:
+        return above, "", False
+    for url in career_links(html, above, cc):
+        try:
+            page = _open(net, url, gone)
+        except Gone:
+            continue
+        moved[address] = url
+        return url, page, True
+    return above, html, False
+
+
+def outdated_name(stored: dict) -> Callable[[str], bool]:
+    """Sagt, ob eine Quelle ein Land unter einem Namen nennt, den das Menü nicht mehr kennt ("Goethe-Institut Südkorea" statt
+    "Goethe-Institut Korea"). Ihre Einträge ersetzt kein Lauf mehr, deshalb fallen sie weg."""
+    countries = [*(stored.get("menu") or default_menu()).values(), *EXTRA_PAGES.values()]
+    known = {"Goethe-Institut (Zentrale)", "Goethe-Institut Deutschland"} | {f"Goethe-Institut {e['name']}" for e in countries}
+    # Mit thorough kommen Länder ohne Eintrag im Menü dazu, ihre Namen stehen erst auf der Seite selbst
+    return lambda source: source.startswith("Goethe-Institut") and source not in known and not stored.get("found")
+
+
 def find_country_pages(net: Net, codes: list[str]) -> dict[str, str]:
     """Prüft für jedes Land, unter welcher Adresse die Karriereseite liegt."""
     found = {}
@@ -312,14 +385,16 @@ def institute_pages(html: str, page_url: str, cc: str) -> dict[str, str]:
     return found
 
 
-def read_institutes(net: Net, html: str, page_url: str, cc: str, country: str, source: str) -> list[Job]:
+def read_institutes(net: Net, html: str, page_url: str, cc: str, country: str, source: str, gone: dict[str, str]) -> list[Job]:
     """Liest die Karriereseiten der Institute eines Landes (Kolkata, Chennai ...) und ordnet ihre Stellen dem Ort zu."""
     postings: list[Job] = []
     for career, name in list(institute_pages(html, page_url, cc).items())[:MAX_INSTITUTES]:
         try:
-            page = net.text(career)
+            page = _open(net, career, gone)
         except Blocked:
             raise
+        except Gone:  # die Adresse ist nach dem Muster der übrigen gebildet, nicht jedes Institut hat so eine Seite
+            continue
         except Exception as e:  # noqa: BLE001
             log.info("Goethe %s: Institutsseite %s nicht lesbar: %s", cc, career, e)
             continue
@@ -430,6 +505,7 @@ def search(net: Net, cfg: dict, state: dict, refresh: bool = False) -> tuple[lis
     # über mehrere Läufe alle Länder an die Reihe. read_run: in welchem Lauf eine Seite zuletzt gelesen wurde.
     stored = state.setdefault("goethe", {})
     stored.pop("read_at", None)  # Zeitstempel aus der ersten Fassung vom 16.12.2026
+    gone = stored["gone"] = {url: day for url, day in stored.get("gone", {}).items() if _days_since(day) < GONE_DAYS}
     run = stored["run"] = int(stored.get("run", 0)) + 1
     read_run = stored.setdefault("read_run", {})
     order = sorted(listing.items(), key=lambda item: (read_run.get(item[0], 0), RNG.random()))
@@ -443,9 +519,10 @@ def search(net: Net, cfg: dict, state: dict, refresh: bool = False) -> tuple[lis
             break
         if nr % 20 == 0:
             print(f"  Goethe-Länderseiten: {nr}/{len(listing)} gelesen", file=sys.stderr)
-        url = entry_cfg["url"]
+        address, known = entry_cfg["url"], entry_cfg["url"] in gone
+        country_codes = cc.split("-")[0]
         try:
-            html = net.text(url)
+            url, html, is_career = career_page(net, stored, country_codes, address)
         except Blocked as e:
             errors.append(f"Goethe nach {nr - 1} von {len(listing)} Länderseiten abgebrochen, der nächste Lauf "
                           f"beginnt mit den übrigen: {e}")
@@ -456,17 +533,20 @@ def search(net: Net, cfg: dict, state: dict, refresh: bool = False) -> tuple[lis
         before, read_run[cc] = read_run.get(cc, 0), run
         country = "" if cc == "de" else (entry_cfg.get("name") or _country_name(html, cc))
         source = f"Goethe-Institut {country or 'Deutschland'}"
-        country_codes = cc.split("-")[0]
-        postings += pages.jobs_from_page(html, url, source, trusted=True, country=country, area="daf")
+        if address in gone and not known:
+            errors.append(f"Goethe {country or 'Deutschland'}: " + (f"Die Karriereseite liegt jetzt unter {url}" if is_career else
+                          f"Es gibt keine Karriereseite mehr ({address}), nächster Versuch in {GONE_DAYS} Tagen"))
+        if is_career:
+            postings += pages.jobs_from_page(html, url, source, trusted=True, country=country, area="daf")
         if cfg.get("institutes", True):
             try:
-                postings += read_institutes(net, html, url, country_codes, country, source)
+                postings += read_institutes(net, html, url, country_codes, country, source, gone)
             except Blocked as e:
                 read_run[cc] = before  # Institute nicht fertig: das Land kommt im nächsten Lauf wieder zuerst
                 errors.append(f"Goethe nach {nr} von {len(listing)} Länderseiten abgebrochen, der nächste Lauf "
                               f"beginnt mit den übrigen: {e}")
                 break
-        if cfg.get("subpages", True):
+        if is_career and cfg.get("subpages", True):
             try:
                 postings += follow_subpages(net, pages.candidates(html, url), url, country_codes, country, source)
             except Blocked as e:

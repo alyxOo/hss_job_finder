@@ -20,7 +20,7 @@ from bs4 import BeautifulSoup, Comment, Tag
 from ..countries import CODE_TO_NAME, code_from_text
 from ..markup import keep_content
 from ..model import Job, normalize_text
-from ..net import Blocked, Net
+from ..net import Blocked, Net, is_gone
 from . import bite
 
 log = logging.getLogger(__name__)
@@ -902,7 +902,7 @@ def jobs_in(net: Net, html: str, entry_cfg: dict, state: dict, today: date | Non
             try:
                 next_html = net.text(page)
             except requests.HTTPError as error:
-                if error.response is not None and error.response.status_code in (404, 410):
+                if is_gone(error):
                     break  # hinter der letzten Seite (Stadt Stuttgart)
                 raise
             more = [s for s in read(next_html, page) if s.url not in urls]

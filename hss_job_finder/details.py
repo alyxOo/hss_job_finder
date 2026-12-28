@@ -27,7 +27,7 @@ from . import highlights
 from .filters.geography import GEO_AREAS
 from .markup import keep_content
 from .model import Job, normalize_text
-from .net import Blocked, Net, decode
+from .net import Blocked, Net, decode, is_gone
 from .sources import arbeitsagentur as ba, eures
 
 log = logging.getLogger("hss_job_finder.details")
@@ -275,7 +275,6 @@ def _degree_hint(s: Job) -> None:
         s.hints.append("Abschluss ohne festes Fach")
 
 
-GONE = {404, 410}  # Anzeige gelöscht
 RECHECK_DAYS = 7  # gelesene Anzeigen so oft erneut abrufen, um gelöschte zu erkennen
 # Stand der Regeln für Honorar und ortsunabhängig. Bis 16.12.2026 galt "selbstständig arbeiten" als Honorar und
 # "bewerben Sie sich ausschließlich online" als ortsunabhängig. Ältere Einträge mit Honorar oder ortsunabhängig
@@ -331,9 +330,8 @@ def _fetch_parallel(net: Net, postings: list[Job], threads: int,
             log.info("Anzeige nur mit Anmeldung lesbar: %s", s.url)
             return DEAD
         except Exception as e:  # noqa: BLE001  ein unlesbarer Anhang soll den Lauf nicht stoppen
-            status = getattr(getattr(e, "response", None), "status_code", None)
-            if status in GONE:
-                log.info("Anzeige gelöscht (HTTP %s): %s", status, s.url)
+            if is_gone(e):
+                log.info("Anzeige gelöscht: %s", s.url)
                 return DEAD
             log.info("Anzeige nicht lesbar: %s (%s)", s.url, e)
             return ""
@@ -449,6 +447,8 @@ def _choose(postings: list[Job], net: Net, store: dict, today: date, max_new: in
 
     Gibt die Liste und die Zahl der neuen darin zurück."""
     def stale(entry: dict, url: str = "") -> bool:
+        if entry.get("tried") == today.isoformat():
+            return False  # heute schon vergeblich versucht
         if _old_work(entry, url) is not None:
             return True
         try:
@@ -475,19 +475,20 @@ def _choose(postings: list[Job], net: Net, store: dict, today: date, max_new: in
             limited.append(s)
     # Bekannte Anzeigen nach einer Woche erneut prüfen, damit gelöschte aus dem Bericht verschwinden
     recheck = [s for s in readable if s.key in store and stale(store[s.key], s.url) and not any(s is x for x in limited)]
-    # Zuerst die Einträge nach alten Regeln, dann die am längsten nicht geprüften
+    # Zuerst die Einträge nach alten Regeln, dann die am längsten nicht geprüften. Was zuletzt nicht lesbar war, kommt hinten dran.
     recheck.sort(key=lambda s: (_rank if (_rank := _old_work(store[s.key], s.url)) is not None else 2,
-                                store[s.key].get("date", "")))
+                                store[s.key].get("tried", ""), store[s.key].get("date", "")))
     to_fetch = (limited + recheck)[:max_new]
     return to_fetch, len([s for s in to_fetch if any(s is x for x in limited)])
 
 
-def _from_memory(s: Job, old: dict, rechecked: bool, today: date) -> None:
-    """Angaben aus dem Merkzettel übernehmen."""
+def _from_memory(s: Job, old: dict, tried: bool, today: date) -> None:
+    """Angaben aus dem Merkzettel übernehmen. tried: Die Anzeige war dran, ließ sich aber nicht lesen (Sperre, keine Antwort).
+    Das Datum der letzten Prüfung bleibt dann stehen, sonst gälte sie wieder eine Woche lang als geprüft."""
     facts.from_cache(s, old)
     _event_dates(s, old.get("ev"))
-    if rechecked:  # erneut geprüft und noch online
-        old["date"] = today.isoformat()
+    if tried:
+        old["tried"] = today.isoformat()
     _degree_hint(s)
     _entry_hint(s)
 
