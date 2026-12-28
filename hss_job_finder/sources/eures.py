@@ -31,6 +31,7 @@ SEARCH_URL = f"{API}/jv-search/search"
 DETAIL_URL = API + "/jv/id/{id}?requestLang=de&preferredLang=null"
 PAGE_URL = "https://europa.eu/eures/portal/jv-se/jv-details/{id}?lang=de"
 PAGE_SIZE = 50
+ATTEMPTS = 3  # so oft wird eine Suche gestellt. In jedem Lauf scheitern andere fünf bis sieben von 25 mit HTTP 400 (28.12.2026)
 MAX_CHARS = 12000
 INTERVALS = {"month": "Monat", "year": "Jahr", "hour": "Stunde", "week": "Woche", "day": "Tag"}
 
@@ -153,28 +154,35 @@ def queries(cfg: dict) -> list[dict]:
 
 def search(net, cfg: dict, state: dict) -> list[Job]:
     found: dict[str, tuple[str, Job]] = {}
-    failed: Exception | None = None
     max_pages = int(cfg.get("max_pages", 2))
     period = cfg.get("period", "LAST_MONTH")
-    for query in queries(cfg):
-        for page in range(1, max_pages + 1):
-            try:
-                data = net.post_json(SEARCH_URL, search_body(page=page, period=period, **query))
-            except Blocked:
-                raise  # gesperrt heißt gesperrt: keine weiteren Abrufe in diesem Lauf
-            except requests.RequestException as error:
-                # Am 22.12.2026 kam auf eine von vielen Suchen HTTP 400 zurück, die übrigen gingen
-                log.info("EURES-Suche %s in %s nicht beantwortet: %s", query["word"], query["countries"], error)
-                failed = error
-                break
-            hits = data.get("jvs") or []
-            for hit in hits:
-                if hit.get("id"):
-                    found.setdefault(hit["id"], (hit["id"], job_from_hit(hit)))
-            if len(hits) < PAGE_SIZE:
-                break
+    waiting = [(query, 1) for query in queries(cfg)]
+    for attempt in range(1, ATTEMPTS + 1):
+        failed = []
+        for query, page in waiting:
+            while page <= max_pages:
+                try:
+                    data = net.post_json(SEARCH_URL, search_body(page=page, period=period, **query))
+                except Blocked:
+                    raise  # gesperrt heißt gesperrt: keine weiteren Abrufe in diesem Lauf
+                except requests.RequestException as error:
+                    answer = " ".join(getattr(error.response, "text", "").split())[:200]
+                    log.info("EURES-Suche %s in %s nicht beantwortet (Versuch %d): %s %s", query["word"], query["countries"], attempt, error, answer)
+                    failed.append((query, page))
+                    last_error = error
+                    break
+                hits = data.get("jvs") or []
+                for hit in hits:
+                    if hit.get("id"):
+                        found.setdefault(hit["id"], (hit["id"], job_from_hit(hit)))
+                if len(hits) < PAGE_SIZE:
+                    break
+                page += 1
+        if not failed:
+            break
+        waiting = failed
     if failed and not found:
-        raise failed
+        raise last_error
     # Ort und Gehalt aus der Einzelansicht, einmal je Stelle, höchstens max_details neue Abrufe pro Lauf und nur
     # für Stellen, die in einen Bereich fallen ("German" im Titel trifft auch Kundenservice mit Deutsch)
     from .. import filters

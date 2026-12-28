@@ -125,6 +125,30 @@ def test_one_failed_search_does_not_stop_the_others():
     assert [s.title for s in eures.search(FakeNet(), cfg, {})] == ["Docent Duits 2e graads"]
 
 
+def test_a_search_answered_with_an_error_is_asked_again_at_the_end():
+    """28.12.2026: In jedem Lauf scheiterten andere fünf bis sieben der 25 Suchen mit HTTP 400, darunter die nach Sprachlehrkräften in zwölf
+    Ländern. Deren Stellen fehlten dann bis zum nächsten Lauf auf der Seite."""
+    class Moody:
+        def __init__(self, failures): self.failures, self.calls = dict(failures), []
+        def post_json(self, url, payload):
+            word, page = payload["keywords"][0]["keyword"], payload["page"]
+            self.calls.append((word, page))
+            if self.failures.get((word, page), 0) > 0:
+                self.failures[word, page] -= 1
+                raise requests.HTTPError("400 Client Error: Bad Request")
+            return {"jvs": [{**HIT, "id": f"{word}{page}{i}"} for i in range(50 if page == 1 else 3)]}
+        def json(self, url, **kw):
+            return DETAIL
+    cfg = {"searches": [{"countries": ["nl"], "title": ["Duits", "German", "DaF"]}], "max_pages": 2, "max_details": 0}
+    net = Moody({("Duits", 1): 1, ("German", 2): 2})
+    assert len(eures.search(net, cfg, {})) == 3 * 53
+    # Erst alle Suchen einmal, dann die gescheiterten noch einmal, eine Folgeseite ohne die erste
+    assert net.calls == [("Duits", 1), ("German", 1), ("German", 2), ("DaF", 1), ("DaF", 2), ("Duits", 1), ("Duits", 2), ("German", 2), ("German", 2)]
+    # Nach drei Versuchen ist Schluss, die übrigen Suchen zählen
+    net = Moody({("Duits", 1): 99})
+    assert len(eures.search(net, cfg, {})) == 2 * 53 and net.calls.count(("Duits", 1)) == 3
+
+
 def test_eures_reports_an_error_when_nothing_came_back_or_the_site_blocks():
     from hss_job_finder.net import Blocked
 
