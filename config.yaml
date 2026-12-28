@@ -321,9 +321,6 @@ sources:
       - name: TU Dresden, DaZ/DaF
         url: https://tu-dresden.de/gsw/slk/germanistik/daz-daf/studium/stellenangebote
         area: daf
-      - name: Uni Gießen, DaZ in der Praxis
-        url: https://www.uni-giessen.de/de/fbz/fb05/germanistik/absprache/profdaz/daz_inder_praxis
-        area: daf
       # Hochschulstellen weltweit (Recherche 16.12.2026): Times Higher Education als RSS.
       # Academic Positions lehnt Abrufe von GitHub ab (HTTP 403), deshalb nicht dabei.
       # Die robots.txt sperrt den Feed (/unijobs/jobsrss/*, geprüft 28.12.2026), deshalb nur im Browser-Skript
