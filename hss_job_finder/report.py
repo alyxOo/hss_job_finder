@@ -21,6 +21,7 @@ from .requirements import age_text, salary_numbers
 from .filters import AREA_NAMES, FIELDS, SUBFIELD_NAMES, field_of
 from .countries import COUNTRIES, code_from_text, country_code, country_of, place_display
 from .model import Job
+from .places import REMOTE_PLACE
 
 CET = timezone(timedelta(hours=1), "CET")
 
@@ -70,9 +71,6 @@ def write_csv(postings: list[Job], file_path: Path) -> None:
                         " | ".join(f"{o['source']}: {o['url']}" for o in s.others), s.first_seen])
 
 
-REMOTE = re.compile(r"^(remote|homeoffice|home office|work from home|desde casa|teletrabajo|t[ée]l[ée]travail|online|virtual)\b", re.I)
-
-
 def _city(place: str, country: str = "") -> str:
     """Erster Teil einer Ortsangabe, ohne Länder und Regionskürzel. Remote-Angaben heißen einheitlich "Ortsunabhängig"."""
     parts = [t.strip() for t in (place or "").split(",") if t.strip()]
@@ -80,7 +78,13 @@ def _city(place: str, country: str = "") -> str:
              and t.lower() != country.lower()]
     if not parts:
         return ""
-    return "Ortsunabhängig" if REMOTE.match(parts[0]) else parts[0]
+    return "Ortsunabhängig" if REMOTE_PLACE.match(parts[0]) else parts[0]
+
+
+def _shown_place(s: Job) -> str:
+    """Ort und Land für die Seite. "zdalnie", "Télétravail" und "Home Office" heißen auch hier einheitlich "Ortsunabhängig"."""
+    place, *country = place_display(s).split(" · ")
+    return " · ".join(["Ortsunabhängig" if REMOTE_PLACE.match(place) else place, *country])
 
 
 def city_of(s: Job) -> str:
@@ -101,7 +105,7 @@ def _row(s: Job, rates: dict | None = None) -> dict:
         # Bereiche je Fachgebiet: die Seite zeigt je nach Knopf nur die Stellen und Bereiche eines Fachgebiets
         "fields": {f: names for f in FIELDS if (names := [AREA_NAMES.get(b, b) for b in s.areas if field_of(b) == f])},
         "district": s.district,
-        "country": country_of(s), "place_display": place_display(s), "city": s.city_de or city_of(s),
+        "country": country_of(s), "place_display": _shown_place(s), "city": s.city_de or city_of(s),
         "cities": sorted({c for c in [s.city_de or city_of(s)] + [_city(o.get("place", "")) for o in s.others] if c}),
         "deadline": s.deadline, "cc": country_code(s), "remote": s.remote, "work": sorted(set(s.work) | ({"Homeoffice"} if s.remote else set())), "evidence": s.evidence,
         "hours": s.weekly_hours, "hl": s.highlight, "hurdles": s.hurdles, "need": page_languages(s), "geo": list(s.geo) if s.geo else None,

@@ -45,7 +45,7 @@ NOT_A_CITY = {"Deutschland", "Europa", "Bayern", "Hessen", "Sachsen", "Thüringe
               # Satzanfang nach dem Namen ("... am Goethe-Institut Die Ausbildung ..."). "Die" ist auch eine Stadt in Frankreich.
               "Die", "Der", "Das", "Den", "Dem", "Ein", "Eine", "Wir", "Sie", "Ihr", "Ihre", "Unser", "Unsere", "Und", "Oder",
               "Für", "Mit", "Bei", "Im", "In", "Am", "An", "Zum", "Zur", "Als", "Sind", "Ist", "Es", "Bitte", "Hier", "Jetzt",
-              "Neu", "Mehr", "Stellen", "Kontakt", "Hauptverwaltung", "IB-Freiwilligendienste", "Goethe-Institut",
+              "Lehre", "Neu", "Mehr", "Stellen", "Kontakt", "Hauptverwaltung", "IB-Freiwilligendienste", "Goethe-Institut",
               # Volkshochschulen und Universitäten für mehrere Städte ("VHS Mittleres Taubertal")
               "Mittleres", "Oberes", "Unteres", "Südliches", "Nördliches", "Landkreis", "Kreis", "Detmold-Lemgo", "Duisburg-Essen", "Erlangen-Nürnberg",
               "Halle-Wittenberg", "Cottbus-Senftenberg", "Koblenz-Landau", "Kaiserslautern-Landau", "Eichstätt-Ingolstadt",
@@ -61,7 +61,8 @@ NOT_A_CITY = {"Deutschland", "Europa", "Bayern", "Hessen", "Sachsen", "Thüringe
 CITY_COUNTRY = {"Zürich": "Schweiz", "Bern": "Schweiz", "Basel": "Schweiz", "Genf": "Schweiz", "Lausanne": "Schweiz",
                 "Luzern": "Schweiz", "Winterthur": "Schweiz", "Freiburg im Üechtland": "Schweiz", "Wien": "Österreich",
                 "Graz": "Österreich", "Linz": "Österreich", "Salzburg": "Österreich", "Innsbruck": "Österreich",
-                "Klagenfurt": "Österreich", "Vaduz": "Liechtenstein"}
+                "Klagenfurt": "Österreich", "Vaduz": "Liechtenstein", "Sankt Gallen": "Schweiz", "St. Gallen": "Schweiz", "St Gallen": "Schweiz",
+                "Zug": "Schweiz", "Lugano": "Schweiz", "Montreux": "Schweiz"}
 
 
 def _clean(value: str) -> str:
@@ -130,6 +131,18 @@ def complete(posting: Job, text: str = "") -> None:
         code = code_from_text(posting.title)
         if code and code != "DE":
             posting.country = CODE_TO_NAME.get(code, "")
+            open_country = False
+    if open_country and posting.place:
+        named = SEARCHED_IN.search(posting.title) or SCHOOL_ABROAD.match(posting.employer)
+        code = code_from_text(named[1]) if named else ""
+        if code and code != "DE":
+            posting.country = CODE_TO_NAME.get(code, "")
+
+
+# Die Quelle nennt nur die Stadt, das Land steht im Titel ("Prüfer:in in China gesucht") oder im Namen der Schule ("Deutsche Schule
+# San Salvador, El Salvador"). Ohne Land gälte die Stelle als eine in Deutschland (28.12.2026)
+SEARCHED_IN = re.compile(r"\bin\s+(?:der\s+|den\s+|dem\s+)?([A-ZÄÖÜ][\w-]+(?:\s[A-ZÄÖÜ][\w-]+)?)\s+gesucht")
+SCHOOL_ABROAD = re.compile(r"Deutsche\s+(?:\w+\s+)?Schule\b.*,\s*([^,]+)$")
 
 
 # Vollständig ortsunabhängige Stellen. "Homeoffice möglich" oder Hybrid reicht nicht.

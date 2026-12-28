@@ -262,7 +262,7 @@ COUNTRIES: list[tuple[str, str, tuple[str, ...]]] = [
     ('GQ', 'Äquatorialguinea', ('Equatorial Guinea', 'GNQ', 'Republic of Equatorial Guinea', 'Äquatorialguinea')),
     ('ET', 'Äthiopien', ('ETH', 'Ethiopia', 'Federal Democratic Republic of Ethiopia', 'Äthiopien')),
     ('AX', 'Åland-Inseln', ('ALA', 'Åland Islands', 'Åland-Inseln')),
-    ('AT', 'Österreich', ('AUT', 'Austria', 'Republic of Austria', 'Österreich')),
+    ('AT', 'Österreich', ('AUT', 'Austria', 'Republic of Austria', 'Österreich', 'Oesterreich')),
 ]
 
 # Weitere Schreibweisen, die in den Quellen vorkommen
@@ -329,9 +329,16 @@ def code_from_text(text: str) -> str:
     return NAME_TO_CODE[m.group(1)] if m else ""
 
 
+def _code_of(posting: Job) -> str:
+    """Kürzel aus der Landangabe der Quelle, auch wenn sie selbst nur ein Kürzel ist ("CH" bei jobs.ch), sonst aus dem Ort. Im Ort steht
+    "CH" auch für die Provinz Chieti."""
+    stated = posting.country.strip()
+    return stated if re.fullmatch(r"[A-Z]{2}", stated) and stated in CODE_TO_NAME else code_from_text(stated) or code_from_text(posting.place)
+
+
 def country_of(posting: Job) -> str:
     """Deutscher Ländername. Ohne Angabe gilt eine Stelle als in Deutschland, wie in Stelle.im_ausland."""
-    code = code_from_text(posting.country) or code_from_text(posting.place)
+    code = _code_of(posting)
     if code:
         return CODE_TO_NAME.get(code, code)
     if not posting.abroad:
@@ -358,5 +365,5 @@ def place_display(posting: Job) -> str:
 
 def country_code(posting: Job) -> str:
     """ISO-Kürzel des Landes, "DE" für Stellen ohne Landangabe, wie country_of."""
-    code = code_from_text(posting.country) or code_from_text(posting.place)
+    code = _code_of(posting)
     return code or ("" if posting.abroad else "DE")

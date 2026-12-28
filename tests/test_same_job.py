@@ -442,3 +442,26 @@ def test_the_country_comes_from_the_same_town():
     assert (main.place, main.country) == ("Frankfurt", "Deutschland")
     main, = bundle([job("Frankfurt", "", 1), job("", "Deutschland", 2)])
     assert (main.place, main.country) == ("Frankfurt", "Deutschland")
+
+
+@pytest.mark.parametrize("place, address, want", [
+    # Durchsicht aller Orte der Seite am 28.12.2026: Die Postleitzahl war bekannt, als Ort stand trotzdem die Straße da
+    ("Conventstr", "Conventstr 14, 22089 Hamburg", "Hamburg"),
+    ("Esplande", "Esplanade 6, 20354 Hamburg", "Hamburg"),
+    ("Berlin", "Musterstraße 1, 22089 Hamburg", "Berlin"),  # die Quelle kennt den Ort
+])
+def test_a_street_is_no_town(index, place, address, want):
+    index.postal.update({("DE", "22089"): (53.57, 10.06), ("DE", "20354"): (53.56, 9.99)})
+    s = job("Forum", "Dozent*in für BSK B2", "", place)
+    s.address = address
+    index.annotate([s])
+    assert s.place == want and s.geo
+
+
+def test_teaching_is_no_town(index):
+    # "Lehre" ist auch eine Gemeinde bei Wolfsburg
+    index.cities[("DE", "lehre")] = (52.33, 10.67, 11000, 99)
+    s = job("die deutSCHule", "Werkstudierende: Deutsch als Fremdsprache (DaF) – Lehre (12h/Woche)", "die deutSCHule", "Berlin")
+    s.sites = ["Berlin"]
+    index.annotate([s])
+    assert s.place == "Berlin"

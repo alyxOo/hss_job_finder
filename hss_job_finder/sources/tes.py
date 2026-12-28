@@ -15,6 +15,7 @@ from urllib.parse import urlencode, urljoin
 from ..countries import code_from_text
 from ..model import Job, normalize_text
 from ..net import Net
+from ..places import CITY_COUNTRY
 
 ORIGIN = "https://www.tes.com"
 SEARCH_URL = ORIGIN + "/jobs/api/trpc/jobs.search"
@@ -53,7 +54,7 @@ def read_response(data) -> list[Job]:
             source="Tes", title=title, url=urljoin(ORIGIN, path),
             employer=((item.get("employer") or {}).get("name") or ""), place=place,
             # Tes nennt bei Stellen in Großbritannien oft nur Grafschaft oder Stadtteil (Kent, Harrow)
-            country=place.split(",")[-1].strip() if code_from_text(place) else "Großbritannien",
+            country=place.split(",")[-1].strip() if code_from_text(place) else CITY_COUNTRY.get(place, "Großbritannien"),
             date_text=f"Frist {deadline}" if deadline else "",
             context=item.get("shortDescription") or "", ad_language="en",
             salary=normalize_text(str(((item.get("salary") or {}).get("range")) or ""))[:70],

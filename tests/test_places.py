@@ -493,3 +493,34 @@ def test_the_subject_of_a_university_is_not_its_city(employer, city):
 def test_the_mining_academy_is_no_town():
     from hss_job_finder import places
     assert places.from_institution("Verein für Weiterbildung an der TU Bergakademie Freiberg sucht DaF-Dozenten") == ("Freiberg", "")
+
+
+@pytest.mark.parametrize("country, place, title, employer, name, code", [
+    # Durchsicht aller Orte der Seite am 28.12.2026
+    ("OESTERREICH", "Wien,Meidling", "Bildungsreferent/in", "", "Österreich", "AT"),  # Arbeitsagentur
+    ("CH", "Netstal", "Lehrperson Deutsch als Zweitsprache", "", "Schweiz", "CH"),  # jobs.ch
+    ("", "Chieti, CH, Italy", "Docente di tedesco", "", "Italien", "IT"),  # die Provinz Chieti, nicht die Schweiz
+    ("", "Qingdao", "Erfahrene ÖSD-Prüfer:in/ÖSD-Bewerter:in in China gesucht", "", "China", "CN"),
+    ("", "San Salvador", "Deutsch als Fremdsprache (DaF) SekI/II", "Deutsche Schule San Salvador, El Salvador", "El Salvador", "SV"),
+    ("", "Berlin", "Referent/in für die Zusammenarbeit mit China", "", "Deutschland", "DE"),
+    ("", "Hamburg", "Lehrkraft für Deutsch", "Deutsche Schule in Frankreich e.V.", "Deutschland", "DE"),
+])
+def test_the_country_of_a_job(country, place, title, employer, name, code):
+    from hss_job_finder import places
+    from hss_job_finder.countries import country_code, country_of
+    s = Job(source="x", title=title, url="u", employer=employer, place=place, country=country)
+    places.complete(s)
+    assert (country_of(s), country_code(s)) == (name, code)
+
+
+@pytest.mark.parametrize("place, country, city, shown", [
+    ("zdalnie, Poland", "", "Ortsunabhängig", "Ortsunabhängig · Polen"),
+    ("ระยะไกล, Thailand", "", "Ortsunabhängig", "Ortsunabhängig · Thailand"),
+    ("Télétravail, France", "", "Ortsunabhängig", "Ortsunabhängig · Frankreich"),
+    ("Home Office, Germany", "", "Ortsunabhängig", "Ortsunabhängig"),
+    ("Wien,Meidling", "OESTERREICH", "Wien", "Wien, Meidling · Österreich"),
+])
+def test_remote_reads_the_same_in_every_language(place, country, city, shown):
+    from hss_job_finder import report
+    row = report._row(Job(source="x", title="t", url="u", place=place, country=country))
+    assert (row["city"], row["place_display"]) == (city, shown)

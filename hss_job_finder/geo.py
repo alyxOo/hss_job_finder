@@ -238,6 +238,9 @@ class Index:
             if not hit and s.place and not s.remote:  # etwa eine Straße als Ort ("Conventstr")
                 self._place_from_title(s)
                 hit = self.locate(s)
+            if hit and s.address and not any(self._name(country_code(s), part) for part in PLACE_PARTS.split(s.place or "") if part):
+                town = re.search(r"\d{4,5}\s+(.+)$", s.address)  # die Postleitzahl war bekannt, als Ort steht aber noch die Straße da
+                s.place = town[1] if town and self._city(country_code(s), town[1]) else s.place
             if not hit and s.sites and not s.remote:  # der Name der Einrichtung ist kein Ort ("VHS Mittleres Taubertal")
                 s.place = self._sites(s)
                 hit = self.locate(s)
