@@ -58,6 +58,17 @@ def _cut_similar_jobs(soup: BeautifulSoup) -> None:
             box.decompose()
 
 
+# Dasselbe ohne eigenen Kasten: hochschul-job.de zeigt unter der Anzeige andere Stellen, LINGUIST List seine Förderer. Deren "PhD Position" und
+# "Graduate School" machten bis 28.12.2026 aus vielen Anzeigen Promotionsstellen.
+BEHIND_THE_AD = re.compile(r"\bRelated\s+Jobs\b|\bLINGUIST\s+List\s+is\s+supported\s+by\b|\bEinwilligung\s+verwalten\s+Um\s+dir\b", re.I)
+SHORTEST_AD = 100
+
+
+def _without_what_follows(text: str) -> str:
+    end = BEHIND_THE_AD.search(text, SHORTEST_AD)
+    return text[:end.start()].rstrip() if end else text
+
+
 def _main_part(soup: BeautifulSoup):
     """Der Teil der Seite mit der Anzeige. Bei mehreren <article> ist es der längste, vor der Anzeige stehen oft Anreißer aus dem Blog
     (inlingua Kiel). Sind alle kurz, steht die Anzeige daneben."""
@@ -80,7 +91,7 @@ def _soup_text(soup: BeautifulSoup) -> str:
     text = normalize_text(_main_part(soup).get_text("\n"))
     if len(text) < 20 and soup.body is not None:  # CeMAS: <main> ist nur ein leerer Rahmen, der Text steht daneben
         text = normalize_text(soup.body.get_text("\n"))
-    return text[:MAX_CHARS]
+    return _without_what_follows(text)[:MAX_CHARS]
 
 
 # ---------- strukturierte Daten der Anzeigenseite (schema.org JobPosting als JSON-LD) ----------
@@ -478,6 +489,9 @@ CUT_OFF_SALARY = re.compile(r"(?:€|£|\$|[A-Z]{3})\s?\d{3}(?![\d.,])")
 FULL_TEXT_HOST = re.compile(r"(?:^|\.)(?:arbeitsagentur\.de|indeed\.com|stepstone\.de|glassdoor\.de|europa\.eu|linkedin\.com)$|^www\.goethe\.de$")
 
 
+PHD_IN_TITLE = re.compile(rf"{req.PHD_TITLE.pattern}|{req.POSTDOC.pattern}", re.I)
+
+
 def _says_nothing(entry: dict) -> bool:
     """Gelesen, aber die Anzeige nannte weder Voraussetzungen noch Sprachen. Ein Master, der nur aus der Entgeltgruppe folgt, zählt nicht."""
     evidence = [e for e in (entry.get("bel") or {}).values() if "Entgeltgruppe" not in e]
@@ -505,6 +519,11 @@ def _usable(s: Job, entry: dict | None) -> bool:
         return False  # die Passung wird je Fachgebiet gemerkt, hier ist ein Fachgebiet dazugekommen
     if entry.get("dg", 0) < 2 and MISREAD_DEGREE.search(json.dumps([entry.get("bel"), entry.get("sm")], ensure_ascii=False)):
         return False
+    asked = "Promotion" in (entry.get("a") or []) or entry.get("n") in ("Promotionsstelle", "Postdoc/Promotion verlangt")
+    if "ph" not in entry and asked and not PHD_IN_TITLE.search(s.title):
+        return False  # bis 28.12.2026 galten auch Wünsche, Angebote und die "Graduate School" einer Universität als verlangte Promotion
+    if "ph" not in entry and ("unbezahlt" in (entry.get("a") or []) or any("Muttersprache" in x for x in entry.get("s") or [])):
+        return False  # bis 28.12.2026 galten "unbezahlter Urlaub" als unbezahlte Stelle und "Deutsch auf Muttersprachniveau und Englisch" als englische Muttersprache
     if "editorial" in s.areas and "td" not in entry:
         return False  # technische Dokumentation hinter "Redakteur/in" wird erst ab 28.12.2026 erkannt
     if "gp" not in entry and CUT_OFF_SALARY.match(entry.get("g") or "") and s.areas != ["summer_schools"]:
@@ -604,6 +623,7 @@ def _from_ad(s: Job, fetched: str | None, store: dict, today: date) -> None:
         entry["gp"] = 1  # Gehalt ohne abgeschnittene Beträge (Stand 23.12.2026)
         entry["dg"] = 2  # verlangter Abschluss ohne Datenschutzhinweis, Bachelor reicht (Stand 23.12.2026 abends)
         entry["on"] = 1  # auch die Ausschreibung hinter einer kurzen Meldung gelesen (Stand 28.12.2026)
+        entry["ph"] = 1  # Promotion, Muttersprache und unbezahlte Arbeit nur, wo die Anzeige sie nennt (Stand 28.12.2026)
         if not had_place and s.place:
             entry["pl"] = s.place
         if s.country != had_country:

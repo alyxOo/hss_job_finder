@@ -132,3 +132,37 @@ def test_classes_for_newcomers_depend_on_the_ad():
 ])
 def test_schools_and_language_schools_abroad(title, employer, needed):
     assert highlights.needs_teaching_license(Job(source="EURES", title=title, url="u", employer=employer, areas=["daf"])) == needed
+
+
+@pytest.mark.parametrize("title, employer, requirements, needed", [
+    # Durchsicht aller 105 gestrichenen Stellen am 28.12.2026. Schulbuchverlage suchen Redaktionen, keine Lehrkräfte
+    ("Redakteur (m/w/d) Grundschule", "Dr. Josef Raabe Verlags-GmbH", (), False), ("Werkstudent*in (m/w/d) Redaktion Mathematik Grundschule", "Cornelsen", (), False),
+    ("Autor:in Lehrwerke Deutsch Sekundarstufe I", "Klett", (), False), ("Volontariat Redaktion Gymnasium (m/w/d)", "Westermann", (), False),
+    ("Redakteur (m/w/d) Grundschule", "Verlag", ("Lehramt/Lehrbefähigung",), True),  # die Anzeige verlangt es selbst
+    ("Lehrkraft Grundschule und Redaktion Schülerzeitung", "", (), True),
+    # Deutschkurse für Erwachsene sind DaF, auch ohne das Wort
+    ("Deutsch-Trainer_innen", "ZIB Training", ("Lehramt/Lehrbefähigung",), False), ("Deutschtrainer (m/w/d)", "", ("Lehramt/Lehrbefähigung",), False),
+    ("Kursleitung Deutsch A1 bis B1", "", ("Lehramt/Lehrbefähigung",), False), ("Sprachtrainer/in Deutsch", "", ("Lehramt/Lehrbefähigung",), False),
+    ("Deutschlehrer 5. -12. Klasse", "", ("Lehramt/Lehrbefähigung",), True), ("Lehrkraft für Deutsch", "Akademie für Kommunikation", ("Lehramt/Lehrbefähigung",), True),
+])
+def test_publishers_and_courses_for_adults(title, employer, requirements, needed):
+    s = Job(source="x", title=title, url="u", employer=employer, areas=["daf"], requirements=list(requirements))
+    assert highlights.needs_teaching_license(s) == needed
+
+
+ZIB = ("Ihr Anforderungsprofil * abgeschlossenes Universitätsstudium aus den Bereichen: * Deutsche Philologie (Germanistik) oder lebende Fremdsprache mit Mutter- bzw. "
+       "Erstsprache Deutsch * Lehramtsstudium für Deutsch oder Lehramtsstudium lebende Fremdsprache (z.B. Englisch, Französisch) mit Mutter- bzw. Erstsprache Deutsch "
+       "* Studium Translationswissenschaft bzw. Übersetzen und Dolmetschen * Deutsch als Fremdsprache bzw. Deutsch als Zweitsprache * Sprachwissenschaft oder "
+       "* Sprachtrainer_innenausbildung (mind. 150 Gesamtstunden)")
+
+
+@pytest.mark.parametrize("text, needed", [
+    (ZIB, False),  # Trainings für Deutsch in Wien (EURES, 28.12.2026): Eine Sprachwissenschaft genügt
+    ("Ihr Profil: abgeschlossenes Studium in einem der folgenden Bereiche: • Germanistik • Lehramtsstudium Deutsch • Linguistik", False),
+    ("Ihr Profil: ein Abschluss aus den Bereichen Germanistik oder DaF und • Lehramtsstudium Deutsch • Unterrichtserfahrung", True),
+    ("Voraussetzung: abgeschlossenes Lehramtsstudium mit dem Fach Deutsch", True),
+    ("Das Bibliotheksreferendariat dauert zwei Jahre.", False), ("Abgeschlossenes Referendariat", True),
+])
+def test_one_of_several_degrees_is_no_requirement(text, needed):
+    from hss_job_finder import requirements as req
+    assert ("Lehramt/Lehrbefähigung" in req.findings(text)) == needed

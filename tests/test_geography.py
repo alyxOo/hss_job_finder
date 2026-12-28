@@ -296,3 +296,17 @@ def test_degree_verdicts_survive_the_cache():
     again.areas = ["geo_degree"]
     facts.from_cache(again, facts.to_cache(koord, "", True, 7, "2026-12-19"))
     assert not fitting(again)
+
+
+def test_the_read_ad_decides_not_the_occupation_of_the_job_centre():
+    """28.12.2026: Potsdam und das Landesamt für Bauen und Verkehr nehmen ausdrücklich Geographie. Beim ersten Lesen blieben die Stellen, im nächsten
+    Lauf stand vom Text nur noch das Urteil im Merkzettel, und der Beruf der Arbeitsagentur ("Ingenieur/in") strich sie."""
+    from hss_job_finder import rules
+    drop = next(f for m, f in rules.exclusions({}) if "fremdem Fach" in m)
+    s = Job(source="Arbeitsagentur (Kulturgeographie)", title="Sachbearbeiter:in Räumliche Informationssysteme", url="u", context="Beruf laut Arbeitsagentur: Ingenieur/in - Vermessungstechnik")
+    s.areas = ["geo_data"]
+    assert drop(s)  # noch nicht gelesen: nur der Beruf ist bekannt
+    s.ad_read = True
+    assert not drop(s)
+    s.geo_mis = "Studium der Elektrotechnik"
+    assert drop(s)

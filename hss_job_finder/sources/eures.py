@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import html as html_lib
 import logging
+import re
 from datetime import datetime, timezone
 
 import requests
@@ -67,15 +68,22 @@ def _date(ms) -> str:
         return ""
 
 
+# Österreich nennt statt des Arbeitgebers "siehe Beschreibung", Frankreich "Non renseigné". Als Name würden sie Stellen verschiedener Firmen
+# zu einer machen (duplicates). Tschechien hängt an den Titel die Berufsgruppe an.
+NO_EMPLOYER = re.compile(r"siehe\s+beschreibung|non\s+renseigné|not\s+specified|n/?a|-+", re.I)
+OCCUPATION_LABEL = re.compile(r",\s*Lektoři a učitelé jazyků na ostatních školách\s*$")
+
+
 def job_from_hit(hit: dict) -> Job:
     countries = list((hit.get("locationMap") or {}).keys())
     code = COUNTRY_CODE.get(countries[0].upper(), countries[0].upper()) if countries else ""
     languages = hit.get("availableLanguages") or []
+    employer = normalize_text((hit.get("employer") or {}).get("name") or "")
     return Job(
         source="EURES",
-        title=hit.get("title", ""),
+        title=OCCUPATION_LABEL.sub("", hit.get("title", "")),
         url=PAGE_URL.format(id=hit["id"]),
-        employer=((hit.get("employer") or {}).get("name") or ""),
+        employer="" if NO_EMPLOYER.fullmatch(employer) else employer,
         country=CODE_TO_NAME.get(code, code),
         date_text=_date(hit.get("lastModificationDate") or hit.get("creationDate")),
         description=_text(hit.get("description", "")),
@@ -89,8 +97,11 @@ SMALL_WORDS = {"en", "aan", "den", "de", "op", "bij", "in", "het", "ter", "van"}
 
 
 def city_name(city: str) -> str:
-    """Orte in Großbuchstaben normal schreiben, Provinzkürzel und kleine Bindewörter ausgenommen."""
+    """Orte in Großbuchstaben normal schreiben, Provinzkürzel und kleine Bindewörter ausgenommen. Spanien schreibt statt des Orts manchmal
+    die Nummer der Provinz (ES212)."""
     city = normalize_text(city)
+    if re.fullmatch(r"[A-Z]{2}[A-Z]?\d{1,3}", city):
+        return ""
     if not city.isupper():
         return city
     words = []

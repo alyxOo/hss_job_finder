@@ -217,3 +217,11 @@ def test_language_teachers_are_searched_in_all_eu_countries():
     cfg = yaml.safe_load((Path(__file__).parent.parent / "config.yaml").read_text(encoding="utf-8"))["sources"]["eures"]
     asked = {c for q in eures.queries(cfg) if 2353 in q.get("occupations", ()) for c in q["countries"]}
     assert asked >= {"at", "be", "bg", "hr", "cy", "cz", "dk", "ee", "fi", "fr", "el", "hu", "ie", "it", "lv", "lt", "lu", "mt", "nl", "pl", "pt", "ro", "sk", "si", "es", "se"}
+
+
+def test_placeholders_and_labels_of_the_employment_services():
+    # Österreich schreibt als Arbeitgeber "siehe Beschreibung", Spanien als Ort die Nummer der Provinz, Tschechien hängt die Berufsgruppe an
+    s = eures.job_from_hit({**HIT, "title": "LEKTOR/-KA NĚMČINY, Lektoři a učitelé jazyků na ostatních školách", "employer": {"name": "siehe Beschreibung"}})
+    assert (s.title, s.employer) == ("LEKTOR/-KA NĚMČINY", "")
+    assert eures.job_from_hit({**HIT, "employer": {"name": "Non renseigné"}}).employer == ""
+    assert eures.city_name("ES212") == "" and eures.city_name("DEN HAAG") == "Den Haag" and eures.city_name("AMSTERDAM NH") == "Amsterdam NH"

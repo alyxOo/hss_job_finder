@@ -958,3 +958,109 @@ def test_certificates_to_hand_in_are_no_requirements():
     assert "Promotion" not in req.requirements("Bitte reichen Sie Zeugnisse (Bachelor, Master, Promotion) ein.")
     assert "Promotion" in req.requirements("Sie haben eine abgeschlossene Promotion. Bitte reichen Sie Zeugnisse ein.")
     assert "nur Staatsangehörige" in req.requirements("Korean nationals only") and "nur Staatsangehörige" in req.requirements("This role is for Saudi nationals")
+
+
+@pytest.mark.parametrize("text", [
+    "Wykształcenie wyższe (licencjat lub magister) filologia niemiecka", "Laurea triennale o magistrale in lingue, master gradito", "Vysokoškolské vzdělání (bakalář nebo magister)",
+])
+def test_a_bachelor_in_other_languages_is_enough(text):
+    assert "Master/Staatsexamen" not in req.requirements(text)
+
+
+# ---------- Verlangt die Stelle wirklich eine Promotion? (Durchsicht aller 211 gestrichenen Stellen am 28.12.2026) ----------
+@pytest.mark.parametrize("text, needed", [
+    # Lehrkraft DaF in Regensburg und Saarbrücken: beide waren zu Unrecht gestrichen
+    ("abgeschlossenes Hochschulstudium (Master, Magister, Diplom oder gleichwertiger Abschluss) in Deutsch als Fremdsprache und/oder Germanistik, wünschenswert die "
+     "Befähigung für das Lehramt an Gymnasien oder beruflichen Schulen oder die Promotion Fachdidaktische Qualifikation", False),
+    ("Die htw saar verfügt über ein eigenständiges Promotionsrecht und bietet die Möglichkeit, Promotionsverfahren durchzuführen und Doktorgrade zu verleihen.", False),
+    ("Im Postgraduate-Bereich werden ein einjähriges Honours-Studium sowie ein MA- und PhD-Programm angeboten.", False),  # DaF-Praktikum Stellenbosch
+    ("Ein Team mit starkem Mathematik- und Physik-Hintergrund, viele davon promoviert.", False),
+    ("Ein abgeschlossenes Studium (Master, Diplom, Lehramt oder jeweils gleichwertig; gerne auch mit Promotion)", False),
+    ("Das GraduateCenter ist die zentrale Koordinationsstelle zum Thema Promotion an der LMU.", False),
+    ("Sie koordinieren Netzwerke rund um die Promotion.", False), ("Wünschenswert * Promotion in einem der genannten Fachgebiete", False),
+    ("Die Mitglieder der AGYA sind exzellente Wissenschaftler/innen (3-10 Jahre nach der Promotion) aus verschiedenen Disziplinen.", False),
+    ("Hochschulstudium mit Promotion oder einschlägiger mehrjähriger Berufserfahrung", False), ("ein Masterabschluss, bevorzugt mit Promotion", False),
+    ("Möglichkeiten zur beruflichen Weiterqualifikation, einschließlich Promotion", False),
+    # weiterhin verlangt
+    ("abgeschlossene Promotion im Fach Deutsch als Zweit- und Fremdsprache", True), ("Überdurchschnittliche Promotion im Fach Politikwissenschaft", True),
+    ("Wissenschaftliches Hochschulstudium sowie eine Promotion in Linguistik", True), ("Your profile PhD in structural biology", True),
+    ("Completed doctorate in the field of Theatre Studies", True), ("Sie sind promoviert und haben Lehrerfahrung.", True),
+    ("mindestens zwei Jahre Forschungserfahrung nach der Promotion", True),
+    ("Ihr Profil: Abgeschlossene Dissertation zum Zeitpunkt der Bewerbung", True),  # Koordination eines Graduiertenkollegs in Freiburg
+])
+def test_is_a_doctorate_really_required(text, needed):
+    assert ("Promotion" in req.findings(text)) == needed
+
+
+@pytest.mark.parametrize("title, text, expected", [
+    # LINGUIST List nennt unter jeder Anzeige die "Netherlands Graduate School of Linguistics" als Förderer, die Leuphana ihre "Graduate School"
+    ("Lehrkraft für besondere Aufgaben (unbefristet) im Bereich Didaktik der deutschen Sprache", "supported by Netherlands Graduate School of Linguistics", ""),
+    ("Lektor*in Ost-/Südostasien", "Abgeschlossenes Masterstudium. Die Leuphana Graduate School ist deutschlandweit einmalig.", "Master"),
+    ("Verwaltungsangestellte*r (m/w/d) am Graduiertenkolleg Fixing Futures", "", ""),
+    ("wissenschaftliche*r Koordinator*in (w/m/d)", "Administrative Betreuung des Graduiertenkollegs, Abschluss: Bachelor", "Bachelor"),
+    ("Research Communication and Coordination Specialist", "You may be appointed as technical staff or postdoctoral researcher. You have a master's degree.", "Master"),
+    ("Research Assistant Position 20 – 40 %", "Bachelor's degree in Linguistics. Questions about the job: Cheryl Gilford, Doctoral Researcher", "Master"),
+    ("Wissenschaftliche/r Referent/in für Inventarisation", "Studium (Master, Magister); Promotion erwünscht.", "Master"),
+    ("Senior Lecturer mit Diplom/Master (w/m/d)", "Abgeschlossenes Masterstudium Anglistik", "Master"),
+    # weiterhin Stellen zur Promotion oder danach
+    ("Wissenschaftliche Mitarbeiterin (m/w/d)", "Wir bieten die Möglichkeit zur Promotion.", "Promotionsstelle"),
+    ("Doctoral Researcher in Phonology", "", "Promotionsstelle"), ("Wissenschaftliche*r Mitarbeiter*in (m/w/d)", "Sie sind Doktorand*in im Projekt.", "Promotionsstelle"),
+    ("Koordinator*in und Doktorand*in (m/w/d)", "", "Promotionsstelle"), ("Lecturer in German", "", "Postdoc/Promotion verlangt"),
+])
+def test_level_of_posts_near_a_graduate_school(title, text, expected):
+    assert req.level(title, text, req.requirements(text)) == expected
+
+
+def test_text_behind_the_ad_does_not_count():
+    """hochschul-job.de zeigt unter der Anzeige andere Stellen, LINGUIST List seine Förderer. Beides wurde als Anzeige gelesen."""
+    from hss_job_finder import details
+    ad = "<h1>Strategic Research Development Coordinator</h1><p>Universität Wien, Verwaltung. " + "Wir suchen eine Person für die Koordination. " * 5 + "</p>"
+    html = f"<main>{ad}<h2>Related Jobs</h2><div>PhD Position in Marketing Management, aim of scientific qualification (doctorate)</div></main>"
+    text = details.page_text(Job(source="hochschul-job.de", title="x", url="u"), html)
+    assert "Koordination" in text and "PhD" not in text and "Related" not in text
+    html = f"<body>{ad}<p>Page Updated: 23-nov-2026</p><p>LINGUIST List is supported by the following publishers: Netherlands Graduate School of Linguistics (LOT)</p></body>"
+    assert "Graduate School" not in details.page_text(Job(source="LINGUIST List", title="x", url="u"), html)
+    # Steht das am Anfang, ist es eine Überschrift der Seite und nicht das Ende der Anzeige
+    assert "Koordination" in details.page_text(Job(source="x", title="x", url="u"), f"<main><p>Related Jobs</p>{ad}</main>")
+
+
+@pytest.mark.parametrize("text, day", [("Application Deadline: 08-Dec-2026 Web Address", "2026-12-08"), ("Application Deadline: 15-Jan-2027", "2027-01-15"),
+                                       ("Closing date: 5-January-2027", "2027-01-05"), ("Bewerbungsfrist: 15-01-2027", "2027-01-15")])
+def test_deadline_with_the_month_between_hyphens(text, day):
+    assert req.deadline(text) == day
+
+
+def test_ads_read_with_the_old_rules_for_doctorates_are_read_again():
+    from hss_job_finder import details
+    old = {"v": details.CACHE_VERSION, "read": True, "date": "2026-12-28", "a": ["Promotion", "Master/Staatsexamen"], "n": "Master", "bel": {"Promotion": "x"}, "s": [], "sm": {"ling": ["own", "x"]},
+           "wr": 9, "nl": 1, "tl": 1, "bd": 1, "gp": 1, "dg": 2, "on": 1, "td": "", "hq": ""}
+    s = Job(source="Universität Regensburg", title="Lehrkraft für besondere Aufgaben für Deutsch als Fremdsprache", url="https://x.example/1", areas=["daf"])
+    assert not details._usable(s, old) and details._usable(s, {**old, "ph": 1})
+    assert details._usable(s, {**old, "a": ["Master/Staatsexamen"]}) and not details._usable(s, {**old, "a": [], "n": "Promotionsstelle"})
+    # Nennt schon der Titel die Promotion, ändert ein neues Lesen nichts
+    assert details._usable(Job(source="x", title="PhD Position in Phonology", url="u", areas=["linguistics"]), old)
+
+
+@pytest.mark.parametrize("text, expected", [
+    # 28.12.2026: "Englisch (Muttersprache, Pflicht)" stand bei deutschen Redaktionen in Berlin, die Deutsch als Muttersprache verlangen
+    ("Du sprichst Deutsch auf Muttersprachniveau und sehr gutes Englisch.", ["Englisch (Pflicht)"]),
+    ("Muttersprachliche Deutschkenntnisse und verhandlungssicheres Englisch.", ["Englisch (Pflicht)"]),
+    ("Sprachen: Deutsch (Muttersprache), Englisch (B1) erforderlich.", ["Englisch (B1, Pflicht)"]),
+    ("Deutsch als Muttersprache sowie fließend Englisch.", ["Englisch (Pflicht)"]),
+    ("You are a native German speaker with excellent English skills.", ["Englisch (Pflicht)"]),
+    # weiterhin die Muttersprache
+    ("Native level English and fluent German required.", ["Englisch (Muttersprache, Pflicht)"]), ("Rumänisch als Muttersprache erforderlich, gute Deutschkenntnisse.", ["Rumänisch (Muttersprache, Pflicht)"]),
+    ("Native French speaker, fluent in German.", ["Französisch (Muttersprache, Pflicht)"]), ("We need native speakers of Spanish and Portuguese.", ["Spanisch (Muttersprache, Pflicht)", "Portugiesisch (Muttersprache, Pflicht)"]),
+])
+def test_whose_mother_tongue(text, expected):
+    assert req.languages(text) == expected
+
+
+@pytest.mark.parametrize("text, unpaid", [
+    # United Internet Berlin und Crealogix Stuttgart (28.12.2026): Der Urlaub ist unbezahlt, nicht die Stelle
+    ("30 Tage Urlaub und die Option auf zusätzlichen unbezahlten Urlaub", False), ("die Möglichkeit, jederzeit unbezahlte freie Tage zu nehmen", False),
+    ("Unbezahlte Freistellung oder Sabbatical möglich", False), ("bis zu 10 Tage unbezahlten Sonderurlaub", False),
+    ("Das Praktikum ist unbezahlt.", True), ("Unbezahltes Praktikum im Bereich Redaktion", True), ("Die Tätigkeit ist unvergütet.", True), ("This position is unpaid.", True),
+])
+def test_unpaid_leave_is_a_benefit(text, unpaid):
+    assert ("unbezahlt" in req.findings(text)) == unpaid

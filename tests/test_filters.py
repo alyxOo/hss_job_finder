@@ -1189,3 +1189,13 @@ def test_german_teaching_in_other_languages(title):
 ])
 def test_jobs_with_german_as_a_skill_are_no_teaching(title):
     assert "daf" not in F.areas_of(Job(source="Indeed", title=title, url="u"))
+
+
+@pytest.mark.parametrize("title, areas", [
+    # In Polen, Tschechien und der Slowakei unterrichtet ein "lektor" Sprachen (EURES, 28.12.2026)
+    ("lektor anglického jazyka (m+ž)", set()), ("Lektor AJ metodou Helen Doron English", set()), ("lektor/ka cizích jazyků", set()), ("LEKTOR (m/ž)", set()),
+    ("Lektor języka angielskiego (K/M)", set()), ("Lektor języka niemieckiego (K/M)", {"daf"}), ("LEKTOR/-KA NĚMČINY", {"daf"}),
+    ("Lektor (m/w/d)", {"editorial", "humanities"}), ("Lektor:in Kinderbuch", {"editorial", "humanities"}), ("Lektorat Sachbuch", {"editorial", "humanities"}),
+])
+def test_lektor_teaches_languages_in_the_east(title, areas):
+    assert set(F.areas_of(Job(source="EURES", title=title, url="u"))) & {"daf", "editorial", "humanities"} == areas

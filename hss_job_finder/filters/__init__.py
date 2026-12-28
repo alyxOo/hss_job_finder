@@ -176,6 +176,11 @@ def _field(posting: Job, title: str, pattern: list[re.Pattern], name: str, use_c
     return None
 
 
+# In Polen, Tschechien, der Slowakei und Slowenien unterrichtet ein "lektor" Sprachen, mit Büchern hat er nichts zu tun (EURES, 28.12.2026)
+LANGUAGE_LECTOR = re.compile(r"\blektor\w*\b[^|]*\b(?:jazyk\w*|język\w*|jezik\w*|[ANFŠ]J|n[eě]mčin\w*|angličtin\w*|niemieck\w*|angielsk\w*|francouz\w*|španěl\w*)\b|"
+                             r"\blektor\w*[^|]*\((?:m\s?[+/]\s?ž|ž\s?[+/]\s?m|k\s?[,/]\s?m|m\s?/\s?k)\)", I)
+
+
 def areas_of(posting: Job) -> dict[str, int]:
     title = posting.title
     found: dict[str, int] = {}
@@ -222,6 +227,9 @@ def areas_of(posting: Job) -> dict[str, int]:
     elif _language_services(title):
         found["language_services"] = 3
     found.update(_geography(posting, title))
+    if LANGUAGE_LECTOR.search(title):
+        for area in ("humanities", "editorial", "german_studies"):
+            found.pop(area, None)
     return found
 
 

@@ -16,7 +16,7 @@ GERMAN_NATIVE = (
     r"mother\s+tongue\s+(?:is\s+)?german|german\s+(?:as\s+(?:a\s+)?)?mother\s+tongue|"
     r"deutsch\w*\s+(?:\w+\s+){0,3}?(?:niveau\s+)?c2\b|\bc2[- ]niveau\s+(?:in\s+|im\s+)?deutsch|\bgerman\b[^.]{0,20}\bc2\b")
 REQUIREMENTS: list[tuple[str, re.Pattern]] = [
-    ("Promotion", re.compile(r"(?-i:\bPromotion\b)(?!\s+(of|to|and|or|opportunit|strateg|campaign|activit|material|event|&))|abgeschlossene[rn]?\s+promotion|promoviert|\bph\.?\s?d\b|doctorate|doktorgrad", I)),
+    ("Promotion", re.compile(r"(?-i:\bPromotion\b)(?!\s+(of|to|and|or|opportunit|strateg|campaign|activit|material|event|&))|abgeschlossene[rn]?\s+(?:promotion|dissertation)|promoviert|\bph\.?\s?d\b|doctorate|doktorgrad", I)),
     # "Grünes Diplom" ist kein Hochschuldiplom, "Scrum Master" und "Master Data" sind keine Abschlüsse. Das bloße Wort
     # "master" heißt auf Englisch meist etwas anderes ("a master of context", "you master CapCut", Durchsicht 22.12.2026),
     # deshalb zählt es nur mit einem Abschluss daneben. "Wissenschaftliche Hochschulbildung" heißt im öffentlichen Dienst
@@ -35,7 +35,7 @@ REQUIREMENTS: list[tuple[str, re.Pattern]] = [
     ("Lehramt/Lehrbefähigung", re.compile(
         r"lehramts?(?:studium|abschluss|befähigung|prüfung)\w*|\(lehramt\)|"
         r"(?:studium|abschluss|staatsexamen|staatsprüfung|examen)\s+(?:für\s+(?:das\s+|ein\s+)?|im\s+|des\s+)?lehramt\w*|"
-        r"lehrbefähigung|(?<!rechts)referendariat|(?:2\.|zweite[sn]?)\s*staatsexamen|\bqts\b|\bpgce\b|"
+        r"lehrbefähigung|(?<!rechts)(?<!bibliotheks)(?<!archiv)referendariat|(?:2\.|zweite[sn]?)\s*staatsexamen|\bqts\b|\bpgce\b|"
         r"teaching\s+(license|licence|credential)|qualified teacher|"
         # Niederlande: Lehrbefähigung für Schulen (eerste-/tweedegraads bevoegdheid)
         r"(?:eerste|tweede|1e|2e)[\s-]*(?:of\s+(?:eerste|tweede|1e|2e)[\s-]*)?graads?\s*(?:les|onderwijs)?bevoegdheid|"
@@ -74,7 +74,9 @@ REQUIREMENTS: list[tuple[str, re.Pattern]] = [
         r"notrufzentrale|integrierte\s+leitstelle|notrufabfrage", I)),
     ("unbezahlt", re.compile(
         r"\b(?:volunteer|unpaid)\s+(?:\(\s*unpaid\s*\)\s+)?(?:role|position|opportunity|job|internship)\b|"
-        r"\bthis\s+(?:role|position)\s+is\s+(?:unpaid|voluntary)|\bunvergütet\w*\b|\bunbezahlt\w*\b|ehrenamtliche\s+(?:tätigkeit|stelle|mitarbeit)", I)),
+        r"\bthis\s+(?:role|position)\s+is\s+(?:unpaid|voluntary)|\bunvergütet\w*\b|"
+        # "unbezahlter Urlaub" ist ein Angebot
+        r"\bunbezahlt\w*\b(?!\s+(?:\w+\s+){0,2}(?:\w*urlaub\w*|freistell\w*|auszeit\w*|(?:freie\w*\s+)?tage\w*|sabbatical\w*|pause\w*))|ehrenamtliche\s+(?:tätigkeit|stelle|mitarbeit)", I)),
     # Die Stelle selbst ist ein Praktikum oder eine Ausbildung im Wechsel mit dem Studium, auch wenn der Titel es nicht sagt
     # Wohnsitz im Land der Stelle verlangt, auch bei Fernarbeit ("Based in Poland and available to work remotely")
     ("Wohnsitz im Land nötig", re.compile(
@@ -108,7 +110,7 @@ _STOP = re.compile(r"(?<!\bggf)(?<!\bbzw)(?<!\bca)(?<!\bevtl)(?<!\binkl)(?<!\bmi
                    r"[;!?•\n](?=\s|$)", I)
 SOFT = re.compile(r"von vorteil|wünschenswert|erwünscht|idealerweise|gerne gesehen|ein plus|vorteilhaft|nicht\s+(zwingend|unbedingt)|"
                   r"\bggf\.?|gegebenenfalls|falls\s+vorhanden|sofern\s+vorhanden|if\s+applicable|if\s+available|\boptional\b|"
-                  r"kein(e)?\s+(muss|voraussetzung)|bereitschaft|zu\s+erwerben|nachzuholen|desirable|preferred|preferably|an advantage|a plus|\bideally\b|"
+                  r"kein(e)?\s+(muss|voraussetzung)|bereitschaft|zu\s+erwerben|nachzuholen|bevorzugt\s+mit\b|gerne\s+(?:auch\s+)?mit\b|desirable|preferred|preferably|an advantage|a plus|\bideally\b|"
                   r"not\s+(required|necessary|essential)|willing(ness)? to|"
                   r"\bun\s+(?:plus|atout)\b|souhait(?:é|able)\w*|appréci(?:é|able)\w*|\bidéalement\b|de\s+préférence|"
                   r"\been\s+(?:pré|pluspunt|voordeel)\b|wenselijk|meriterande|önskvärt|auspicabil\w*|preferibil\w*|valorable|mile\s+widzian\w*", I)
@@ -117,10 +119,17 @@ STUDENTS = re.compile(r"studierende|student\w*|immatrikul\w*|eingeschrieben|enro
                       r"\bpr[ée]par(?:ez|es|ant)\b|étudiant\w*|\bstage\b|\balternance\b", I)
 # Ein Diplom (FH) steht auf der Stufe eines Bachelors. "Master (Universität bzw. Fachhochschule)" verlangt trotzdem den Master.
 BACHELOR_TOO = re.compile(r"bachelor|\bb\.\s?a\.|\bb\.\s?sc\.|diplom\s*\(\s*fh\s*\)|\bfh[- ]diplom|fachhochschul(?:abschluss|diplom)|"
-                          r"(?:bachelor|diplom)\w*\s+(?:einer|an\s+einer|der|von\s+einer)\s+fachhochschul\w*|undergraduate|\bbac\s?\+\s?[23]\b|\blicence\b", I)
+                          r"(?:bachelor|diplom)\w*\s+(?:einer|an\s+einer|der|von\s+einer)\s+fachhochschul\w*|undergraduate|\bbac\s?\+\s?[23]\b|\blicence\b|"
+                          r"\blicencjat\w*|\bbakal[aá][řr]\w*|laurea\s+triennale|\blicenciatur\w*|\blicență\b", I)
 # "auf mindestens Bachelorniveau" (BAMF): Dann verlangt auch ein später genanntes Staatsexamen keinen Master
 BACHELOR_ENOUGH = re.compile(r"mindestens\s+(?:auf\s+)?(?:\w+\s+){0,2}bachelor|\bbachelor\w*\s+(?:oder|or)\s+(?:höher|higher)|"
                              r"(?:at\s+least|minimum(?:\s+of)?)\s+(?:an?\s+)?bachelor", I)
+# "Studium aus den Bereichen: * Germanistik * Lehramtsstudium Deutsch * Sprachwissenschaft" (Sprachinstitut in Wien, 28.12.2026): Jeder Punkt
+# der Liste ist eine Möglichkeit, bis ein "und" vor dem nächsten Punkt sie beendet
+ALTERNATIVES = re.compile(r"\baus\s+(?:einem\s+)?de[nrm]\s+(?:folgenden\s+)?(?:bereich|fach|fäch|richtung|disziplin)\w*[^.:*•]{0,40}:|"
+                          r"\bein(?:e[rsmn]?)?\s+der\s+(?:unten\s+)?(?:folgenden|genannten)\b[^.:*•]{0,60}:|\b(?:one|any)\s+of\s+the\s+following\b[^.:*•]{0,60}:", I)
+ALTERNATIVES_END = re.compile(r"\bund\s*[*•·;\n]|\band\s*[*•·;\n]|\n\s*\n|\b(?:wir\s+bieten|ihre\s+aufgaben|we\s+offer)\b", I)
+ALTERNATIVES_CHARS = 700
 # "Hochschulstudium (Germanistik, DaF, DaZ Lehramt – 1. und 2. Staatsexamen oder Literaturwissenschaften ...)": eine
 # von mehreren Möglichkeiten
 STATE_EXAM_ALTERNATIVE = re.compile(r"lehramt[^;\n]{0,40}staatsexamen[^;\n]{0,10}\s+oder\s+(?:in\s+)?\w*(?:wissenschaft|pädagog|germanist|vergleichbar|daf\b|daz\b|sprach)", I)
@@ -140,7 +149,16 @@ OFFER = re.compile(r"opportunit\w*|\bearn\b|\bpursue\b|\berwerben\b|wir\s+(biete
 PHD_ALTERNATIVE = re.compile(
     r"(?:bachelor\w*|master\w*|magister\w*|m\.\s?a\.?|m\.\s?sc\.?)['’]?s?\W{0,3}(?:\w+\W+){0,3}?(?:or|oder|bzw\.?|und/oder|/|,)\s*"
     r"(?:a\s+)?(?:ph\.?\s?d|promotion|doctorate)|"
-    r"(?:ph\.?\s?d\.?|promotion|doctorate)\W{0,3}(?:or|oder|bzw\.?|/)\s*(?:a\s+)?(?:master|equivalent|gleichwertig|vergleichbar)", I)
+    r"(?:ph\.?\s?d\.?|promotion|doctorate)\W{0,3}(?:or|oder|bzw\.?|/)\s*(?:a\s+)?(?:master|equivalent|gleichwertig|vergleichbar)|"
+    r"promotion\s+oder\s+(?:eine?\s+)?(?:\w+\s+){0,2}beruf(?:serfahrung|spraxis|stätigkeit)", I)
+# Promotion als Thema, als Recht der Hochschule oder als Angebot. Deshalb fehlten unter anderem Lehrkräfte für DaF in Saarbrücken und das
+# DaF-Praktikum in Stellenbosch (Durchsicht aller gestrichenen Stellen am 28.12.2026)
+PHD_NOT_ASKED = re.compile(
+    r"promotions(?:recht|verfahren|zentr|gescheh|interess|programm|förder)\w*|(?:zum\s+thema|rund\s+um\s+die)\s+promotion|doktorgrade?\s+(?:zu\s+)?verleih\w*|"
+    r"ph\.?\s?d\.?[\s-]+(?:programm\w*|stud(?:y|ies|ium|ien)\w*)|viele\s+(?:davon|von\s+\w+)\s+promoviert|einschließlich\s+promotion|"
+    r"wissenschaftler\W*innen\s*\([^)]*promotion", I)
+# "wünschenswert die Befähigung für das Lehramt an Gymnasien oder beruflichen Schulen oder die Promotion" (Regensburg)
+WISHED_AHEAD = re.compile(r"\b(?:wünschenswert|erwünscht|idealerweise|von\s+vorteil)\s+(?:(?:ist|sind|wäre|wären)\s+)?(?:die|eine?|der|das)\b[^,;.]*$", I)
 # "Empfehlungsschreiben einer promovierten Mitarbeiterin": die Promotion gehört zu jemand anderem. "Zeugnisse (Bachelor, Master,
 # Promotion)", "copies of all diplomas and transcripts (Bachelor's, Master's, and Doctorate)": Unterlagen, keine Voraussetzung
 REFERENCE = re.compile(r"empfehlungsschreiben|gutachten|referenz\w*|recommendation|referee|\btranscripts?\b|\bcopies\s+of\b|\bzeugnisse?\s*\(|\burkunden\s*\(", I)
@@ -148,12 +166,20 @@ REFERENCE = re.compile(r"empfehlungsschreiben|gutachten|referenz\w*|recommendati
 PERMIT_HELP = re.compile(r"unterstütz\w*|behilflich|hilfe\s+bei|übernahme|übernehmen|assist\w*|support\w*|\bhelp\w*|"
                          r"may\s+apply|check\s+for\s+the\s+latest|not\s+responsible", I)
 SKIP_WHEN = {
-    "Promotion": (SOFT, PHD_CONTEXT, PHD_ALTERNATIVE, REFERENCE, OFFER),
+    "Promotion": (SOFT, PHD_CONTEXT, PHD_ALTERNATIVE, PHD_NOT_ASKED, REFERENCE, OFFER),
     "Master/Staatsexamen": (SOFT, STUDENTS, BACHELOR_TOO, OFFER, STATE_EXAM_ALTERNATIVE),
     "Arbeitserlaubnis nötig": (SOFT, PERMIT_HELP),
     "Lehramt/Lehrbefähigung": (SOFT, STUDENTS, OTHER_ROUTE),
     "Prüferlizenz": (SOFT,), "Grünes Diplom": (SOFT, re.compile(r"betreu|durchführung|erlangen|erfahren sie|auszubilden|bewerben sie sich", I)), "DaF/DaZ-Qualifikation": (SOFT,), "BAMF-Zulassung": (SOFT,), "Führerschein": (SOFT,), "eigenes Auto": (SOFT,),
 }
+
+
+def _one_of_many(text: str, pos: int) -> bool:
+    """Steht die Stelle in einer Liste, von der ein Punkt genügt?"""
+    start = None
+    for start in ALTERNATIVES.finditer(text, max(0, pos - ALTERNATIVES_CHARS), pos):
+        pass
+    return bool(start) and not ALTERNATIVES_END.search(text[start.end():pos])
 
 
 def _only_wished(text: str, pos: int) -> bool:
@@ -175,6 +201,11 @@ def findings(text: str) -> dict[str, str]:
     for name, pattern in REQUIREMENTS:
         for m in pattern.finditer(text or ""):
             if name == "Master/Staatsexamen" and (bachelor_enough or _only_wished(text, m.start())):
+                continue
+            if name == "Lehramt/Lehrbefähigung" and _one_of_many(text, m.start()):
+                continue
+            if name in ("Promotion", "Lehramt/Lehrbefähigung") and (WISHED_AHEAD.search(text, max(0, m.start() - 2 * WINDOW), m.start())
+                                                                   or _only_wished(text, m.start())):
                 continue
             # Umfeld: derselbe Satz, höchstens WINDOW Zeichen. Wunschwörter gelten nur im selben Satzteil (bis zum Komma).
             lo, hi = max(0, m.start() - WINDOW), min(len(text), m.end() + WINDOW)
@@ -423,6 +454,18 @@ def master_by_pay_group(salary: str, text: str) -> bool:
     return bool(HIGH_PAY_GROUP.search(salary or "")) and not re.search(r"\bbachelor|\bb\.\s?a\.|fachhochschul", text or "", I)
 
 
+def _native_german(sentence: str) -> bool:
+    """Gehört "Muttersprache" zu Deutsch? Es zählt die Sprache, die am nächsten steht: "Deutsch auf Muttersprachniveau und sehr gutes Englisch"."""
+    german = [m.span() for m in re.finditer(r"\b(?:deutsch|german)\w*", sentence, I)]
+    others = [m.span() for pattern in LANGUAGE_PATTERNS.values() for m in pattern.finditer(sentence)]
+    if not german:
+        return False
+
+    def distance(spans: list[tuple[int, int]], native: re.Match) -> int:
+        return min((max(lo - native.end(), native.start() - hi, 0) for lo, hi in spans), default=len(sentence))
+    return all(distance(german, native) <= distance(others, native) for native in NATIVE.finditer(sentence))
+
+
 def languages(text: str) -> list[str]:
     """Andere Sprachen als Deutsch, mit Stufe und Verbindlichkeit, z. B. 'Spanisch (von Vorteil)'."""
     if not text:
@@ -444,7 +487,8 @@ def languages(text: str) -> list[str]:
             elif NOT_NEEDED.search(sentence):
                 kind = "nicht nötig"
             elif REQUIRED.search(sentence) and not choice_list:
-                kind = "Muttersprache, Pflicht" if NATIVE.search(sentence) and not NATIVE_ALTERNATIVE.search(sentence) else "Pflicht"
+                native = NATIVE.search(sentence) and not NATIVE_ALTERNATIVE.search(sentence) and not _native_german(sentence)
+                kind = "Muttersprache, Pflicht" if native else "Pflicht"
             else:
                 kind = "erwähnt"
             # Die Stufe gehört nur zur Sprache, wenn sie direkt bei ihr steht ("Deutsch A1, gute Koreanischkenntnisse")
@@ -466,10 +510,18 @@ POSTDOC = re.compile(
     r"assistant professor|associate professor|tenure|abgeschlossene\w*\s+promotion|promotion\s+(ist\s+)?"
     r"(erforderlich|vorausgesetzt|voraussetzung)|phd\s+(is\s+)?(required|essential)|(completed|hold\w*)\s+(a\s+)?(phd|doctorate)|"
     r"\blecturer\b|research fellow", I)
+PHD_TITLE = re.compile(r"promotionsstelle|doktorand|promovend|\bph\.?\s?d\b|\bdoctoral\b|\bpr(?:ae|ä|e)-?doc|studentship", I)
 PHD_POSITION = re.compile(
     r"promotionsstelle|doktorand|möglichkeit\s+zur\s+(eigenen\s+)?promotion|gelegenheit\s+zur\s+promotion|"
-    r"promotion\w*\s+(wird\s+)?(ermöglicht|erwünscht|gefördert)|phd\s+(student|position|studentship|candidate|researcher|fellow)|"
-    r"doctoral\s+(student|researcher|candidate|position|fellow)|studentship|graduiertenkolleg|graduate school|ph\.?d\.?\s+assistant", I)
+    r"promotion\w*\s+(wird\s+)?(ermöglicht|gefördert)|\b(?:phd|doctoral)\s+(?:position|studentship)|studentship|graduiertenkolleg|ph\.?d\.?\s+assistant|"
+    # "Questions about the job: Cheryl Gilford, Doctoral Researcher" nennt nur die Ansprechperson
+    r"\b(?:an?|as|the|seek\w*|hir(?:e|ing)|one|two|three|several|\d+)\s+(?:\w+\s+){0,2}(?:phd|doctoral)\s+(?:student|researcher|candidate|fellow)", I)
+# Wer ein Graduiertenkolleg verwaltet, an einer Universität mit "Graduate School" unterrichtet oder deren Seite pflegt, promoviert dort nicht.
+# Steht die Promotion im Titel, gilt der Titel (Durchsicht am 28.12.2026)
+NOT_FOR_A_PHD = re.compile(r"koordinat|coordinat|verwaltung|referent|sachbearbeit|sekretari|assistenz\b|manager|officer|specialist|spezialist|lehrkraft|lektor|"
+                           r"lecturer|bibliothe|redakt|öffentlichkeitsarbeit|kommunikation|praktik|volontär|volontariat", I)
+# "Senior Lecturer mit Diplom/Master" (Linz): In Österreich lehren sie auch ohne Promotion
+MASTER_LECTURER = re.compile(r"\blecturer\b.*\b(?:diplom|master)\b", I)
 INTERNSHIP = re.compile(r"praktik|hilfskraft|\bhiwi\b|werkstudent|\bintern(ship)?s?\b|student assistant|studentische|"
                        r"undergraduate|volontariat|trainee", I)
 # Mit Genderzeichen: "Wissenschaftliche/r Mitarbeiter/in", "wissenschaftliche*r", "Akademische:r"
@@ -490,9 +542,9 @@ def level(title: str, text: str, found: list[str]) -> str:
     """Grobe Stufe der Stelle: Praktikum, Bachelor, Master, Promotionsstelle oder Postdoc. Leer, wenn nichts erkennbar."""
     title = without_courtesy_title(title)
     everything = f"{title} {text}"
-    if POSTDOC.search(title) or ("Promotion" in found and POSTDOC.search(everything)):
+    if (POSTDOC.search(title) and not MASTER_LECTURER.search(title)) or ("Promotion" in found and POSTDOC.search(everything)):
         return "Postdoc/Promotion verlangt"
-    if PHD_POSITION.search(everything):
+    if PHD_TITLE.search(title) or (not NOT_FOR_A_PHD.search(title) and PHD_POSITION.search(everything)):
         return "Promotionsstelle"
     if INTERNSHIP.search(title):
         return "Praktikum/Studierende"
@@ -749,10 +801,11 @@ DATE_ISO = re.compile(r"\b(20\d\d)-(\d{1,2})-(\d{1,2})\b")
 DATE_DOTS = re.compile(r"\b(\d{1,2})[./](\d{1,2})[./](20\d\d|\d\d)\b")
 DATE_DASH = re.compile(r"(?<![\d-])(\d{1,2})-(\d{1,2})-(20\d\d)\b")  # "11-01-2027" in den Niederlanden
 _NTH = r"(?:st|nd|rd|th|er|º|°|\.)?"
-DATE_DAY_MONTH = re.compile(rf"\b(\d{{1,2}}){_NTH}\s+(?:of\s+|de\s+)?({_MONTH})\s*,?\s+(?:de\s+)?(20\d\d)\b", I)
+# auch "08-Dec-2026" (LINGUIST List)
+DATE_DAY_MONTH = re.compile(rf"\b(\d{{1,2}})(?:{_NTH}\s+(?:of\s+|de\s+)?|-)({_MONTH})(?:\s*,?\s+(?:de\s+)?|-)(20\d\d)\b", I)
 DATE_MONTH_DAY = re.compile(rf"\b({_MONTH})\s+(\d{{1,2}})(?:st|nd|rd|th)?,?\s+(20\d\d)\b", I)
 DATE_ANY = (rf"(?:\d{{1,2}}[./]\d{{1,2}}[./](?:20\d\d|\d\d)|20\d\d-\d{{1,2}}-\d{{1,2}}|\d{{1,2}}-\d{{1,2}}-20\d\d|"
-            rf"\d{{1,2}}{_NTH}\s+(?:of\s+|de\s+)?{_MONTH}\s*,?\s+(?:de\s+)?20\d\d|{_MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+20\d\d)")
+            rf"\d{{1,2}}(?:{_NTH}\s+(?:of\s+|de\s+)?|-){_MONTH}(?:\s*,?\s+(?:de\s+)?|-)20\d\d|{_MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+20\d\d)")
 DEADLINE = re.compile(
     r"(?:bewerbungsschluss|bewerbungsfrist|einsendeschluss|ende\s+der\s+bewerbungsfrist|"
     r"bewerb\w*\s+(?:\w+\s+){0,6}?bis\s+(?:zum|spätestens)?|bis\s+(?:zum|spätestens)\s+(?=" + DATE_ANY + r"[^.]{0,40}bewerb)|"

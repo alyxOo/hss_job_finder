@@ -80,8 +80,12 @@ SCHOOL_EMPLOYER_ABROAD = re.compile(r"\bgymnázium|\bzáklad(?:ní|ná)\s+škola
 # Assistenz, Nachhilfe, Praktika und Klassen für neu Zugewanderte verlangen kein Lehramt, außer die Anzeige sagt es
 NOT_TEACHER = re.compile(r"assist\w*|nachhilfe|lernbegleit\w*|betreu\w*|praktik\w*|intern\b|internship|hospitation|"
                          r"teamer|educator|quereinst\w*|seiteneinst\w*|" + req.NEWCOMER_CLASS, re.I)
+# Deutschkurse für Erwachsene. "Deutschtrainer" und "Kursleitung Deutsch" sind DaF, auch ohne das Wort (Sprachinstitut in Wien, 28.12.2026)
 DAF_WORD = re.compile(r"\bdaf\b|\bdaz\b|als\s+(fremd|zweit)sprache|fremd-\s*und\s*zweitsprache|foreign language|"
-                      r"integrationskurs\w*|berufssprachkurs\w*|\bbsk\b|\bolk\b|ortslehrkr\w*|sprachkurs\w*", re.I)
+                      r"integrationskurs\w*|berufssprachkurs\w*|\bbsk\b|\bolk\b|ortslehrkr\w*|sprachkurs\w*|"
+                      r"\bdeutsch-?\s?(?:trainer|kurs|coach)\w*|\bsprach-?(?:trainer|coach)\w*|\bkursleit\w*", re.I)
+# Redaktionen von Schulbuchverlagen nennen im Titel die Schulform ("Redakteur Grundschule", Raabe in Stuttgart)
+EDITORIAL_ROLE = re.compile(r"redakt\w*|\blektor\w*|\bautor\w*|volont\w*", re.I)
 # Niederlande und Belgien: Lehrkräfte an Schulen brauchen eine Lehrbefähigung (bevoegdheid, pedagogisch diploma)
 TEACHER_TITLE = re.compile(r"lehrer\w*|lehrkr\w*|teacher|\bfachlehr\w*", re.I)
 SCHOOL_TEACHER_NL = re.compile(r"\b(docent|leraar|lerares|leerkracht)\b", re.I)
@@ -177,7 +181,7 @@ def needs_teaching_license(posting: Job) -> bool:
         return False
     if "Lehramt/Lehrbefähigung" in posting.requirements:
         return True
-    if NOT_TEACHER.search(title):
+    if NOT_TEACHER.search(title) or EDITORIAL_ROLE.search(title) and not TEACHER_TITLE.search(title):
         return False
     if SCHOOL_SERVICE.search(title) or (TEACHER_TITLE.search(title) and SCHOOL_SUBJECTS.search(title)):
         return True

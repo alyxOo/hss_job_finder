@@ -65,10 +65,10 @@ def exclusions(cfg: dict) -> list[tuple[str, object]]:
     rules.append(("Marketing: %d Stellen mit verlangtem Wirtschafts- oder Designstudium gestrichen",
                   lambda s: s.areas == ["marketing"] and bool(s.biz_req)))
     # Kulturgeographie: Stellen, die nur über dieses Fachgebiet auf die Seite kämen und laut Anzeige ein fremdes Fach
-    # verlangen (Ingenieurwesen, Architektur, Jura, Städtebau) oder bei der Arbeitsagentur einen solchen Beruf nennen
+    # verlangen (Ingenieurwesen, Architektur, Jura, Städtebau). Der Beruf bei der Arbeitsagentur zählt nur, solange die Anzeige ungelesen ist
     rules.append(("Kulturgeographie: %d Stellen mit verlangtem fremdem Fach gestrichen",
                   lambda s: bool(s.areas) and all(field_of(a) == "geo" for a in s.areas)
-                  and bool(s.geo_mis or geo_degree_mismatch(s.description, s.context))))
+                  and bool(s.geo_mis or not s.ad_read and geo_degree_mismatch(s.description, s.context))))
     # Kulturgeographie nur mit erfüllbaren Voraussetzungen (Wunsch vom 19.12.2026): Stellen, die allein über dieses
     # Fachgebiet auf die Seite kämen, erscheinen erst mit gelesener Anzeige (sonst ist offen, welches Fach verlangt
     # wird), außer sie stammen von Seiten, die nur Stellen der Stadt- und Raumforschung zeigen (gemerkter Bereich).
