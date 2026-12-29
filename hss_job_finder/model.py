@@ -91,6 +91,7 @@ class Job:
     geo: tuple[float, float] | None = None  # Breite und Länge des Orts (geo.py), für den Umkreisfilter der Seite
     city_de: str = ""  # deutscher Name des Orts, wenn die Stelle über den Ortsnamen verortet ist (geo.py)
     district: str = ""  # Berlin: "Berlin-<Ortsteil> (<Bezirk>)" oder "Berlin-<Bezirk>" (berlin.py)
+    found_by: list[str] = field(default_factory=list)  # Suchbegriffe, die sie gefunden haben: "Arbeitsagentur: Redakteur (Berlin)"
     # Fachgebiet der Suche, die die Stelle gefunden hat: "geo" (Kulturgeographie) oder leer (alle Fachgebiete).
     # Eine Stelle aus einer Suche für die Kulturgeographie bekommt nur Bereiche dieses Fachgebiets.
     field: str = ""
@@ -100,6 +101,12 @@ class Job:
         self.employer = normalize_text(self.employer)
         self.place = normalize_text(self.place)
         self.context = normalize_text(self.context)[:600]
+
+    def note_term(self, portal: str, term: str, where: str = "") -> None:
+        """Merkt einen Suchbegriff, der die Stelle gefunden hat. So zeigt die Durchsicht (--review), was ein Begriff bringt."""
+        note = f"{portal}: {term}{f' ({where})' if where else ''}"
+        if note not in self.found_by:
+            self.found_by.append(note)
 
     @property
     def key(self) -> str:

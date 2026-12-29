@@ -186,7 +186,8 @@ def search(net, cfg: dict, state: dict) -> list[Job]:
                 hits = data.get("jvs") or []
                 for hit in hits:
                     if hit.get("id"):
-                        found.setdefault(hit["id"], (hit["id"], job_from_hit(hit)))
+                        job = found.setdefault(hit["id"], (hit["id"], job_from_hit(hit)))[1]
+                        job.note_term("EURES", "Beruf " + ", ".join(map(str, query["occupations"])) if query.get("occupations") else query["word"])
                 if len(hits) < PAGE_SIZE:
                     break
                 page += 1

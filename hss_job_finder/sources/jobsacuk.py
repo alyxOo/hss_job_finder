@@ -58,5 +58,5 @@ def search(net: Net, cfg: dict) -> list[Job]:
     found: dict[str, Job] = {}
     for term in cfg.get("search_terms") or ["linguistics"]:
         for s in parse_list(net.text(f"{BASE}/search/{quote(term)}")):
-            found.setdefault(s.url, s)
+            found.setdefault(s.url, s).note_term("jobs.ac.uk", term)
     return list(found.values())

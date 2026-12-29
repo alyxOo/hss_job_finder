@@ -228,14 +228,16 @@ def card_only(cfg: dict) -> set[str]:
 
 
 def run(cfg: dict, only: set[str], state: dict, net: Net, goethe_refresh: bool = False,
-         areas: list[str] | None = None) -> tuple[list[Job], list[str]]:
-    """Ein Lauf: Quellen abfragen, filtern, Anzeigen lesen, Ausschlüsse anwenden."""
+         areas: list[str] | None = None, hits: list[Job] | None = None) -> tuple[list[Job], list[str]]:
+    """Ein Lauf: Quellen abfragen, filtern, Anzeigen lesen, Ausschlüsse anwenden. hits nimmt alle Treffer vor dem Filter auf."""
     areas = [b for b in (areas or cfg.get("areas") or ["daf"]) if b in job_filter.AREAS]
     raw, errors = collect(source_steps(cfg, only, state, net, areas, goethe_refresh), cfg, state)
     read_now = {s.source for s in raw if not s.from_run}
     raw += keep_summer_schools(state, raw)
     raw += manual_jobs(cfg.get("manual_files") or [], read_now=read_now)
     fill_manual_gaps(raw, cfg)
+    if hits is not None:
+        hits += raw
     jobs = select(raw, cfg, areas)
 
     d = cfg.get("ad_texts") or {}
@@ -391,7 +393,19 @@ def write_review(postings: list[Job], path: Path) -> None:
                    "country": s.country, "areas": s.areas, "need": highlights.page_languages(s), "languages": s.languages,
                    "requirements": s.requirements, "salary": s.salary, "work": s.work, "start": s.start,
                    "term_end": s.term_end, "deadline": s.deadline, "ad_language": s.ad_language, "read": s.ad_read,
-                   "context": s.context[:600], "text": (s.description or "")[:4000]}
+                   "context": s.context[:600], "text": (s.description or "")[:4000], "found_by": s.found_by}
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def write_hits(hits: list[Job], postings: list[Job], path: Path) -> None:
+    """Alle Treffer vor dem Filter mit den Suchbegriffen, die sie gefunden haben, ihren Bereichen (leer: vom Filter aussortiert) und
+    ob sie am Ende auf der Seite stehen. Daran sieht man, was ein Suchbegriff bringt und was der Filter zu Unrecht streicht."""
+    import gzip
+    on_page = {url for s in postings for url in (s.url, *(o["url"] for o in s.others))}
+    with gzip.open(path, "wt", encoding="utf-8") as f:
+        for s in hits:
+            row = {"title": s.title, "url": s.url, "source": s.source, "employer": s.employer, "place": s.place, "country": s.country,
+                   "areas": s.areas, "on_page": s.url in on_page, "found_by": s.found_by, "context": "" if s.description else s.context[:200]}
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
@@ -417,7 +431,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="Beispielkonfiguration nach ~/.config/hss_job_finder/ kopieren")
     p.add_argument("-v", "--verbose", "--ausfuehrlich", dest="verbose", action="store_true")
     p.add_argument("--review", action="store_true",
-                   help="zusätzlich data/review.jsonl.gz schreiben: jede Stelle mit Einordnung und Anzeigentext zum Durchsehen")
+                   help="zum Durchsehen: jede Stelle mit Einordnung und Anzeigentext (data/review.jsonl.gz) und alle Treffer der "
+                        "Suchbegriffe vor dem Filter (data/hits.jsonl.gz)")
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO if a.verbose else logging.WARNING, format="%(message)s")
 
@@ -448,7 +463,8 @@ def main(argv: list[str] | None = None) -> int:
     areas = [x.strip().lower() for x in a.areas.split(",")] if a.areas else None
     if areas and set(areas) - set(job_filter.AREAS):
         p.error(f"Unbekannter Bereich: {', '.join(sorted(set(areas) - set(job_filter.AREAS)))}")
-    postings, errors = run(cfg, only, state, net, a.goethe_refresh, areas)
+    hits: list[Job] = []
+    postings, errors = run(cfg, only, state, net, a.goethe_refresh, areas, hits if a.review else None)
     # Umkreisfilter der Seite: Koordinaten je Stelle und ein Ortsverzeichnis für die Eingabe
     places_index = geo.load(data_dir / "geonames", net)
     if places_index:
@@ -478,6 +494,7 @@ def main(argv: list[str] | None = None) -> int:
     report.write_html(postings, errors, data_dir / "latest.html", started, rates, wages, local_read)
     if a.review:
         write_review(postings, data_dir / "review.jsonl.gz")
+        write_hits(hits, postings, data_dir / "hits.jsonl.gz")
     report.write_csv(postings, reports_dir / f"hss_job_finder_{started:%Y-%m-%d}.csv")
 
     new = [s for s in postings if s.new]

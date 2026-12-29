@@ -68,7 +68,7 @@ def search(net: Net, cfg: dict) -> list[Job]:
         for page in range(1, int(cfg.get("max_pages", 3)) + 1):
             batch = read_response(net.get(search_url(keyword, page)).json())
             for s in batch:
-                found.setdefault(s.url, s)
+                found.setdefault(s.url, s).note_term("Tes", keyword)
             if len(batch) < PAGE_SIZE:
                 break
     return list(found.values())

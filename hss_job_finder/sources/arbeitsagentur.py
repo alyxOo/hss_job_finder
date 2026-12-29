@@ -225,6 +225,7 @@ def search(net: Net, cfg: dict) -> list[Job]:
                         posting = convert(raw)
                         if posting:
                             posting = found.setdefault(posting.url, posting)
+                            posting.note_term("Arbeitsagentur", term, place.get("where", ""))
                             if term in field_terms:
                                 note_term(posting, term)
                     if len(listing) < 100:

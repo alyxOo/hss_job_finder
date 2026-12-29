@@ -113,13 +113,11 @@ def search(cfg: dict) -> tuple[list[Job], list[str]]:
     found: dict[str, Job] = {}
     errors: list[str] = []
 
-    def remember(postings):
+    def remember(postings, term, where, remote=False):
         for s in postings:
-            found.setdefault(s.url, s)
-
-    def remember_remote(postings):
-        for s in postings:
-            found.setdefault(s.url, s).remote = True
+            s = found.setdefault(s.url, s)
+            s.remote = s.remote or remote
+            s.note_term("Indeed", term, f"{where}, remote" if remote else where)
 
     # Begriffe der Bereiche mit sehr vielen Stellen (Marketing, Redaktion, Bildung): nur im Umkreis und ortsunabhängig
     local_terms = [t for t in (cfg.get("local_terms") or []) if isinstance(t, str)]
@@ -142,7 +140,7 @@ def search(cfg: dict) -> tuple[list[Job], list[str]]:
                     remember(_postings(scrape_jobs(site_name=["indeed"], search_term=term,
                                                 location=where, distance=round(distance / KM_PER_MILE),
                                                 results_wanted=n_count, hours_old=days * 24, country_indeed="Germany",
-                                                description_format="markdown"), "Indeed", "", "de"))
+                                                description_format="markdown"), "Indeed", "", "de"), term, where)
                 except Exception as e:  # noqa: BLE001
                     errors.append(f"Indeed DE ({term}, {where}): {e}")
 
@@ -168,7 +166,7 @@ def search(cfg: dict) -> tuple[list[Job], list[str]]:
                         # Der Filter "Remote" nimmt auch Hybridstellen in anderen Städten mit. Für Marketing, Redaktion
                         # und Bildung bleibt nur, was Ort, Titel oder Anzeigentext ortsunabhängig nennt.
                         postings = [s for s in postings if places.fully_remote(s)]
-                    remember_remote(postings)
+                    remember(postings, term, country, remote=True)
                 except Exception as e:  # noqa: BLE001
                     errors.append(f"Indeed Remote {country} ({term}): {e}")
                     break
@@ -184,7 +182,7 @@ def search(cfg: dict) -> tuple[list[Job], list[str]]:
             try:
                 remember(_postings(scrape_jobs(site_name=["indeed"], search_term=term, results_wanted=n_count,
                                             hours_old=days * 24, country_indeed=country, description_format="markdown"),
-                                f"Indeed {country}", country, "en"))
+                                f"Indeed {country}", country, "en"), term, country)
             except Exception as e:  # noqa: BLE001
                 errors.append(f"Indeed {country} ({term}): {e}")
                 break  # dieses Land sperrt oder wird nicht unterstützt, nächstes Land
@@ -195,7 +193,7 @@ def search(cfg: dict) -> tuple[list[Job], list[str]]:
                 remember(_postings(scrape_jobs(site_name=["linkedin"], search_term=term,
                                             location=cfg.get("linkedin_location", "Europe"), results_wanted=n_count,
                                             hours_old=days * 24, linkedin_fetch_description=True),
-                                "LinkedIn", "Ausland", "en"))
+                                "LinkedIn", "Ausland", "en"), term, "LinkedIn")
             except Exception as e:  # noqa: BLE001
                 errors.append(f"LinkedIn ({term}): {e}")
                 break

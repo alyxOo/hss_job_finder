@@ -7,7 +7,7 @@ on:
   workflow_dispatch:        # Knopf "Run workflow" zum Starten von Hand
     inputs:
       review:
-        description: "Stellen mit Anzeigentext zum Durchsehen in den Branch data legen (review.jsonl.gz)"
+        description: "Zum Durchsehen in den Branch data legen: Stellen mit Anzeigentext (review.jsonl.gz) und alle Treffer der Suchbegriffe (hits.jsonl.gz)"
         type: boolean
         default: false
 
@@ -84,11 +84,13 @@ jobs:
             rm -f "$GIT_INDEX_FILE"
             if [ -n "$base" ]; then git read-tree "$base"; fi
             git update-index --add --cacheinfo "100644,$(git hash-object -w data/state.json),state.json"
-            if [ -f data/review.jsonl.gz ]; then
-              git update-index --add --cacheinfo "100644,$(git hash-object -w data/review.jsonl.gz),review.jsonl.gz"
-            else
-              git update-index --force-remove review.jsonl.gz
-            fi
+            for file in review.jsonl.gz hits.jsonl.gz; do
+              if [ -f "data/$file" ]; then
+                git update-index --add --cacheinfo "100644,$(git hash-object -w "data/$file"),$file"
+              else
+                git update-index --force-remove "$file"
+              fi
+            done
             tree=$(git write-tree)
             unset GIT_INDEX_FILE
             if [ -n "$base" ] && [ "$tree" = "$(git rev-parse "$base^{tree}")" ]; then

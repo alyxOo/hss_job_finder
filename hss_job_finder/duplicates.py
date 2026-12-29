@@ -412,6 +412,7 @@ def bundle(postings: list[Job], last=frozenset()) -> list[Job]:
             if not _specific_place(main) and _specific_place(x):  # eine Stadt sagt mehr als nur das Land
                 main.place, main.country = x.place, x.country or main.country
             main.areas = [b for b in dict.fromkeys(main.areas + x.areas)]
+            main.found_by = list(dict.fromkeys(main.found_by + x.found_by))
             main.hints = [h for h in dict.fromkeys(main.hints + x.hints)]
             main.score_points = max(main.score_points, x.score_points)
             main.others.append({"source": x.source, "url": x.url, "place": x.place or x.country, "key": x.key})

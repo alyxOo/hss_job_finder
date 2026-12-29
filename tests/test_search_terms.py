@@ -1,0 +1,70 @@
+"""Welcher Suchbegriff bringt welche Stelle? Merken je Stelle, Datei für die Durchsicht und das Ausprobieren neuer Begriffe."""
+import gzip
+import json
+
+import pandas as pd
+
+from hss_job_finder import check_pages, cli, duplicates
+from hss_job_finder.model import Job
+from hss_job_finder.sources import arbeitsagentur, indeed
+
+
+class Answers:
+    """Antwortet jeder Suche der Arbeitsagentur mit denselben Anzeigen und merkt sich die Abfragen."""
+    def __init__(self, *refs):
+        self.refs, self.asked = refs, []
+
+    def get(self, url, params=None, headers=None):
+        self.asked.append(params)
+        found = [{"stellenangebotsTitel": f"Redakteur {r}", "referenznummer": r, "firma": "Verlag"} for r in self.refs]
+        return type("R", (), {"json": staticmethod(lambda: {"ergebnisliste": found})})()
+
+
+def test_a_job_knows_every_term_that_found_it():
+    jobs = arbeitsagentur.search(Answers("1"), {"search_terms": ["Redakteur", "Lektorat"], "offer_types": [1, 34],
+                                                "locations": [{"where": "Berlin", "radius": 50}]})
+    assert [j.found_by for j in jobs] == [["Arbeitsagentur: Redakteur (Berlin)", "Arbeitsagentur: Lektorat (Berlin)"]]
+
+
+def test_indeed_notes_term_and_place(monkeypatch):
+    table = pd.DataFrame([{"job_url": "https://de.indeed.com/viewjob?jk=1", "title": "Texter", "company": "A", "location": "Berlin"}])
+    monkeypatch.setattr(indeed, "_jobspy", lambda: lambda **_: table)
+    jobs, _ = indeed.search({"location": "Berlin", "nationwide": False, "search_terms": ["Texter"], "remote_countries": ["Germany"],
+                             "search_terms_remote": ["Copywriter"], "countries_abroad": ["Austria"], "search_terms_english": ["writer"], "daf": False})
+    assert jobs[0].found_by == ["Indeed: Texter (Berlin)", "Indeed: Copywriter (Germany, remote)", "Indeed: writer (Austria)"]
+
+
+def test_bundled_ads_share_their_terms():
+    a = Job(source="Arbeitsagentur", title="Redakteur (m/w/d)", url="https://a", employer="Verlag", place="Berlin", found_by=["A"])
+    b = Job(source="Indeed", title="Redakteur (m/w/d)", url="https://b", employer="Verlag", place="Berlin", found_by=["B", "A"])
+    [job] = duplicates.bundle([a, b])
+    assert sorted(job.found_by) == ["A", "B"]
+
+
+def test_the_review_lists_all_hits_and_whether_they_made_it(tmp_path):
+    kept = Job(source="Indeed", title="Redakteur", url="https://a", areas=["editorial"], found_by=["Indeed: Redakteur (Berlin)"])
+    twin = Job(source="Arbeitsagentur", title="Redakteur", url="https://b", areas=["editorial"], found_by=["Arbeitsagentur: Redakteur (Berlin)"])
+    lost = Job(source="Indeed", title="Pflegekraft", url="https://c", found_by=["Indeed: Redakteur (Berlin)"])
+    page = Job(source="Indeed", title="Redakteur", url="https://a", areas=["editorial"], others=[{"url": "https://b"}], found_by=["x"])
+    cli.write_hits([kept, twin, lost], [page], tmp_path / "hits.jsonl.gz")
+    rows = [json.loads(line) for line in gzip.open(tmp_path / "hits.jsonl.gz", "rt", encoding="utf-8")]
+    assert [(r["title"], r["on_page"], r["areas"]) for r in rows] == [("Redakteur", True, ["editorial"]), ("Redakteur", True, ["editorial"]), ("Pflegekraft", False, [])]
+    assert rows[2]["found_by"] == ["Indeed: Redakteur (Berlin)"]
+    cli.write_review([page], tmp_path / "review.jsonl.gz")
+    assert json.loads(gzip.open(tmp_path / "review.jsonl.gz", "rt", encoding="utf-8").readline())["found_by"] == ["x"]
+
+
+def test_new_terms_can_be_tried_out(monkeypatch):
+    seen = []
+    monkeypatch.setattr(arbeitsagentur, "search", lambda net, c: seen.append(("AA", c["search_terms"], c["locations"])) or [
+        Job(source="Arbeitsagentur", title="Kursleitung Deutsch als Fremdsprache", url="https://a", place="Bonn"),
+        Job(source="Arbeitsagentur", title="Kursleitung Yoga", url="https://b", place="Bonn")])
+    monkeypatch.setattr(indeed, "search", lambda c: seen.append(("Indeed", c["search_terms"], c["location"], c["countries_abroad"])) or ([], []))
+    cfg = {"areas": ["daf"], "sources": {"arbeitsagentur": {"days": 30}, "indeed": {}}}
+    lines = list(check_pages.try_terms("Kursleitung; Trainer @Berlin; docent Duits @Netherlands", None, cfg))
+    assert seen[:4] == [("AA", ["Kursleitung"], [{}]), ("Indeed", ["Kursleitung"], "", []),
+                        ("AA", ["Trainer"], [{"where": "Berlin", "radius": 50}]), ("Indeed", ["Trainer"], "Berlin", [])]
+    assert seen[4:] == [("Indeed", ["docent Duits"], "", ["Netherlands"])]  # im Ausland nur Indeed
+    text = "\n".join(lines)
+    assert "== Kursleitung" in text and "Arbeitsagentur: 2 Treffer, 1 passt" in text
+    assert "+ Kursleitung Deutsch als Fremdsprache" in text and "- Kursleitung Yoga" in text
