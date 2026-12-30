@@ -44,7 +44,7 @@ def _start_and_term(s: Job, start: str, until: str, months: int) -> None:
 def _in_one_piece(s: Job, text: str) -> str:
     """Der Anzeigentext ohne Zeilen. Daten, Beträge und Anschriften gehen über Zeilen hinweg ("Bewerbungsfrist:" und darunter der Tag).
     Anzeigen von Indeed bleiben, wie sie kommen."""
-    return text if s.description else normalize_text(text)
+    return text if s.description and s.source.startswith("Indeed") else normalize_text(text)
 
 
 def _deadline(s: Job, text: str) -> str:

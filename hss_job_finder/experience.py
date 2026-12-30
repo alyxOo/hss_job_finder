@@ -90,8 +90,11 @@ NEGATED = re.compile(r"\b(?:no|without|keine?n?|ohne)\s+(?:\w+\s+){0,2}$|\bob\s+
 ALREADY = re.compile(r"\bbereits\b.*\bsammeln\s+können\b", I)
 
 
+ABBREVIATION = re.compile(r"(?<=\bbzw)\.|(?<=\bz)\.|(?<=\bB)\.|(?<=\bu)\.|(?<=\ba)\.|(?<=\bggf)\.|(?<=\binkl)\.")
+
+
 def _asked(part: str, m: re.Match) -> bool:
-    before = part[:m.start()]
+    before = ABBREVIATION.sub("", part[:m.start()])
     if ABOUT_THE_COMPANY.search(before) and not SEARCHING.search(before) or NEGATED.search(before):
         return False
     if wished(part, m.start(), m.end()) or (OFFERED.search(part) and not ALREADY.search(part)):

@@ -17,7 +17,7 @@ from bs4 import BeautifulSoup
 
 from .. import filters as job_filter
 from ..duplicates import title_key
-from ..markup import keep_content
+from ..markup import block_text, keep_content
 from ..model import Job, normalize_text
 from ..net import Net, reason
 from ..state import FALLBACK_DAYS, had_jobs, note_source, remember_or_replace
@@ -156,12 +156,27 @@ SENTENCE = 200  # Zeichen vor und hinter der Stelle, in denen im selben Satz "su
 LONG_GAP = 60  # steht mehr zwischen Lehrkraft und Kurs, ist es meist eine Liste von Fächern
 
 
-def _main_text(html: str) -> str:
+def _main_text(html: str) -> tuple[str, str]:
+    """Der Text der Seite in einem Stück, darin wird gesucht, und mit seinen Zeilen."""
     soup = keep_content(BeautifulSoup(html, "lxml"))
     for el in soup.find_all(["script", "style", "noscript", "nav", "footer", "header", "form"]):
         el.decompose()
-    text = normalize_text((soup.find("main") or soup.body or soup).get_text(" "))
-    return re.sub(r"\.{3}|…", " ", text)  # "Wir suchen... qualifizierte Dozenten" ist ein Satz
+    main = soup.find("main") or soup.body or soup
+    one_sentence = re.compile(r"\.{3}|…")  # "Wir suchen... qualifizierte Dozenten" ist ein Satz
+    return one_sentence.sub(" ", normalize_text(main.get_text(" "))), one_sentence.sub(" ", block_text(main))
+
+
+def _whole_lines(lined: str, text: str, start: int, end: int) -> str:
+    """Der Abschnitt text[start:end] aus demselben Text mit Zeilen, auf ganze Zeilen erweitert. Gezählt werden nur Buchstaben und Ziffern,
+    in allem anderen können sich die beiden unterscheiden."""
+    letters = lambda s: len(re.findall(r"\w", s))
+    first, last, seen, lines = letters(text[:start]), letters(text[:end]), 0, []
+    for line in lined.split("\n"):
+        before, seen = seen, seen + letters(line)
+        if seen > first and before < last:
+            lines.append(line)
+    excerpt = "\n".join(lines).strip()
+    return excerpt if len(excerpt) <= 2 * (end - start) else text[start:end]  # eine Seite ohne Zeilen
 
 
 def _wanted_title(role: str, between: str, course: str, note: str) -> str:
@@ -181,7 +196,7 @@ def _wanted_title(role: str, between: str, course: str, note: str) -> str:
 def wanted_in_text(html: str, url: str, source: str, country: str = "") -> Job | None:
     """Die Suche nach Lehrkräften für Deutsch im Fließtext einer Karriereseite als eine Stelle, sonst None. Der Text der Seite gilt
     als Anzeigentext."""
-    text = _main_text(html)
+    text, lined = _main_text(html)
     found = [m for pattern in (TEACHER_WANTED, GERMAN_TEACHER, LICENSED_TEACHER) for m in pattern.finditer(text)]
     for m in sorted(found, key=lambda m: m.start("role")):
         parts = m.groupdict()
@@ -193,7 +208,7 @@ def wanted_in_text(html: str, url: str, source: str, country: str = "") -> Job |
         if OTHER_TOPIC.search(between) or STAFF_COUNT.search(before) or not (SEARCHING.search(before) or SEARCHING.search(f"{m[0]} {after}")):
             continue
         return Job(source=source, title=_wanted_title(parts["role"], between, course, parts.get("note") or ""), url=url,
-                   country=country, context=text[max(0, m.start() - 200):m.end() + 300], description=text[max(0, m.start() - 300):m.end() + 4000])
+                   country=country, context=text[max(0, m.start() - 200):m.end() + 300], description=_whole_lines(lined, text, max(0, m.start() - 300), m.end() + 4000))
     return None
 
 
@@ -239,7 +254,7 @@ def search(net: Net, cfg: dict, state: dict, areas: list[str], today: date | Non
             s.still_listed = not pages.is_feed(html)
             if "#" in s.url and not s.description:  # die Anzeige steht auf der Seite selbst
                 text = pages.section_text(html, s.url.split("#", 1)[1])
-                s.description = f"{s.title}. {text}" if len(text) >= SHORTEST_AD else ""
+                s.description = f"{s.title}\n\n{text}" if len(text) >= SHORTEST_AD else ""
         return ads, len(found), ""
 
     with ThreadPoolExecutor(int(cfg.get("threads", THREADS))) as pool:

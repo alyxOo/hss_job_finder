@@ -1,0 +1,100 @@
+"""Anzeigen auf Karriereseiten und in PDFs behalten ihre Zeilen.
+
+Am 30.12.2026 kamen 135 von 2531 Texten ohne Zeilen an, darunter die meisten Seiten von Sprachschulen. Ohne Listenpunkte machte ein
+"wünschenswert" aus einem anderen Punkt aus einer Pflicht einen Wunsch (WIPA Essen).
+"""
+from datetime import date
+
+import pytest
+import yaml
+
+from hss_job_finder import details, facts
+from hss_job_finder.model import Job
+from hss_job_finder.sources import career_pages, pages
+
+BSK = "Zulassung Berufssprachkurse"
+WIPA = """<main><h2>Stellenangebote</h2><h3>Deutschdozenten (m/w/d) als Honorarkraft</h3><p><strong>Sie bringen mit:</strong></p>
+  <ul><li>DaF/DaZ-Erfahrungen</li><li>ZQ Berufssprachkurse</li><li>wünschenswert sind Alpha-Erfahrungen</li></ul>
+  <p>Abrechnung der BAMF-Kurse nach BAMF-Satz</p><!-- alt --><script>x()</script><h3>Jobcoach (m/w/d)</h3><p>Coaching nach AVGS</p></main>"""
+
+
+def read(tmp_path, html, name="X"):
+    path = tmp_path / "eine.yaml"
+    path.write_text(yaml.safe_dump({"gruppe": {"country": "Deutschland", "pages": [{"name": name, "url": "https://x.de/jobs"}]}}, allow_unicode=True), encoding="utf-8")
+
+    class Net:
+        def text(self, url, **kw):
+            return html
+    return career_pages.search(Net(), {"file": path}, {}, ["daf", "linguistics"], today=date(2026, 12, 30))[0]
+
+
+def test_a_job_on_a_shared_page_keeps_its_lines(tmp_path):
+    job = next(s for s in read(tmp_path, WIPA) if s.title.startswith("Deutschdozenten"))
+    assert job.description == ("Deutschdozenten (m/w/d) als Honorarkraft\n\nSie bringen mit:\n\n• DaF/DaZ-Erfahrungen\n• ZQ Berufssprachkurse\n"
+                               "• wünschenswert sind Alpha-Erfahrungen\n\nAbrechnung der BAMF-Kurse nach BAMF-Satz")
+    facts.from_text(job, job.description, True)
+    assert BSK in job.requirements and "Zulassung Alphabetisierung" not in job.requirements
+
+
+def test_a_search_for_teachers_in_the_running_text_keeps_its_lines():
+    html = """<main><p>Unsere Schule besteht seit 1988.</p><p>Wir suchen Lehrkräfte für Integrationskurse.</p><p>Voraussetzungen:</p>
+      <ul><li>BAMF-Zulassung</li><li>gerne mit Zulassung für Berufssprachkurse</li></ul><p>Bewerbung bis 15.01.2027</p></main>"""
+    wanted = career_pages.wanted_in_text(html, "https://x.de/jobs", "X")
+    assert wanted.title == "Lehrkräfte für Integrationskurse"
+    assert wanted.description.endswith("Wir suchen Lehrkräfte für Integrationskurse.\n\nVoraussetzungen:\n\n• BAMF-Zulassung\n"
+                                       "• gerne mit Zulassung für Berufssprachkurse\n\nBewerbung bis 15.01.2027")
+    facts.from_text(wanted, wanted.description, True)
+    assert "BAMF-Zulassung" in wanted.requirements and BSK not in wanted.requirements and wanted.deadline == "2027-01-15"
+
+
+def test_the_excerpt_starts_and_ends_with_whole_lines():
+    html = "<main>" + "".join(f"<p>Absatz {i} über unsere Schule und ihre Kurse.</p>" for i in range(40)) + \
+           "<p>Wir suchen Lehrkräfte für Integrationskurse.</p>" + "".join(f"<p>Nachher {i} steht noch mehr Text auf dieser Seite.</p>" for i in range(200)) + "</main>"
+    text = career_pages.wanted_in_text(html, "https://x.de/jobs", "X").description
+    assert text.startswith("Absatz ") and "Absatz 10 " not in text and "Nachher 50 " in text and "Nachher 150 " not in text
+
+
+def test_a_date_below_its_label_is_still_found():
+    job = Job(source="Schule", title="Lehrkraft DaF", url="https://x.de/jobs#lehrkraft-daf", areas=["daf"])
+    job.description = "Lehrkraft DaF\n\nBewerbungsfrist:\n\n15.01.2027"
+    facts.from_text(job, job.description, True)
+    assert job.deadline == "2027-01-15"
+
+
+PDF = """Lehrkräfte auf Honorarbasis für Berufssprachkurse
+Das Bildungswerk ist ein lebendiger Ort der Erwachsenenbildung und zählt mit rund 200 Mitarbei-
+tenden zu den größten Trägern. Wir suchen ab sofort Verstärkung für Sprach-
+und Integrationskurse.
+Ihr Profil
+• Abgeschlossenes Studium der Germanistik oder
+eines verwandten Fachs
+\uf0b7 idealerweise Erfahrung mit
+Lernplattformen
+•
+Zulassung für Berufssprachkurse
+Wir bieten Ihnen
+- ein Honorar von 45 Euro
+- Fortbildungen
+Arbeitszeit: 20 Stunden
+Bewerbungsfrist:
+15.01.2027"""
+
+
+def test_a_pdf_keeps_its_headings_and_lists():
+    assert details.lines_of_pdf(PDF).split("\n") == [
+        "Lehrkräfte auf Honorarbasis für Berufssprachkurse Das Bildungswerk ist ein lebendiger Ort der Erwachsenenbildung und zählt mit rund 200 Mitarbeitenden "
+        "zu den größten Trägern. Wir suchen ab sofort Verstärkung für Sprach- und Integrationskurse.", "",
+        "Ihr Profil", "", "• Abgeschlossenes Studium der Germanistik oder eines verwandten Fachs", "• idealerweise Erfahrung mit Lernplattformen",
+        "• Zulassung für Berufssprachkurse", "", "Wir bieten Ihnen", "", "• ein Honorar von 45 Euro", "• Fortbildungen", "", "Arbeitszeit: 20 Stunden", "", "Bewerbungsfrist:", "", "15.01.2027"]
+
+
+@pytest.mark.parametrize("text, lines", [
+    # Das Ende eines Satzes ist keine Überschrift, auch wenn es kurz ist und "Profil" enthält
+    ("Wir suchen eine Lehrkraft und freuen uns auf Ihr\naussagekräftiges Profil und Ihre Unterlagen\nper E-Mail.", 1),
+    ("Sie haben ein Studium der Sprachwissenschaft,\nQualifikation in DaF und Freude am Unterricht.", 1),
+    # ohne Aufzählungszeichen und Überschriften bleibt der Text in einem Stück
+    ("Eine Zeile ohne Ende\nund ihre Fortsetzung\nund noch eine", 1),
+    ("", 1),
+])
+def test_wrapped_lines_of_a_pdf_belong_together(text, lines):
+    assert len(details.lines_of_pdf(text).split("\n")) == lines

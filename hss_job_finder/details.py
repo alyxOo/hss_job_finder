@@ -23,6 +23,7 @@ import re
 
 from . import countries, facts, places, requirements as req
 from . import filters as job_filter
+from . import clauses
 from .markup import block_text, keep_content
 from .model import Job, normalize_lines, normalize_text
 from .net import Blocked, Net, decode, is_gone
@@ -206,10 +207,43 @@ def page_text(posting: Job, html: str) -> str:
     return data_text if len(data_text) >= 1000 or len(data_text) >= max(300, len(text) // 2) else text
 
 
+# "o" ist in Word ein Kreis, das Zeichen aus der Schriftart Symbol kommt als \uf0b7 an
+PDF_BULLET = re.compile("^(?:[•●▪■○◦‣➢➤►▶→✓✔✅❖·*–—\uf0b7\uf0a7\uf0fc-]|o(?=\\s+[A-ZÄÖÜ]))(?:\\s+|$)")
+PDF_HEADING = 60  # so lang ist eine Überschrift höchstens
+PDF_LABEL = re.compile(r"[^:]{3,40}:\s")  # "Arbeitszeit: 20 Stunden" hinter einer Liste
+
+
+def lines_of_pdf(text: str) -> str:
+    """Eine PDF-Datei bricht jede Zeile am Rand um. Was ein Absatz oder ein Listenpunkt ist, kommt wieder zusammen, Überschriften und
+    Listenpunkte behalten ihre Zeile."""
+    blocks: list[list[str]] = []  # [Art, Text]
+    for line in filter(None, map(normalize_text, text.splitlines())):
+        kind, before = blocks[-1] if blocks else ("", "")
+        if bullet := PDF_BULLET.match(line):
+            blocks.append(["item", line[bullet.end():]])
+        elif kind == "item" and not before:  # das Zeichen steht allein in seiner Zeile
+            blocks[-1][1] = line
+        elif (len(line) <= PDF_HEADING and line[0].isupper() and not re.search(r"[.,;!?]$", line) and (line.endswith(":") or clauses.ANY_HEADING.search(line))
+              and not (kind in ("text", "item") and clauses.LINE_GOES_ON.search(before[-30:]))):
+            blocks.append(["heading", line])
+        elif kind in ("", "heading") or kind == "item" and line[0].isupper() and (re.search(r"[.!?]$", before) or PDF_LABEL.match(line)):
+            blocks.append(["text", line])
+        elif before.endswith("-") and not re.match(r"(?:und|oder|bzw|sowie|and|or)\b", line):  # Silbentrennung oder "DaF-Lehrkraft"
+            blocks[-1][1] = (before[:-1] if line[0].islower() else before) + line
+        else:
+            blocks[-1][1] = f"{before} {line}"
+    out, last = "", ""
+    for kind, content in blocks:
+        if content:
+            out += ("" if not out else "\n" if kind == last == "item" else "\n\n") + ("• " if kind == "item" else "") + content
+            last = kind
+    return out
+
+
 def pdf_text(data: bytes) -> str:
     from pypdf import PdfReader
     reader = PdfReader(io.BytesIO(data))
-    return normalize_text(" ".join((page.extract_text() or "") for page in reader.pages[:6]))[:MAX_CHARS]
+    return lines_of_pdf("\n".join((page.extract_text() or "") for page in reader.pages[:6]))[:MAX_CHARS]
 
 
 def docx_text(data: bytes) -> str:

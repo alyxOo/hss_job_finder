@@ -18,7 +18,7 @@ import requests
 from bs4 import BeautifulSoup, Comment, Tag
 
 from ..countries import CODE_TO_NAME, code_from_text
-from ..markup import keep_content
+from ..markup import block_text, keep_content
 from ..model import Job, normalize_text
 from ..net import Blocked, Net, is_gone
 from ..requirements import parse_date
@@ -331,18 +331,21 @@ def section_text(html: str, anchor: str) -> str:
     start = next((h for h in soup.find_all(levels) if _anchor(normalize_text(h.get_text(" "))) == anchor), None)
     if start is None:
         return ""
-    parts, length, inside = [], 0, set(map(id, start.descendants))
+    kept, length, inside = set(), 0, set(map(id, start.descendants))
     for el in start.next_elements:
         if isinstance(el, Tag) and el.name in levels and id(el) not in inside and el.name <= start.name:
             title = normalize_text(el.get_text(" "))
             if not AD_PART.match(title) or GENDERED.search(title):
                 break
         if isinstance(el, str) and not isinstance(el, Comment) and id(el) not in inside:
-            parts.append(el)
+            kept.add(id(el))
             length += len(el)
             if length > SECTION_CHARS:
                 break
-    return normalize_text(" ".join(parts))
+    for el in soup.find_all(string=True):  # alles andere fällt weg, die Zeilen und Listenpunkte der Seite bleiben
+        if id(el) not in kept:
+            el.extract()
+    return block_text(soup)
 
 
 def jobs_from_page(html: str, url: str, source: str, trusted: bool = False,

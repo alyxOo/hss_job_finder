@@ -435,6 +435,7 @@ def test_an_abbreviation_does_not_end_the_sentence():
     ("• Studium oder vergleichbare Qualifikation sowie einschlägige Berufserfahrung", "Berufserfahrung"),
     ("• Du bringst ein Studium der Technischen Kommunikation oder eine ähnliche Ausbildung mit und verfügst über Erfahrung in der technischen Dokumentation", "Erfahrung im Arbeitsgebiet"),
     ("• Studium der Germanistik oder Linguistik mit einschlägiger Berufserfahrung", "Berufserfahrung"),
+    ("• Hochschulstudium in Versorgungs- bzw. Gebäudetechnik oder Verwaltungswissenschaften mit einschlägiger Berufserfahrung oder eine vergleichbare Qualifikation", "Berufserfahrung"),
 ])
 def test_experience_that_belongs_to_the_other_way(text, asked):
     from hss_job_finder.experience import experience

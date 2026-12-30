@@ -355,3 +355,14 @@ def test_the_proof_ends_with_a_whole_word():
 ])
 def test_the_work_itself_is_no_degree_asked(text, kind):
     assert degree_match(text, "ling")[0] == kind
+
+
+@pytest.mark.parametrize("text, kind", [
+    # ibis acam und ein Verlag, 30.12.2026
+    ("Du bist: Studienabsolvent*in oder Student*in im Bereich Lehramt Deutsch/ Germanistik /Deutsch als Fremdsprache, oder eines neuphilologischen Studiums", "own"),
+    ("* Absolvent:in eines Studiums, zum Beispiel in Kommunikationswissenschaften, Publizistik oder Geisteswissenschaften", "near"),
+    ("* Hochschulabsolvent/in der Betriebswirtschaft", "other"),
+    ("* Du nimmst Testimonials von Schülern, Absolventen und Dozenten auf", ""),
+])
+def test_graduates_have_a_degree(text, kind):
+    assert degree_match(text, "ling")[0] == kind

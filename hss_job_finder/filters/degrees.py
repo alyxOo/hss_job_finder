@@ -24,6 +24,8 @@ from .base import I
 # Wörter, die einen verlangten Abschluss anzeigen, in den Sprachen der Anzeigen
 DEGREE_WORD = re.compile(
     r"\b\w{0,24}studium\b(?!\s+generale)|\b\w{0,12}studienabschl[uü]ss\w{0,3}\b|\b(?:fach)?hochschulabschl[uü]ss\w{0,3}\b|"
+    # "Hochschulabsolvent*in der ...", "Absolvent:in eines Studiums"
+    r"\b(?:studien|hochschul|universitäts|uni-?)absolvent\w{0,5}(?:[*:/_]-?\w{1,5})?|\babsolvent\w{0,5}(?:[*:/_]-?\w{1,5})?\s+(?:eines|des)\s+(?:[\w-]+\s+){0,3}?\w{0,24}studiums\b|"
     r"\buniversitätsabschl[uü]ss\w{0,3}\b|\bhochschul(?:aus)?bildung\b|\b(?:uni|fh)[-/ ](?:fh-)?abschluss\b|\bakademische\w{0,2}\s+(?:abschluss|ausbildung|grad|hintergrund)\b|"
     # nicht "sechs Monate nach Abschluss des Bewerbungsverfahrens" aus dem Datenschutzhinweis
     r"\babschluss\b(?!\s+(?:des|der|eines|dieses|ihres)\s+(?:\w+\s+)?\w*(?:verfahren|prozess|vertr[aä]g|gespräch|projekt|phase|arbeiten|auswahl|lehrg[aä]ng|ausbildung|probezeit|schulung|einarbeitung))(?!\s*,\s+(?:[\w-]+,?\s+){1,5}?von\s+\w*(?:vertr[aä]g|vereinbarung))|\bbachelor\w{0,12}(?:['’´]s)?|\bmaster(?:abschluss|studium|grad|diploma|['’´]s)\b|\bmaster(?=\s+(?:in\s+[A-ZÄÖÜ]|[12]\b|en\s))|\bmagister\b|\bdiplom\b|\bstudiengangs?\b|\bstudienrichtung\b|"
