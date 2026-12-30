@@ -71,3 +71,14 @@ def test_the_text_read_in_a_run_is_only_for_the_review(monkeypatch, tmp_path):
     row = json.loads(gzip.open(tmp_path / "review.jsonl.gz", "rt", encoding="utf-8").readline())
     assert row["text"] == text and "Zulassung Alphabetisierung" in row["requirements"]
     assert "Dienstrad" not in json.dumps(state, ensure_ascii=False)
+
+
+def test_the_review_holds_long_ads_to_the_end(tmp_path):
+    import gzip
+    import json
+    from hss_job_finder import cli
+    from hss_job_finder.model import Job
+    ad = Job(source="Indeed", title="Redaktion", url="https://example.org/lang", description="Aufgaben. " * 800 + "Ihr Profil: Volontariat")
+    cli.write_review([ad], tmp_path / "review.jsonl.gz")
+    with gzip.open(tmp_path / "review.jsonl.gz", "rt", encoding="utf-8") as f:
+        assert json.loads(f.readline())["text"].endswith("Volontariat")

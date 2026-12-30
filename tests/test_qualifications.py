@@ -274,6 +274,14 @@ def test_graphics_and_advertising_tools():
     ("* Du verfügst über Erfahrung in der Sprachförderung", "Erfahrung im Arbeitsgebiet"),
     ("* Erfahrungen im Lektorat eines Buchverlages", "Erfahrung im Arbeitsgebiet"),
     ("* Experience in corporate communications", "Erfahrung im Arbeitsgebiet"),
+    # anders formuliert (30.12.2026)
+    ("Special Qualifications: No prior experience with EEG analysis or programming is required.", "keine Erfahrung nötig"),
+    ("* Berufserfahrene mit mindestens 2-jähriger praktischer Tätigkeit", "2 Jahre Erfahrung"),
+    ("* Mehrjährige Unterrichtstätigkeit im Lehramt", "mehrjährige Erfahrung"),
+    ("* Mehrjährige eigenständige Lehrtätigkeit im Bereich Englisch als Fremdsprache", "mehrjährige Erfahrung"),
+    ("Als Berufserfahrene:r unterstützt du deine Kolleg:innen mit deinem langjährigen Know-how und deiner Expertise.", "mehrjährige Erfahrung"),
+    ("* Sie haben bereits redaktionelle Erfahrungen bei der Erstellung von Print- und Digitalmaterialien in einem Verlag für Bildungsmedien sammeln können.", "Erfahrung im Arbeitsgebiet"),
+    ("* Sie haben neben einer pädagogischen Grundqualifikation bereits Erfahrung in der Anleitung von Auszubildenden gesammelt", "Erfahrung im Arbeitsgebiet"),
 ])
 def test_experience_asked(text, found):
     assert req.experience(text) == found
@@ -309,6 +317,11 @@ def test_experience_asked(text, found):
     "* Erfahrungen im Umgang mit KI-basierten Anwendungen",
     "* Sie bringen Ihre Ideen und Erfahrungen in die Weiterentwicklung unserer Beratungsprozesse ein",
     "* Erfahrung mit Content-Management-Systemen",
+    "Als Berufseinsteiger:in oder Berufserfahrene:r unterstützt du deine Kolleg:innen mit deinem Know-how und deiner Expertise.",
+    "Ein eigenständiger Engineering-Dienstleister mit langjähriger Expertise",
+    "Die Sprachschule ist seit über 20 Jahren in der Unterrichtstätigkeit zu Hause",
+    "* Idealerweise hast du bereits Unterrichtserfahrung im Bereich DaF/DaZ gesammelt",
+    "* Du hast Freude an Sprachvermittlung oder bereits Erfahrung in der Sprachbildung",
 ])
 def test_experience_not_asked(text):
     assert req.experience(text) == ""
@@ -339,6 +352,8 @@ def test_swiss_german_is_a_language_of_its_own():
     assert req.languages("* Deutsch fließend, Schweizerdeutsch von Vorteil") == ["Schweizerdeutsch (von Vorteil)"]
     teacher = Job(source="Indeed", title="DOCENTE TEDESCO SVIZZERO Schweizerdeutsch", url="https://example.org/1", areas=["daf"])
     assert "Schweizerdeutsch" in highlights.page_languages(teacher)
+    signing = Job(source="Flying Teachers", title="Lehrperson für Deutsch als Fremdsprache (DaF) mit Gebärdensprachkenntnissen (DSGS oder IS)", url="https://example.org/2", areas=["daf"])
+    assert highlights.page_languages(signing) == ["Deutsch", "Gebärdensprache"]
 
 
 def test_the_career_of_civil_servants_is_only_one_way():

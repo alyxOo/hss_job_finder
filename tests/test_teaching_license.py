@@ -175,3 +175,17 @@ def test_teaching_license_in_italy_and_spain(text, needed):
 def test_student_help_with_a_short_word_needs_enrollment():
     from hss_job_finder import highlights
     assert highlights.ENROLLMENT in highlights.hurdles(job("Stud. Aushilfe (w/m/d) zur Unterstützung im Referat Verbandskommunikation"), {})
+
+
+@pytest.mark.parametrize("text, needed", [
+    # Schulen im Ausland, 30.12.2026: "or equivalent" meint eine andere Lehrbefähigung, keinen anderen Weg
+    ("• Hold a BEd or Bachelors degree with PGCE / PGDE or equivalent", True),
+    ("• A recognised teaching qualification (e.g., Bachelor of Education, PGCE, Master's in Education, or Swiss equivalent) with specialisation in German.", True),
+    ("• Valid teaching qualification and license (German state teaching qualification, or PGCE/QTS equivalent)", True),
+    ("A relevant academic degree and a PGCE or equivalent recognised teaching qualification.", True),
+    ("• CELTA, PGCE or an equivalent certificate in German as a foreign language", False),
+    ("• A PGCE would be an advantage", False),
+])
+def test_british_teaching_qualification(text, needed):
+    from hss_job_finder import requirements as req
+    assert ("Lehramt/Lehrbefähigung" in req.findings(text)) == needed

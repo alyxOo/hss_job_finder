@@ -393,8 +393,12 @@ def _parallel(steps: list, threads: int) -> list[tuple]:
         return list(pool.map(execute, steps))
 
 
+# Die Anforderungen stehen oft weit hinten. Mit 4.000 Zeichen fehlte bei 4 von 10 Anzeigen das Ende (30.12.2026).
+REVIEW_CHARS = 15000
+
+
 def write_review(postings: list[Job], path: Path) -> None:
-    """Jede Stelle mit ihrer Einordnung und dem Anzeigentext (gekürzt), um die Regeln an echten Anzeigen zu prüfen."""
+    """Jede Stelle mit ihrer Einordnung und dem Anzeigentext, um die Regeln an echten Anzeigen zu prüfen."""
     import gzip
     with gzip.open(path, "wt", encoding="utf-8") as f:
         for s in postings:
@@ -402,7 +406,7 @@ def write_review(postings: list[Job], path: Path) -> None:
                    "country": s.country, "areas": s.areas, "need": highlights.page_languages(s), "languages": s.languages,
                    "requirements": s.requirements, "salary": s.salary, "work": s.work, "start": s.start,
                    "term_end": s.term_end, "deadline": s.deadline, "ad_language": s.ad_language, "read": s.ad_read,
-                   "context": s.context[:600], "text": (s.description or s.read_text)[:4000], "found_by": s.found_by}
+                   "context": s.context[:600], "text": (s.description or s.read_text)[:REVIEW_CHARS], "found_by": s.found_by}
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 

@@ -1081,3 +1081,43 @@ def test_austrian_assistants_without_a_doctorate_write_one():
     # Universität Graz, 28.12.2026. "Universitätsassistent:in ohne Doktorat" heißt anderswo Prae-Doc
     assert req.PHD_TITLE.search("Universitätsassistent:in ohne Doktorat (m/w/d)")
     assert not req.PHD_TITLE.search("Universitätsassistent:in mit Doktorat")
+
+
+@pytest.mark.parametrize("text, day", [
+    ("Dann senden Sie uns bitte Ihre kreative Bewerbung inklusive Arbeitsproben und ein Motivationsschreiben mit den üblichen Unterlagen und Angabe zum "
+     "frühestmöglichen Eintrittstermin bis zum **15.01.2027**, idealerweise per Mail an", "2027-01-15"),
+    ("Bitte reichen Sie Ihre Unterlagen in einer Datei unter Angabe der Kennziffer 12 bis spätestens 20.01.2027 ein.", "2027-01-20"),
+    ("Bitte senden Sie Ihre Unterlagen an die Personalabteilung. Die Stelle ist bis zum 31.12.2028 befristet.", ""),
+])
+def test_deadline_at_the_end_of_a_long_sentence(text, day):
+    from datetime import date
+    assert req.deadline(text, date(2026, 12, 30)) == day
+
+
+@pytest.mark.parametrize("text, kind", [
+    # Seit jeder Listenpunkt für sich steht, muss er selbst sagen, dass die Sprache verlangt ist (Durchsicht am 30.12.2026)
+    ("• Sehr sichere Deutsch- und Englischkenntnisse in Wort und Schrift", "Pflicht"), ("• Englisch in Wort und Schrift", "Pflicht"),
+    ("• eine sichere Beherrschung der deutschen und englischen Sprache", "Pflicht"), ("• Exzellente Englischkenntnisse", "Pflicht"),
+    ("• Sicherer Sprachgebrauch in Deutsch und Englisch", "Pflicht"), ("• Englischkenntnisse von Vorteil", "von Vorteil"), ("• Englischkenntnisse", "erwähnt"),
+])
+def test_a_language_in_its_own_list_item(text, kind):
+    assert req.languages(text) == [f"Englisch ({kind})"]
+
+
+@pytest.mark.parametrize("text, entry", [
+    # Veröffentlichungsamt der EU, Flying Teachers und Lux-Airport, 30.12.2026
+    ("an excellent command of the Montenegrin language (level C2) and a very good command of English (level C1)", "Montenegrinisch"),
+    ("Luxemburgisch und Englisch beherrschen Sie sicher in Wort und Schrift", "Luxemburgisch"),
+    ("Sehr gute Kenntnisse der Deutschen Gebärdensprache", "Gebärdensprache"),
+    ("Fluent Macedonian and English required", "Mazedonisch"),
+    ("Bosnisch auf muttersprachlichem Niveau", "Bosnisch"),
+])
+def test_languages_that_were_missing(text, entry):
+    from hss_job_finder import requirements as req
+    assert any(found.startswith(entry) and "Pflicht" in found for found in req.languages(text))
+
+
+def test_a_country_is_no_language():
+    from hss_job_finder import requirements as req
+    assert req.languages("Cactus ist ein luxemburgisches Familienunternehmen mit guten Leistungen.") == []
+    assert not any("Pflicht" in found for found in req.languages("Notruf 110, Leichte Sprache, Gebärdensprache, Dienststellenfinder"))

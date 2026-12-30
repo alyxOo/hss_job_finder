@@ -541,11 +541,11 @@ def test_old_cached_ad_language_is_not_trusted():
 def test_review_file_lists_postings_with_text(tmp_path):
     """--review schreibt für eine Durchsicht jede Stelle mit Einordnung und Anzeigentext in eine Datei."""
     import gzip, json
-    s = Job(source="Indeed", title="DaF-Lehrkraft", url="u", description="Wir suchen eine Lehrkraft. " * 300)
+    s = Job(source="Indeed", title="DaF-Lehrkraft", url="u", description="Wir suchen eine Lehrkraft. " * 900)
     s.areas = ["daf"]
     cli.write_review([s], tmp_path / "review.jsonl.gz")
     rows = [json.loads(line) for line in gzip.open(tmp_path / "review.jsonl.gz", "rt", encoding="utf-8")]
-    assert rows[0]["title"] == "DaF-Lehrkraft" and rows[0]["areas"] == ["daf"] and len(rows[0]["text"]) <= 4000
+    assert rows[0]["title"] == "DaF-Lehrkraft" and rows[0]["areas"] == ["daf"] and len(rows[0]["text"]) == cli.REVIEW_CHARS
     assert {"need", "requirements", "salary", "work", "start", "term_end", "deadline", "place", "country"} <= set(rows[0])
 
 

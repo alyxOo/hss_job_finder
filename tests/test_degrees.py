@@ -246,3 +246,74 @@ def test_what_a_university_offers_is_not_asked():
 ])
 def test_degrees_of_the_school_and_contracts_are_not_a_demand(text):
     assert degree_match(text, "ling") == ("", "")
+
+
+@pytest.mark.parametrize("text, kind", [
+    # Auswertung Wehrtechnik, Bundesverwaltungsamt
+    ("• ein abgeschlossenes Hochschulstudium (Bachelor/Dipl. FH) aus den Studienfächern:\n• Chemie-Ingenieurwesen/Chemieverfahrenstechnik\n• Chemie\n• Biochemie\n"
+     "• nachgewiesene gute Englischkenntnisse", "other"),
+    # OSINT-Recherche, Verfassungsschutz Niedersachsen: Der Einschub zwischen den Strichen beendet den Satz nicht
+    ("Bewerben können sich Personen, mit einem erfolgreich abgeschlossenen Studiengang – Bachelorgrad oder Diplom (FH) – in\n\n* Verwaltungswissenschaften,\n* Politikwissenschaften oder\n"
+     "* Sozialwissenschaften.\n\n**Darüber hinaus erfüllen Sie folgende Voraussetzungen:**", "soft"),
+    # Volontariate in Museen
+    ("Einen Master, Magister oder ein Universitätsdiplom in\n\n* Sprachwissenschaften\n* Germanistik und germanische Gegenwartssprachen\n\nWorauf es uns noch ankommt", "own"),
+    ("ein abgeschlossener wissenschaftlicher Hochschulabschluss (Master oder Diplom) der\nKonservierung/\nRestaurierung, der nicht wesentlich länger", "other"),
+    ("Erfolgreich abgeschlossenes Studium (Bachelor) der Fachrichtungen\n* Romanistik\n* Anglistik", "near"),
+    # Die Punkte darunter sind keine Fächer
+    ("abgeschlossenes Hochschulstudium\n* Chemische Grundkenntnisse\n* Führerschein", "any"),
+    ("Studium im jeweiligen Fachbereich\n* Erfahrung mit Software\n* Teamfähigkeit", "any"),
+])
+def test_subjects_listed_below_the_sentence(text, kind):
+    assert degree_match(text, "ling")[0] == kind
+
+
+def test_the_proof_names_the_subjects_from_the_list():
+    kind, proof = degree_match("• ein abgeschlossenes Hochschulstudium (Bachelor/Dipl. FH) aus den Studienfächern:\n• Chemie-Ingenieurwesen\n• Chemie\n• nachgewiesene gute Englischkenntnisse", "ling")
+    assert "Chemie-Ingenieurwesen, Chemie" in proof
+
+
+@pytest.mark.parametrize("text", [
+    "Vous diffusez les contenus sur l'intranet et la plateforme de formation en ligne.",
+    "Veille et coordination des plannings de formation en lien avec les formateurs",
+    "Déploiement de la formation en alternance et de la formation en présentiel",
+])
+def test_french_courses_are_no_degree(text):
+    assert degree_match(text, "ling")[0] == ""
+
+
+def test_french_degrees_stay():
+    assert degree_match("Vous avez une formation en linguistique ou en FLE", "ling")[0] == "own"
+    assert degree_match("Formation en communication", "ling")[0] == "soft"
+
+
+@pytest.mark.parametrize("text, kind", [
+    # Volontariat im Kultusministerium Baden-Württemberg, 30.12.2026: Das Fach ist offen, journalistisch ist nur die Erfahrung
+    ("Wir erwarten ein abgeschlossenes Hochschulstudium, journalistische Erfahrungen durch Praktika oder die Mitarbeit in Redaktionen", "any"),
+    ("* Abgeschlossenes Studium und erste Erfahrung im Marketing", "any"),
+    ("* Abgeschlossenes Hochschulstudium sowie sehr gute Kenntnisse der Medienlandschaft", "any"),
+    ("* Bachelor's degree or equivalent experience in marketing", "any"),
+    ("* Studium im Bereich Kommunikation, Journalismus oder Erfahrung im Marketing", "soft"),
+    ("* Abgeschlossenes Studium der Betriebswirtschaft und Erfahrung in der Kommunikation", "other"),
+    ("* Studium der Germanistik mit guten Kenntnissen in der Linguistik", "near"),
+    ("* Hochschulabschluss und Zusatzqualifikation Deutsch als Fremdsprache", "own"),
+])
+def test_what_follows_as_experience_is_no_subject(text, kind):
+    assert degree_match(text, "ling")[0] == kind
+
+
+@pytest.mark.parametrize("text, kind", [
+    # Fettdruck in der Anzeige, 30.12.2026
+    ("De formation **BTS, DUT, BUT ou Licence professionnelle** en **mécanique, électronique, ou pyrotechnie**, vous avez une expérience", "other"),
+    ("Ausbildung zum technischen Redakteur oder ein entsprechendes Studium (Universität/FH)- alternativ mehrjährige Erfahrung", "soft"),
+    ("Issu(e) d’une formation supérieure type école de commerce, vous avez une première expérience", "other"),
+    ("Titulación en Periodismo o experiencia similar", "soft"),
+])
+def test_subjects_in_other_forms(text, kind):
+    assert degree_match(text, "ling")[0] == kind
+
+
+def test_running_text_ends_the_subject_at_the_next_demand():
+    """Fließtext ohne Satzzeichen: Die Fremdsprache weit hinten ist kein Studienfach (Volontariat beim ifa, 30.12.2026)."""
+    text = ("Was Sie mitbringen Abgeschlossenes Hochschulstudium Lust auf zeitgenössische journalistische Formate und Kommunikationsformen im internationalen Kontext Journalistische Erfahrungen "
+            "durch Praktika oder eigene Kanäle Sehr gute Deutschkenntnisse sowie mindestens eine weitere Fremdsprache Auslandserfahrung")
+    assert degree_match(text, "ling")[0] != "near"

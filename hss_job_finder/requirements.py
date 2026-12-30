@@ -38,7 +38,7 @@ REQUIREMENTS: list[tuple[str, re.Pattern]] = [
     ("Lehramt/Lehrbefähigung", re.compile(
         r"lehramts?(?:studium|abschluss|befähigung|prüfung)\w*|\(lehramt\)|"
         r"(?:studium|abschluss|staatsexamen|staatsprüfung|examen)\s+(?:für\s+(?:das\s+|ein\s+)?|im\s+|des\s+)?lehramt\w*|"
-        r"lehrbefähigung|\blehrdiplom\w*|(?<!rechts)(?<!bibliotheks)(?<!archiv)referendariat|(?:2\.|zweite[sn]?)\s*staatsexamen|\bqts\b|\bpgce\b|"
+        r"lehrbefähigung|\blehrdiplom\w*|(?<!rechts)(?<!bibliotheks)(?<!archiv)referendariat|(?:2\.|zweite[sn]?)\s*staatsexamen|\bqts\b|\bpg[cd]e\b|"
         r"teaching\s+(license|licence|credential)|qualified teacher|"
         # Niederlande: Lehrbefähigung für Schulen (eerste-/tweedegraads bevoegdheid)
         r"(?:eerste|tweede|1e|2e)[\s-]*(?:of\s+(?:eerste|tweede|1e|2e)[\s-]*)?graads?\s*(?:les|onderwijs)?bevoegdheid|"
@@ -170,6 +170,11 @@ SKIP_WHEN = {
 }
 
 
+# "PGCE / PGDE or equivalent": Gleichwertig ist hier nur eine andere Lehrbefähigung. Neben CELTA oder DaF ist sie eine von mehreren Möglichkeiten.
+SCHOOL_LICENCE = re.compile(r"\b(?:pgce|pgde|qts)\b", I)
+LANGUAGE_CERTIFICATE = re.compile(r"\b(?:celta|delta|tefl|tesol|daf|daz)\b|german\s+as\s+a|deutsch\s+als", I)
+
+
 def _one_of_many(text: str, pos: int) -> bool:
     """Steht die Stelle in einer Liste, von der ein Punkt genügt?"""
     start = None
@@ -226,7 +231,8 @@ def findings(text: str) -> dict[str, str]:
             comma = text.find(",", m.end(), hi)
             clause = text[clause_lo:comma if comma >= 0 else hi]
             around = NOT_A_BACHELOR.sub(" ", text[lo:hi])
-            if any(skip.search(clause if skip is SOFT else around) for skip in SKIP_WHEN.get(name, ())):
+            only_licences = name == "Lehramt/Lehrbefähigung" and SCHOOL_LICENCE.search(m.group(0)) and not LANGUAGE_CERTIFICATE.search(text[first:last])
+            if any(skip.search(clause if skip is SOFT else around) for skip in SKIP_WHEN.get(name, ()) if not (only_licences and skip is OTHER_ROUTE)):
                 continue
             found[name] = proof(text[first:last], m.start() - first, m.end() - first)
             break
@@ -301,6 +307,11 @@ LANGUAGES = {
     "Lettisch": r"lettisch\w*|latvian",
     "Estnisch": r"estnisch\w*|estonian",
     "Isländisch": r"isländisch\w*|icelandic",
+    "Luxemburgisch": r"luxemburgisch(?!e[sr]?\b)\w*|luxembourgish|l[ëe]tzebuergesch",
+    "Bosnisch": r"bosnisch\w*|bosnian",
+    "Montenegrinisch": r"montenegrinisch\w*|montenegrin",
+    "Mazedonisch": r"ma[zk]edonisch\w*|macedonian",
+    "Gebärdensprache": r"\w*gebärdensprach\w*|sign\s+languages?|langue\s+des\s+signes",
     "Katalanisch": r"katalanisch\w*|catalan",
     "Schweizerdeutsch": r"schweizerdeutsch\w*|schwyzerd[iü]+tsch|swiss[- ]german|tedesco\s+svizzero",
     "Landessprache": r"landessprache|sprache des gastlandes|local language|language of the host country",
@@ -363,7 +374,7 @@ LANGUAGE_PATTERNS = {name: re.compile(r"(?<![\w-])(" + pattern + r")(?:(?![\w-])
 ABOUT_SKILLS = re.compile(
     r"muttersprach|native|maternelle|lengua materna|moedertaal|madrelingua|mother tongue|kenntnis|sprachkennt|spricht|sprichst|sprechen|beherrsch|niveau|\b[abc][12]\b|fließend|verhandlungssicher|"
     r"fluent|fluency|proficien|speak|spoken|written|command of|skills?\b|knowledge of|level|"
-    r"\bstrong\b|excellent|writing|editing|\blanguages?\b|\bsprachen?\b|"
+    r"\bstrong\b|excellent|writing|editing|\blanguages?\b|\bsprachen?\b|sprachgebrauch|\bwort\s+und\s+schrift|"
     # Stichpunkte unter "Language:" ("english (required)") und Nachsätze ("arabic is an advantage")
     r"\((?:required|preferred|essential|erforderlich)\)|\b(?:is|are|would be)\s+(?:an?\s+)?(?:added\s+|strong\s+)?"
     r"(?:advantage|plus|asset|preferred|bonus)", I)
@@ -374,7 +385,7 @@ ADVANTAGE = re.compile(r"von vorteil|wünschenswert|erwünscht|wünschen|gerne|h
 NOT_NEEDED = re.compile(r"nicht\s+(zwingend|unbedingt)?\s*(erforderlich|notwendig|nötig|voraussetzung)|"
                           r"not\s+(?:a\s+)?(required|necessary|essential|needed|mandatory)|keine\s+\w*kenntnisse\s+(nötig|erforderlich)", I)
 REQUIRED = re.compile(r"muttersprach\w*|native|mother tongue|maternelle|indispensable|erforderlich|zwingend|voraussetzung|vorausgesetzt|unabdingbar|setzen\s+wir\s+voraus|"
-                     r"benötigt|verlangt|muss|müssen|sehr gute|gute|fließend|verhandlungssicher|\bdu\s+sprichst\b|"
+                     r"benötigt|verlangt|muss|müssen|sehr gute|gute|fließend|verhandlungssicher|\bdu\s+sprichst\b|\bsicher\w*|\bexzellent|hervorragend|ausgezeichnet|\bsouverän|\bwort\s+und\s+schrift|"
                      r"required|essential|must|mandatory|fluent|fluency|excellent|good command|proficient|necessary|"
                      r"\bstrong\b|very good|business[- ]level|full professional", I)
 # Muttersprache verlangt ("native or near-native Spanish", "langue maternelle"). "AI-native" ist keine Sprache,
@@ -812,7 +823,9 @@ DEADLINE = re.compile(
     r"\b(?:candidatur\w*|cv|lettre\s+de\s+motivation|portfolio|sollicit\w*|reage(?:er|ren)\w*|motivatie\w*|solicitud\w*)\b[^.\n]{0,80}?"
     r"\b(?:avant\s+le|jusqu['’]au|au\s+plus\s+tard\s+le|pour\s+le|v(?:oo|óó)r|tot(?:\s+en\s+met)?|t/m|uiterlijk(?:\s+(?:op|tot))?|"
     r"entro(?:\s+e\s+non\s+oltre)?(?:\s+il)?|hasta\s+el|até(?:\s+(?:ao\s+)?dia|\s+a)?)"
-    r"\W{0,6}(?:[a-zé]{4,10}(?:dag|di|che)?\s+)?(" + DATE_ANY + r")", I)
+    r"\W{0,6}(?:[a-zé]{4,10}(?:dag|di|che)?\s+)?(" + DATE_ANY + r")|"
+    # "Senden Sie Ihre Bewerbung mit ... und Angabe zum frühestmöglichen Eintrittstermin bis zum 15.01.2027"
+    r"\b(?:send|schick|richt|reich)\w*\s+sie\b(?:(?!befrist)[^.!?\n]){0,240}?\b(?:bis\s+(?:spätestens\s+)?(?:zum\s+)?|spätestens\s+bis\s+(?:zum\s+)?)\W{0,4}(" + DATE_ANY + r")", I)
 
 
 def parse_date(text: str):
@@ -887,7 +900,7 @@ def deadline(text: str, today=None) -> str:
     """Bewerbungsfrist aus dem Anzeigentext als ISO-Datum, sonst leer."""
     from datetime import date
     m = DEADLINE.search(text or "")
-    found = parse_date(m.group(1) or m.group(2)) if m else None
+    found = parse_date(m.group(1) or m.group(2) or m.group(3)) if m else None
     if not found:
         return ""
     if found < (today or date.today()) and (found.month, found.day) != (2, 29):

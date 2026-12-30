@@ -129,7 +129,7 @@ def page_languages(s: Job) -> list[str]:
     auf Deutsch, die Landessprache ist keine Voraussetzung (im Lauf fallen sie deshalb nie wegen der Sprache heraus).
     Ohne erkannte Sprache gilt bei Stellen in Deutschland, Österreich und Liechtenstein Deutsch."""
     if "daf" in s.areas:
-        return ["Deutsch"] + (["Schweizerdeutsch"] if req.LANGUAGE_PATTERNS["Schweizerdeutsch"].search(s.title) else [])
+        return ["Deutsch"] + [name for name in ("Schweizerdeutsch", "Gebärdensprache") if req.LANGUAGE_PATTERNS[name].search(s.title)]
     # ohne gelesenen Anzeigentext: Sprache von Titel und Kurztext
     language = s.ad_language or req.text_language(f"{s.title}. {s.context}") or (
         "de" if GERMAN_TITLE.search(s.title) or s.source.startswith("Arbeitsagentur") else "")

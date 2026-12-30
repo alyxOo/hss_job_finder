@@ -28,7 +28,7 @@ DEGREE_WORD = re.compile(
     r"\babschluss\b(?!\s+(?:des|der|eines|dieses|ihres)\s+(?:\w+\s+)?\w*(?:verfahren|prozess|vertr[aä]g|gespräch|projekt|phase|arbeiten|auswahl|lehrg[aä]ng))(?!\s*,\s+(?:[\w-]+,?\s+){1,5}?von\s+\w*(?:vertr[aä]g|vereinbarung))|\bbachelor\w{0,12}(?:['’´]s)?|\bmaster(?:abschluss|studium|grad|diploma|['’´]s)\b|\bmaster(?=\s+(?:in\s+[A-ZÄÖÜ]|[12]\b|en\s))|\bmagister\b|\bdiplom\b|\bstudiengangs?\b|\bstudienrichtung\b|"
     r"\bdegrees?\b(?!\s+(?:of\s+(?!arts\b|science\b|bachelor|master)|celsius))|\bundergraduate\b|\bgraduated?\s+(?:in|of)\b|\b(?:BA|BSc|MA|MSc)\b(?=\s+(?:in|degree|or)\b)|"
     r"\bdiploma\s+(?:in|di)\b|\bqualification\s+in\b|"
-    r"\bdipl[ôo]m(?:e|é|ée|és|ées)\b|(?<!driving )\blicence\b(?=\s+(?:en|de|professionnelle|\d|ou|,|d['’]))|\bbac\s?\+\s?\d|\bformation\s+(?:sup[ée]rieure|universitaire|en|de\s+niveau)\b|\b[ée]tudes\s+(?:sup[ée]rieures|en|de)\b|"
+    r"\bdipl[ôo]m(?:e|é|ée|és|ées)\b|(?<!driving )\blicence\b(?=\s+(?:en|de|professionnelle|\d|ou|,|d['’]))|\bbac\s?\+\s?\d|\bformation\s+(?:sup[ée]rieure|universitaire|en(?!\s+(?:ligne|lien|alternance|présentiel|distanciel|interne|continu|cours)\b)|de\s+niveau)\b|\b[ée]tudes\s+(?:sup[ée]rieures|en|de)\b|"
     r"\blicenciad[oa]s?\b|\blicenciatura\b|\bgrado\s+(?:en|universitario)\b|\btitulaci[óo]n\b|\btitulad[oa]\b|\bgraduad[oa]\s+en\b|\bestudios\s+(?:en|de|superiores)\b|\bformaci[óo]n\s+(?:en|acad[ée]mica|universitaria)\b|"
     r"\blaurea\w{0,2}\b|\btitolo\s+di\s+studio\b|\bopleiding\b|\bhbo\b|\bwo[- ](?:niveau|opleiding|werk)|\bafgeronde\b|"
     r"\bgradua[çc][ãa]o\b|\bforma[çc][ãa]o\s+(?:em|superior|acad[êe]mica)\b|\bensino\s+superior\b|\bcurso\s+superior\b|\bwykształceni\w{0,3}\b", I)
@@ -76,7 +76,7 @@ PEDAGOGY = rf"(?!{SPECIAL_PEDAGOGY})\b\w*(?<!sozial)(?<!sozial-)(?<!religions)(?
 LING_SOFT = re.compile(
     r"kommunikation\w{0,16}|\bmedien\w{0,16}|journalis\w{0,5}|publizist\w{0,3}|\bcommunicati\w{0,4}|\bmedia\b|\benglish\b|\beducation\b|" + PEDAGOGY + r"|\bpédagog\w{0,5}|"
     r"erziehungswissenschaft\w{0,4}|bildungswissenschaft\w{0,4}|erwachsenenbildung|\bdidakti\w{0,3}|instructional\s+design|sozialwissenschaft\w{0,4}|social\s+sciences?|"
-    r"technische\w{0,2}\s+(?:redaktion|kommunikation|dokumentation)|technical\s+(?:writing|communication)|creative\s+writing|\bpublishing\b|\bverlagsw\w{0,8}|buchwissenschaft\w{0,4}|"
+    r"technische\w{0,2}\s+(?:redak\w+|kommunikation|dokumentation)|technical\s+(?:writing|communication)|creative\s+writing|\bpublishing\b|\bverlagsw\w{0,8}|buchwissenschaft\w{0,4}|"
     r"bibliothek\w{0,14}|\bperiodismo\b|comunicaci[óo]n|journalisme|giornalismo|comunicazione|communicatie|journalistiek|comunica[çc][ãa]o|jornalismo", I)
 # Geographie als Fach. "Geographische Informationssysteme" oder "geographische Daten" sind eine Aufgabe, kein Studium.
 GEOGRAPHY = r"geogra(?:ph|f)(?!isch\w{0,2}\s+(?:informations|daten|karten|lage|gebiet|region|verteil|analys|auswert|einheit|grenz))\w*"
@@ -93,11 +93,11 @@ GEO_SOFT = re.compile(
 OTHER = re.compile(
     r"betriebswirt\w{0,10}|\bbwl\b|\bvwl\b|wirtschaft\w{0,18}|kaufmänn\w{0,4}|\bmarketing\b|\bvertrieb\b|\binformati(?:k|cs|on)\w{0,10}|\bcomputer\b|software|\btechni\w{0,8}|\bmint\b|"
     r"ingenieur\w{0,14}|engineer\w{0,4}|\bscience\b|naturwissenschaft\w{0,6}|\bbiolog\w{0,3}|chemi\w{0,5}|physi\w{0,3}|mathemat\w{0,4}|medi[zc]in\w{0,4}|medical|pharma\w{0,5}|\blife\s+science|"
-    r"\bjura\b|\bjurist\w{0,5}|rechtswissenschaft\w{0,4}|\blaw\b|\bdroit\b|\bderecho\b|\bbusiness\b|\bfinance\b|\baccounting\b|\bdesign\b|gestaltung|\bgrafik\w{0,6}|maschinenbau|elektrotechnik|bauwesen|"
+    r"[ée]cole\s+de\s+commerce|m[ée]canique|[ée]lectronique|\bjura\b|\bjurist\w{0,5}|rechtswissenschaft\w{0,4}|\blaw\b|\bdroit\b|\bderecho\b|\bbusiness\b|\bfinance\b|\baccounting\b|\bdesign\b|gestaltung|\bgrafik\w{0,6}|maschinenbau|elektrotechnik|bauwesen|"
     r"psycholog\w{0,3}|sozialarbeit|soziale\w?\s+arbeit|" + SPECIAL_PEDAGOGY + r"|\bsport\w{0,12}|\bmusik\w{0,12}|\bkunst\w{0,12}|\bhistory\b|\bgeschichte\b|architekt\w{0,3}", I)
 # Der Abschluss ist an ein Fach gebunden ("Studium der ...", "degree in ..."), das in keiner Liste steht
 BOUND = re.compile(r"^\W{0,3}(?:\([^)]{0,60}\)\s*)?(?:[12]\s+(?:ou\s+(?:master\s+)?[12]\s+)?)?(?:in|im|der|des|of|en|em|fachrichtung|im\s+bereich|mit\s+(?:schwerpunkt|fachbezug))\s+(?!any\b|a\s+relevant|a\s+related|one\s+of|"
-                   r"eine[rmn]?\s+(?:für\s+die\s+[\w-]+\s+)?(?:relevanten|geeigneten|vergleichbaren|einschlägigen|beliebigen)|allen?\b|verschieden|"
+                   r"eine[rmn]?\s+(?:für\s+die\s+[\w-]+\s+)?(?:relevanten|geeigneten|vergleichbaren|einschlägigen|beliebigen)|allen?\b|verschieden|jeweilig|"
                    # "hbo- of wo-werk- en denkniveau", "bachelordiploma en 3 jaar ervaring": Niederländisch "of" heißt "oder" und "en" heißt "und"
                    r"denk|\d|een\b|[wm]o\b|hbo\b|mbo\b|gelijkwaardig|vergelijkbaar|minimaal|minstens|ervaring|relevante\s+ervaring|je\b|jouw)\w", I)
 FIELDS = {"ling": (LING_OWN, LING_NEAR, LING_SOFT), "geo": (GEO_OWN, GEO_NEAR, GEO_SOFT)}
@@ -117,10 +117,12 @@ def _window(text: str, m: re.Match) -> tuple[str, str]:
     return before, after[:stop.start()] if stop else after
 
 
-# "in einem der folgenden Studiengänge:" und darunter die Fächer, je eines pro Zeile oder Punkt
-LIST_BELOW = re.compile(r"\b(?:folgende|genannte|nachstehende|aufgeführte)\w{0,2}\s+(?:\w+\s+){0,2}\w*(?:studi|fach|fäch|richtung|bereich|disziplin)\w*\W{0,6}$", I)
+# "in einem der folgenden Studiengänge:" oder "Hochschulabschluss (Master oder Diplom) der" und darunter die Fächer, je eines pro Zeile oder Punkt
+LIST_BELOW = re.compile(r"\b(?:folgende|genannte|nachstehende|aufgeführte)\w{0,2}\s+(?:\w+\s+){0,2}\w*(?:studi|fach|fäch|richtung|bereich|disziplin)\w*\W{0,6}$|"
+                        r"\b(?:den|der)\s+(?:studien)?(?:fächern?|fachrichtung(?:en)?|richtung(?:en)?|gäng\w{1,2}|bereichen?)\W{0,6}$|"
+                        r"(?<!-)\b(?:in|im|der|des|aus|of)\W{0,3}$", I)
 ITEM_END = re.compile(r"\n|\s[*–-]\s|[•·▪●✓✔]")
-NOT_AN_ITEM = re.compile(LIST_ENDS.pattern + r"|\b(?:aufgaben|angebot|bieten|profil|kontakt|wir|sie|ihre?|unsere?|you|we|our)\b|bewerb", I)
+NOT_AN_ITEM = re.compile(LIST_ENDS.pattern + r"|\b(?:aufgaben|angebot|bieten|profil|kontakt|wir|uns|sie|ihre?|deine?|unsere?|you|we|our)\b|bewerb", I)
 
 
 def _subjects_below(text: str, pos: int) -> str:
@@ -133,13 +135,28 @@ def _subjects_below(text: str, pos: int) -> str:
     return ", ".join(found)
 
 
-def _whole_list(text: str, m: re.Match, span: str) -> str:
-    """Der Satzteil samt dem Rest einer langen Aufzählung ("in Fächern wie Kunstgeschichte, Geschichte, Sprachwissenschaften")
-    oder den Fächern, die als Liste darunter stehen."""
+# "Hochschulstudium, journalistische Erfahrungen durch Praktika", "Studium und erste Erfahrung im Marketing": Ab hier geht es nicht mehr um das Fach
+OTHER_DEMAND = re.compile(LIST_ENDS.pattern.replace("|niveau", ""), I)
+SEPARATOR = re.compile(r",|;|\+|\s(?:und|sowie|oder|mit|and|or|with|plus|et|ou|avec|con|met|o|y|e)\s", I)
+# Zwischen dem Trennzeichen und "Erfahrung" stehen nur beschreibende Wörter. Im Fließtext ohne Satzzeichen kann dort noch ein Fach stehen:
+# "Studium der Germanistik oder der Sprachwissenschaft Erste Erfahrung im Unterrichten"
+ONLY_DESCRIBES = re.compile(r"\s*(?:[A-ZÄÖÜ][\w-]*\s+)?(?:[a-zäöü(][\w-]*\s+){0,5}$")
+
+
+def _subjects(text: str, m: re.Match) -> tuple[str, str, str]:
+    """Was hinter dem Abschlusswort zum Fach gehört, auch eine lange Aufzählung ("in Fächern wie Kunstgeschichte, Geschichte, Sprachwissenschaften"),
+    dazu die Fächer, die als Liste darunter stehen, und was statt des Studiums genügt ("oder vergleichbare Erfahrung")."""
     after = text[m.end():m.end() + LIST_AFTER]
-    end = min((e.start() for e in (SENTENCE_END.search(after), LIST_ENDS.search(after)) if e), default=len(after))
-    listed = span if end <= AFTER else f"{span[:-AFTER]}{after[:end]}"
-    return f"{listed} {_subjects_below(text, m.end() + end)}" if LIST_BELOW.search(after[:end]) else listed
+    end = SENTENCE_END.search(after)
+    sentence = after[:end.start()] if end else after
+    below = _subjects_below(text, m.end() + len(sentence)) if LIST_BELOW.search(sentence) else ""
+    sentence = sentence.replace("**", "")
+    demand = OTHER_DEMAND.search(sentence)
+    word = re.search(r"[\w-]*$", sentence[:demand.start()]).start() if demand else 0
+    cuts = list(SEPARATOR.finditer(sentence, 0, word)) if demand else []
+    if not cuts or not ONLY_DESCRIBES.match(sentence[cuts[-1].end():word]):
+        return sentence[:max(word, AFTER)] if demand else sentence, below, ""
+    return sentence[:cuts[-1].start()], below, sentence[cuts[-1].start():] if re.search(r"\b(?:oder|or|ou|o)\b", cuts[-1].group(0), I) else ""
 
 
 def _evidence(listed: str, subject: re.Match | None) -> str:
@@ -163,6 +180,10 @@ def asked_degrees(text: str):
         span = f"{before}{m.group(0)}{after}"
         if not NOT_ASKED.search(before) and (ASKED.search(span) or not SELF_DESCRIPTION.search(span)):
             yield m, after, span
+
+
+# "Studiengang – Bachelorgrad oder Diplom (FH) – in": Der Einschub steht wie in Klammern und beendet den Satz nicht
+INSERTED = re.compile(r" [–-] ((?:bachelor|master|diplom|magister|univ|fh\b|b\.\s?a|m\.\s?a)[^\n–]{0,50}) [–-] (?=\w)", I)
 
 
 # Das Fach ist nur gewünscht: "Studium, idealerweise in Germanistik", "Idealerweise ein Studium im Bereich Marketing"
@@ -193,24 +214,28 @@ def degree_asked(text: str, field: str = "ling") -> tuple[str, str, str]:
     verlangt wird."""
     own, near, soft = FIELDS[field]
     best = ("", "", "")
+    text = INSERTED.sub(r" (\1) ", text or "")
     for m, after, span in asked_degrees(text):
-        listed, subject = _whole_list(text, m, span), None
+        before, subject = span[:len(span) - len(after)], None
+        named, below, instead = _subjects(text, m)
+        listed, close = f"{before}{named} {below}", f"{before}{named[:AFTER]} {below}"
         if subject := own.search(listed):
             kind = "own"
         elif subject := near.search(listed):
             kind = "near"
-        elif soft.search(span):
+        elif soft.search(close):
             kind = "soft"
-        elif (OTHER.search(span) or BOUND.search(after)) and not ONLY_HELPS.search(_sentence_before(text, m.start()) + after):
+        elif (OTHER.search(close) or BOUND.search(f"{named} {below}")) and not ONLY_HELPS.search(_sentence_before(text, m.start()) + after):
             kind = "other"
         else:
             kind = "any"
         if kind in ("other", "any") and NOT_NEEDED.search(after):
             continue
         if RANK[kind] > RANK[best[0]]:
-            before = span[:len(span) - len(after) - len(m.group(0))]
-            firm = _firmness(before, after, listed, soft if kind == "soft" else OTHER) if kind in ("soft", "other") else ""
-            best = (kind, _evidence(listed if subject else span, subject), firm)
+            firm = ""
+            if kind in ("soft", "other"):
+                firm = _firmness(before[:-len(m.group(0))], f"{after} {below}", f"{listed} {instead}", soft if kind == "soft" else OTHER)
+            best = (kind, _evidence(listed if subject else close, subject), firm)
             if kind == "own":
                 break
     return best
