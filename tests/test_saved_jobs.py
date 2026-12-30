@@ -137,3 +137,12 @@ def test_the_reason_bar_goes_when_the_list_changes(open_page):
     assert page.locator(".out-bar").count() == 1
     page.fill("#search", "lektor")
     assert page.locator(".out-bar").count() == 0
+
+
+def test_bringing_all_back_forgets_the_reasons(open_page):
+    page = open_page([job(f"Lektor {n}", areas=["editorial"], country="Deutschland") for n in "AB"])
+    page.locator(".job .hide").first.click()
+    page.locator('.out-bar [data-why="Ort"]').click()
+    page.click("#hidden-button")
+    page.click('[data-act="restore"]')
+    assert page.locator(".job").count() == 2 and page.evaluate("Object.keys(why).length") == 0 and page.locator(".out-bar").count() == 0

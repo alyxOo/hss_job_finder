@@ -67,6 +67,7 @@ function bringBack(d) {
   urlsOf(d).forEach(u => { hidden.delete(u); delete why[u] })
   just = null; saveWhy()
 }
+function forgetReasons() { Object.keys(why).forEach(u => delete why[u]); just = null; saveWhy() }
 const outBar = () => `<div class="out-bar" role="status"><p><b>Aussortiert:</b> ${esc(just.d.title)}</p>
   <button type="button" class="text-button" data-undo>Rückgängig</button>
   <div class="reasons" role="group" aria-label="Warum passt die Stelle nicht?"><span>Warum passt sie nicht?</span>${REASONS.map(r =>

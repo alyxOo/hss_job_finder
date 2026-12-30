@@ -242,6 +242,7 @@ def test_what_a_university_offers_is_not_asked():
     # International Office der FOM und der Universität zu Lübeck, 30.12.2026
     "Alle Bachelor- und Master-Abschlüsse der FOM sind sowohl staatlich als auch international anerkannt.",
     "Abschluss, Evaluation und Pflege von Kooperationsverträgen sowie fachkundige Beratung von Hochschullehrenden",
+    "oder einen Abschluss des Verwaltungslehrganges I",
 ])
 def test_degrees_of_the_school_and_contracts_are_not_a_demand(text):
     assert degree_match(text, "ling") == ("", "")
