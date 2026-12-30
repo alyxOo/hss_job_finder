@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import re
 
-from .clauses import STUDY, I, instead, parts, proof, wished
+from .clauses import STUDY, I, demanded, instead, parts, proof, wished
 
 NUMBER_WORDS = {"ein": 1, "eine": 1, "einem": 1, "einer": 1, "zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "sechs": 6, "sieben": 7, "acht": 8, "zehn": 10,
                 "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "un": 1, "deux": 2, "trois": 3, "cinq": 5, "dos": 2, "tres": 3, "cinco": 5,
@@ -26,7 +26,7 @@ _NUMBER = r"\d{1,2}|" + "|".join(sorted(NUMBER_WORDS, key=len, reverse=True))
 _YEARS = (rf"(?<![\w.,])(?P<n>{_NUMBER})\s*(?:\+|plus\b|(?:-|–|/|bis|to|or|oder|à|a|o|y|e|tot|ou)\s*(?:{_NUMBER})\b)?\s*\+?[\s-]*"
           r"(?:jahre?n?\b|jährige\w*|years?\b['’]?|yrs?\b|ans?\b|années?\b|años?\b|anni\b|anno\b|jaar\b|anos?\b)")
 _WORK = r"(?:\b\w*(?<!lebens)(?<!auslands)erfahrung\w*|\b\w*praxis\b|\b(?:unterrichts|lehr|berufs)tätigkeit\b|\b(?:praktische|berufliche)\w?\s+tätigkeit\b|\bexperience\b|\bexpérience\w*|\bexperiencia\w*|\besperienz\w*|\b\w*ervaring\b|\bexperiência\w*)"
-YEARS_FIRST = re.compile(rf"{_YEARS}\s*(?:[\w'’/().-]+\s+){{0,6}}?(?:d['’])?{_WORK}", I)
+YEARS_FIRST = re.compile(rf"{_YEARS},?\s*(?:[\w'’/().-]+\s+){{0,6}}?(?:d['’])?{_WORK}", I)
 YEARS_AFTER = re.compile(rf"{_WORK}\W+(?:[\w'’/.-]+\W+){{0,5}}?{_YEARS}(?!\s+(?:alt|old|befrist|garanti|warrant|contract))", I)
 YEARS_LISTED = re.compile(r":\s*(?P<n>\d{1,2})\s*\+?\s*years?\s*\(required\)", I)  # Fragenliste bei Indeed: "Digital marketing: 2 years (Required)"
 YEARS_AS = re.compile(rf"\b(?:min(?:imum|\.)?(?:\s+of)?|at\s+least|mind(?:estens|\.))\s*{_YEARS}\s+(?:as|als)\s+(?:an?\s+|eine?\s+)?\w", I)  # "Min. 3 years as German Teacher"
@@ -35,7 +35,7 @@ MAX_YEARS_ASKED = 10
 NONE_NEEDED = re.compile(
     r"(berufs|unterrichts|lehr)?erfahrung\w*\s+(?:ist\s+|sind\s+|müssen\s+sie\s+)?(?:dafür\s+|hier\s+)?(nicht|keine)\s*(unbedingt|zwingend)?|"
     r"keine\s+(unterrichts|berufs)?erfahrung\s+(nötig|notwendig|erforderlich)|ohne\s+(unterrichts|berufs)?erfahrung|"
-    r"\bno\s+(?:[\w-]+\s+){0,4}?experience\s+(?:(?:in|with|of|as)\s+(?:[\w-]+\s+){1,7}?)?(?:is\s+)?(?:required|necessary|needed)|\bwithout\s+(?:any\s+)?(?:prior\s+|previous\s+)?experience|\banche\s+senza\s+esperienza|\bmême\s+sans\s+expérience|"
+    r"\bno\s+(?:[\w-]+\s+){0,4}?experience\s+(?:(?:in|with|of|as)\s+(?:[\w-]+\s+){1,7}?)?(?:is\s+)?(?:required|necessary|needed)|\bwithout\s+(?:any\s+)?(?:prior\s+|previous\s+)?experience|\banche\s+senza\s+esperienza|\bnon\s+(?:serv(?:e|ono)|occorr(?:e|ono)|è\s+(?:richiesta|necessaria))\s+(?:\w+\s+){0,2}esperienza|\bmême\s+sans\s+expérience|"
     r"\bsin\s+experiencia\b|\bgeen\s+ervaring\s+(?:nodig|vereist)|quereinst", I)
 MANY_YEARS = re.compile(
     rf"\b(?:mehrjährig|langjährig|umfangreich|umfassend|tiefgreifend)\w*\s+(?:[\w(),/-]+\s+){{0,5}}?{_WORK}|\bmehrere\s+jahre\s+(?:[\w-]+\s+){{0,4}}?{_WORK}|"
@@ -57,11 +57,14 @@ IN_THE_FIELD = re.compile(r"(?:^|\b(?:hast|hat|haben|bringst|bringen|besitzt|(?:
                           r"erfahrung(?:en)?\s+(?:im(?!\s+umgang)|beim?|auf\s+dem\s+gebiet|in(?!\s+(?:die|den|das|unsere?n?)\b))\s|(?:^|\b(?:have|with|and)\s+)(?:hands-on\s+|practical\s+|strong\s+)?experience\s+(?:working\s+)?in\s", I)
 
 # "Als Unternehmen mit über 20 Jahren Erfahrung" beschreibt die Firma, nicht die Anforderung
-ABOUT_THE_COMPANY = re.compile(r"\b(?:wir|unser\w*|unternehmen\w*|firma|agentur|seit|blick\w*|profitier\w*|our|company|since|nous|notre|nos|depuis|nuestr\w*|desde|nostr\w*|azienda|leader|onze|ons)\b[^.]{0,80}$|"
+ABOUT_THE_COMPANY = re.compile(r"\b(?:ist|sind|als)\s+(?:[\w.-]+\s+){0,6}?\w*(?:träger|schule|institut|anbieter|verein|verlag|dienstleister|akademie|unternehmen|agentur)\w*\s+(?:[\w-]+\s+){0,3}mit\s*$|"
+                               r"\bteam\b[^.]{0,110}\bmit\s*$|"
+                               r"\b(?:wir|unser\w*|unternehmen\w*|firma|agentur|seit|blick\w*|profitier\w*|our|company|since|nous|notre|nos|depuis|nuestr\w*|desde|nostr\w*|azienda|leader|onze|ons)\b[^.]{0,80}$|"
                                r"\bwe\b[^.]{0,60}$|\b(?:mit|with|avec|con|von|of|than|als)\s+(?:über|mehr\s+als|rund|fast|over|more\s+than|plus\s+de|más\s+de|oltre|meer\s+dan)\s*$|\bmore\s+than\s*$", I)
 SEARCHING = re.compile(r"such(?:en|t|st)\b|erwarten|wünschen|setzen\s+(?:wir\s+)?voraus|look(?:ing)?\s+for|seek|require|expect|recherch|cerchiamo|buscamos|requerimos|zoeken|vragen|you\s+(?:have|bring)", I)
 # Erfahrung, die man dort sammelt oder nach der sich das Gehalt richtet
 OFFERED = re.compile(r"\bsamm(?:eln|elst|le)\b|\bmöcht(?:en|est)\b|\bweiter(?:zu)?geben\b|\bvous\s+(?:vivrez|allez|pourrez|serez)\b|\bexpérience\s+professionnelle\s+unique|\bgewinn(?:en|st)\b|\bgain\w*|\bacquire|\bopportunity\b|\bchance\b|\bmöglichkeit|\bje\s+nach\b|\babhängig\b|\bricht\w+\s+sich\b|\bentsprechend\s+(?:ihrer|deiner|der)|\bgehalt\b|\bvergütung|\bbezahlung|\bbezahlt|\bentgelt|\beingruppier|"
+                     r"\b(?:einstufung|eingruppierung)\b|\bvielfalt\s+(?:in|an|von|unserer)\b|\banerkennung\s+(?:\w+\s+){0,2}\w*erfahrung|"
                      r"\büberzahlung|\bsalary\b|\bcompensation\b|\bdepend\w*|\bcommensurate|\bbased\s+on\s+(?:your\s+)?experience|\blernst?\b|\blearn\b|\bbuild\s+your\b|\byou\s+will\b|\byou['’]ll\b|\bprofitier\w*|"
                      r"\bsalaire|\brémunération|\bselon\s+(?:profil|expérience)|\bsegún\b|\ba\s+seconda\b|\bafhankelijk", I)
 OTHER_WAY = re.compile(rf"{STUDY.pattern}|\bbac\s?\+|\bformation\b|\blaurea\w*|\blicenciatura\b|\btitulación\b|\b\w*opleiding\b|\bausbildung\b|\bvolontariat\b|\bqualification\b|\bdiploma\b|\bstudi(?:um|erende)\b", I)
@@ -71,12 +74,13 @@ WITH_A_DEGREE = re.compile(r"(?:studium|abschluss|degree)\b[^.;]*\s(?:mit|und|so
 
 
 # "Sie haben bereits Erfahrungen in ... sammeln können" ist verlangt, "die Chance, Erfahrungen zu sammeln" angeboten
+NEGATED = re.compile(r"\b(?:no|without|keine?n?|ohne)\s+(?:\w+\s+){0,2}$", I)
 ALREADY = re.compile(r"\bbereits\b.*\bsammeln\s+können\b", I)
 
 
 def _asked(part: str, m: re.Match) -> bool:
     before = part[:m.start()]
-    if ABOUT_THE_COMPANY.search(before) and not SEARCHING.search(before):
+    if ABOUT_THE_COMPANY.search(before) and not SEARCHING.search(before) or NEGATED.search(before):
         return False
     if wished(part, m.start(), m.end()) or (OFFERED.search(part) and not ALREADY.search(part)):
         return False
@@ -99,7 +103,7 @@ def _years(part: str) -> tuple[int, re.Match] | None:
 
 def experience_found(text: str) -> tuple[str, str]:
     """Schlagwort und Textstelle der verlangten Erfahrung, ("", "") ohne Angabe."""
-    sentences = parts(text)
+    sentences = parts(demanded(text))
     for part in sentences:
         if hit := _years(part):
             return f"{hit[0]} Jahr{'e' if hit[0] > 1 else ''} Erfahrung", proof(part, hit[1].start(), hit[1].end())

@@ -90,4 +90,5 @@ def test_the_proof_is_the_sentence_that_asks_for_it():
     text = "Ihr Profil\n\n• Abgeschlossenes Masterstudium der Linguistik\n• Führerschein der Klasse B\n• " + "Sehr lange Aufzählung, " * 15 + "gültige Prüferlizenz telc, " + "und noch mehr, " * 15
     found = req.findings(text)
     assert found["Master/Staatsexamen"] == "Abgeschlossenes Masterstudium der Linguistik" and found["Führerschein"] == "Führerschein der Klasse B"
-    assert "gültige Prüferlizenz telc" in found["Prüferlizenz"] and len(found["Prüferlizenz"]) <= 200
+    licence = qualifications.asked(text)["Prüferlizenz"]
+    assert "gültige Prüferlizenz telc" in licence and len(licence) <= 200

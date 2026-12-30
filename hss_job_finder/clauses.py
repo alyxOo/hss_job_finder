@@ -14,7 +14,8 @@ I = re.IGNORECASE
 # Satzende, aber nicht der Punkt einer Abkürzung ("ggf. Nachweise über DaF-Qualifikationen")
 SENTENCE_STOP = re.compile(r"(?<!\bggf)(?<!\bbzw)(?<!\bca)(?<!\bevtl)(?<!\binkl)(?<!\bmind)(?<!\bvgl)(?<!\busw)(?<!\bz\.b)(?<!\bu\.a)"
                            r"(?<!\bo\.ä)(?<!\bdr)(?<!\bprof)(?<!\bm\.a)(?<!\bb\.a)(?<!\bm\.sc)(?<!\bb\.sc)(?<!\bph\.d)(?<!\b[a-z])(?<!\b\d)"
-                           r"(?<!\betc)(?<!\bsog)(?<!\bbspw)(?<!\binsb)(?<!\bdiv)(?<!\bnr)(?<!\babs)(?<!\bgem)(?<!\btel)(?<!\bstd)(?<!\bmax)(?<!\bmin)(?<!\beidg)(?<!\btechn)(?<!\bst)[.](?=\s|$)|"
+                           r"(?<!\betc)(?<!\bsog)(?<!\bbspw)(?<!\binsb)(?<!\bdiv)(?<!\bnr)(?<!\babs)(?<!\bgem)(?<!\btel)(?<!\bstd)(?<!\bmax)(?<!\bmin)(?<!\beidg)(?<!\btechn)(?<!\bst)"
+                           r"(?<!\bpäd)(?<!\bkaufm)(?<!\buniv)(?<!\bwiss)(?<!\bstaatl)(?<!\bentspr)(?<!\beinschl)(?<!\bii)[.](?=\s|$)|"
                            r"[;!?•\n](?=\s|$)", I)
 SOFT = re.compile(r"von vorteil|wünschenswert|erwünscht|idealerweise|gerne gesehen|ein plus|vorteilhaft|nicht\s+(zwingend|unbedingt)|"
                   r"\bggf\.?|gegebenenfalls|falls\s+vorhanden|sofern\s+vorhanden|if\s+applicable|if\s+available|\boptional\b|"
@@ -60,6 +61,78 @@ def parts(text: str) -> list[str]:
     return found
 
 
+# ---------- Abschnitte, die nichts verlangen: Wünsche und Angebote ----------
+WISHES_BELOW = re.compile(
+    r"wünschenswert|erwünscht|von\s+vorteil|vorteilhaft|pluspunkt|gerne\s+gesehen|\bnice[\s-]to[\s-]have|\bbonus\b|^\W*preferred\b|\bdesirables?\b|\bwäre\w?\s+(?:schön|toll|super|ideal|klasse)|"
+    r"\bfreuen\s+(?:wir\s+)?uns,?\s+wenn|\bbesonders\s+freuen|\bkein\s+muss\b|\bpunkte(?:n|st)?\b|\bun\s+plus\b|\bles\s+plus\b|\bmooi\s+meegenomen|"
+    # "Das bringen Sie idealerweise mit" ist die Überschrift des Profils selbst, "darüber hinaus idealerweise" ein Zusatz
+    r"(?=.*\b(?:zusätzlich|außerdem|darüber\s+hinaus|zudem|also|additionally)\b).*\b(?:idealerweise|bestenfalls|im\s+idealfall|ideally)\b", I)
+DEMANDS_BELOW = re.compile(r"(?<!nicht\s)\bzwingend|\bkey\b|\bmust\b|\bessential|\banforderung|(?<!nicht\s)\bvorausgesetzt|\brequire(?:d|ments?)\s*(?:&|and)|;", I)
+OFFERS_BELOW = re.compile(
+    r"\bwir\s+(?:dir\s+|ihnen\s+|euch\s+)?bieten\b|\bbieten\s+wir\b|\bunsere?\s+(?:angebot|leistungen|extras)\b|\bbenefits?\b|\bperks\b|\b(?:deine|ihre)\s+vorteile\b|\bwe\s+offer\b|\bwhat\s+you\W{0,2}(?:ll|will)?\s+get\b|"
+    r"\bfreuen\s+sie\s+sich\s+auf\b|\bnous\s+(?:vous\s+)?offrons\b|\bnos\s+avantages\b|\boffriamo\b|\bofrecemos\b|\b(?:wij|we)\s+bieden\b", I)
+# Manche Anzeige hängt das Profil ohne eigene Überschrift an die Angebote: "Unser Angebot: • Teamevents • Sie verfügen über ein Studium"
+A_DEMAND = re.compile(r"\W*(?:(?:sie|du|ihr)\s+(?:verfüg|ha(?:st|ben|bt)\b(?!\s+(?:die|eine)\s+(?:möglichkeit|chance|gelegenheit))|bring|konnte|besitz|beherrsch|sprich|sprech)|abgeschlossene|erfolgreich\s+abgeschlossen|"
+                      r"you\s+(?:have(?!\s+(?:the|an)\s+(?:opportunity|chance))|bring|hold)\b)", I)
+EXPECTS = re.compile(r"erwarten\s+wir|wir\s+erwarten|\bmitbring|\bbringen\s+sie|\bbringst\s+du|\bprofil\b|\bexpect\b", I)
+ANY_HEADING = re.compile(rf"{DEMANDS_BELOW.pattern}|{WISHES_BELOW.pattern}|{OFFERS_BELOW.pattern}|voraussetzung|\bprofil|qualifi[kc]ation|requirement|erforderlich", I)
+ITEM = re.compile(r"\s*(?:[•▪●✓✔·*–-]|\d{1,2}[.)])\s+\S")
+EMPTY_LINE = re.compile(r"[\s*_#=-]*")
+LONGEST_HEADING, LONGEST_LIST = 130, 14
+
+
+def _is_heading(line: str, following: str) -> bool:
+    bare = MARKUP.sub(" ", line).strip(" *#_")
+    if len(bare) > LONGEST_HEADING:
+        return False
+    if ITEM.match(line):
+        return bare.endswith(":") and bool(ANY_HEADING.search(bare))
+    marked = re.fullmatch(r"\s*(?:#+\s.*|\*\*[^*]+\*\*\s*:?\s*)", line) is not None
+    return bare.endswith(":") or marked or bool(ITEM.match(following)) and not re.search(r"[.;,]$", bare)
+
+
+WISHED, OFFERED = "Wunsch", "Angebot"
+
+
+def _section(heading: str) -> str:
+    """Was unter der Überschrift steht: Wünsche ("Von Vorteil sind:"), Angebote ("Wir bieten:") oder etwas anderes ("")."""
+    if WISHES_BELOW.search(heading) and not DEMANDS_BELOW.search(heading):
+        return WISHED
+    return OFFERED if OFFERS_BELOW.search(heading) and not EXPECTS.search(heading) else ""
+
+
+def _lines(text: str) -> list[tuple[str, str]]:
+    """Jede Zeile und die Art des Abschnitts, in dem sie steht."""
+    lines, found = (text or "").split("\n"), []
+    section, items, empty, taken = "", False, False, 0
+    for i, line in enumerate(lines):
+        if EMPTY_LINE.fullmatch(line):
+            empty = empty or taken > 0
+        elif _is_heading(line, next((x for x in lines[i + 1:i + 4] if not EMPTY_LINE.fullmatch(x)), "")):
+            section, taken, empty = _section(MARKUP.sub(" ", line)), 0, False
+            found.append((line, ""))
+            continue
+        elif section:
+            is_item = bool(ITEM.match(line))
+            items = is_item if not taken else items
+            # Die Liste endet mit dem ersten Satz ohne Aufzählungszeichen, eine Liste ohne Zeichen mit der leeren Zeile
+            if taken >= LONGEST_LIST or section == OFFERED and A_DEMAND.match(line) or not is_item and (empty or items and not line.strip()[:1].islower()):
+                section = ""
+            taken, empty = taken + 1, False
+        found.append((line, section))
+    return found
+
+
+def demanded(text: str) -> str:
+    """Der Text ohne die Abschnitte, die Wünsche oder Angebote nennen."""
+    return "\n".join("" if section else line for line, section in _lines(text))
+
+
+def wishes(text: str) -> str:
+    """Nur die Abschnitte, die Wünsche nennen."""
+    return "\n".join(line if section == WISHED else "" for line, section in _lines(text))
+
+
 REACH = 400  # so weit reicht ein Satz höchstens
 
 
@@ -68,6 +141,8 @@ def sentence_around(text: str, start: int, end: int) -> tuple[int, int]:
     lo, hi = max(0, start - REACH), min(len(text), end + REACH)
     text = text[:lo] + _whole_brackets(text[lo:hi]) + text[hi:]
     stops = [lo + m.end() for m in PART_END.finditer(text[lo:start])]
+    # Zeilenende und Aufzählungszeichen stehen nebeneinander, dazwischen beginnt kein Satz
+    stops = [here for here, following in zip(stops, stops[1:] + [start]) if following == start or text[here:following].strip(" *•·\n–-")]
     first = stops.pop() if stops else lo
     while stops and (GOES_ON.search(text[stops[-1]:first].rstrip(" *•·\n–-")) or CONTINUES.match(text[first:])):
         first = stops.pop()
@@ -104,6 +179,7 @@ WISH_AT_THE_END = re.compile(
     r"mooi\s+meegenomen|een\s+(?:pré|pluspunt|voordeel)|gradit\w+|willkommen|hilfreich)"
     r"\b[^,;]{0,40}(?:,\s*aber\b.{0,60})?\)?\W*$", I)
 OTHER_DEMAND = re.compile(r"kenntnis|erfahrung|führerschein|fähigkeit|bereitschaft|interesse|experience|knowledge|skills?\b|expérience|muss\b|zwingend", I)
+LINKED = re.compile(r"[^,]*\b(?:und|sowie|and|et)\s+(?:[\w-]+\s+){0,3}[\w-]*", I)
 # Der Anfang gilt weiter: "Idealerweise haben Sie A, B und C"
 WISH_AT_THE_START = re.compile(r"^(?:idealerweise|im\s+idealfall|bestenfalls|optimalerweise|wünschenswert|von\s+vorteil|gerne|ideally|preferred|idéalement|preferably|bonus|nice\s+to\s+have|pluspunkte?)\b", I)
 
@@ -129,7 +205,11 @@ def wished(part: str, start: int, end: int) -> bool:
     if WISH.search(part[before[-1] if before else 0:end] + after) or WISH_AT_THE_START.search(part) or WISH_FOR_ALL.search(part[:start]) or WISH_BEFORE.search(part[:start]):
         return True
     late = WISH_AT_THE_END.search(part, end)
-    return bool(late) and not OTHER_DEMAND.search(part[end:late.start()])
+    if not late:
+        return False
+    other = OTHER_DEMAND.search(part, end, late.start())
+    # "Erfahrung in A und Kenntnisse in B, C und D wären wünschenswert": Der Wunsch gilt für alles, was "und" verbindet
+    return not other or bool(LINKED.fullmatch(part[end:other.start()])) and not re.search(rf"\b{VERBS}\b", part[:start], I)
 
 
 # nicht "Marketing- oder Kommunikationsprojekte"
@@ -185,4 +265,4 @@ def open_to_similar(part: str, end: int) -> bool:
 
 # Ein Studium als Abschluss, auch "FH/Uni" in der Schweiz. "Matura oder Berufsausbildung" erfüllt jeder mit einem Studium
 STUDY = re.compile(r"\b[\w-]*studium\b|\b\w*studienabschl[uü]ss\w*|hochschul(?:abschl[uü]ss|studi|ausbildung|bildung)\w*|\bstudien(?:fach|richtung)\w*|\bakademische\w*\s+(?:ausbildung|abschluss|grad)\w*|"
-                   r"\bbachelor\w*|\bmaster(?:abschluss|studium)?\b|\bdegree\b|\buniversität(?:s\w+)?\b|\(\s*(?:fh|uni)\b|\bfh\s*/\s*uni\b|\buni\s*/\s*fh\b|\babitur\b|\bmatura\b|\bhochschulreife\b|\bdiplom\b", I)
+                   r"\bberufsqualifizierende\w*\s+(?:hochschul)?abschl[uü]ss\w*|\bbachelor\w*|\bmaster(?:abschluss|studium)?\b|\bdegree\b|\buniversität(?:s\w+)?\b|\(\s*(?:fh|uni)\b|\bfh\s*/\s*uni\b|\buni\s*/\s*fh\b|\babitur\b|\bmatura\b|\bhochschulreife\b|\bdiplom\b", I)

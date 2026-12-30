@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 
-from .clauses import STUDY, I, instead, open_to_similar, parts, proof, wished
+from .clauses import STUDY, I, demanded, instead, open_to_similar, parts, proof, wished, wishes
 from .filters.degrees import LING_NEAR, LING_OWN
 
 SIMILAR = " oder Vergleichbares"
@@ -25,7 +25,8 @@ SIMILAR = " oder Vergleichbares"
 # erfüllt auch ein Studium.
 TRADES = r"(?:kaufmännische|technische|handwerkliche|gewerbliche|it-nahe|pflegerische|medizinische|grafische|gestalterische|verwaltungs(?:bezogene|nahe|technische))\w?"
 TRAINING = re.compile(
-    rf"\b{TRADES}(?:\s*,|\s+oder|\s+und|\s*/)?\s+(?:[\w-]+,?\s+){{0,3}}?(?:berufs)?ausbildung\b|"
+    # dazwischen nur Eigenschaftswörter, nicht "Technische Kommunikation oder vergleichbare Ausbildung"
+    rf"\b{TRADES}(?:\s*,|\s+oder|\s+und|\s*/)?\s+(?:(?-i:[a-zäöüß])[\w-]*,?\s+){{0,3}}?(?:berufs)?ausbildung\b|"
     r"\b(?:abgeschlossene|absolvierte|fundierte|solide|anerkannte)\w?\s+(?:[\w-]+,?\s+){0,4}?(?:berufs|fach)?ausbildung\s+(?:als|zum|zur|zu[rm]\W|im|in|auf\s+dem\s+gebiet)\b|"
     r"\b(?:abgeschlossene\w?|erfolgreiche?|eine|mit|hast|haben|verfügen\s+über|mindestens)\s+(?:[\w-]+,?\s+){0,4}?berufsausbildung\b|^\W*berufsausbildung\b|\babgeschlossene\s+(?:\w+\s+)?(?:lehre|berufslehre)\b", I)
 # "Ausbildung im Bereich Marketing" meint auch ein Studium
@@ -34,7 +35,7 @@ WITHOUT_A_TRADE = re.compile(r"\bberufsausbildung\W*(?:$|sowie|und|oder|mit|,)",
 NOT_A_TRADE = re.compile(rf"{LING_OWN.pattern}|{LING_NEAR.pattern}|pädagog|journalis|redaktion|lehramt|sprachen\b", I)
 # Ausbildung als Angebot oder Thema
 TRAINING_OFFERED = re.compile(r"\bwir\s+bieten|\bbei\s+uns\b|\bunsere?\w*\s+(?:\w+\s+){0,3}ausbildung|\babhängig\b|\bje\s+nach\b|\bbewerb\w+\s+um\b|\bausbildungsplatz|\bauszubildende|\bin\s+(?:der|die)\s+(?:berufs)?ausbildung\b|"
-                              r"\bthemen?\b|\binteress\w+\s+an\b|\bberät\w*|\bberatung\b|\bvermittlung\s+in\b", I)
+                              r"\bverbindet\b|\bvermittelt\b|\bthemen?\b|\binteress\w+\s+an\b|\bberät\w*|\bberatung\b|\bvermittlung\s+in\b", I)
 
 JOURNALISM = re.compile(
     r"(?<![\w-])(?:[\w-]*volontariats?|\w*journalistenschule)\b|\b(?:journalistische|redaktionelle)\w?\s+(?:berufs)?ausbildung\b", I)
@@ -73,6 +74,8 @@ COURSE_TITLE_OPEN = re.compile(r"integration|\bik\b|verwalt|sachbearb|koordin|ma
 # Wer die Zusatzqualifizierung gerade macht oder machen will, kann sich bewerben
 IN_PROGRESS = re.compile(r"zulassungsprozess|befristete\w*\s+zulassung|auch\s+ohne\s+(?:\w+-)?zulassung|(?:mit\s+oder\s+ohne)\s+(?:\w+-)?zulassung", I)
 
+# Als Anlage zur Bewerbung oder als Ziel einer Fortbildung ist ein Nachweis nicht verlangt
+ONLY_AN_ENCLOSURE = re.compile(r"\berwerb\b|\blebenslauf\b|\banschreiben\b|\banhäng\w*|\bbewerbungsunterlagen\b", I)
 EXAMINER = re.compile(r"\bprüf(?:er|end)\w*[- ]?(?:lizenz|berechtigung|zertifikat|qualifizierung|schulung)\w*|\blizenzierte\w*\s+prüfer|\bexaminer\s+licen", I)
 EXAMINER_TITLE = re.compile(r"\b(?:ösd|öif|telc|dtz|testdaf|goethe)\W{0,3}prüfer", I)
 
@@ -124,7 +127,7 @@ def _trainings(part: str, title: str) -> list[tuple[str, re.Match, bool]]:
         break
     if not IS_TRAINEESHIP.search(title):
         for m in JOURNALISM.finditer(part):
-            before = part[max(0, m.start() - 45):m.start()]
+            before = part[max(0, m.start() - 90):m.start()]
             example = AS_EXAMPLE.search(before) and (not COMPLETED.search(before) or NAMED_EXAMPLE.search(before))
             if example or wished(part, m.start(), m.end()) or instead(part, m.start(), m.end(), STUDY) or TRAINING_OFFERED.search(part[:m.start()]):
                 continue
@@ -139,15 +142,22 @@ def _trainings(part: str, title: str) -> list[tuple[str, re.Match, bool]]:
     return found
 
 
+def _enclosure(part: str, m: re.Match) -> bool:
+    return bool(ONLY_AN_ENCLOSURE.search(part, max(0, m.start() - 90), m.end() + 20))
+
+
 def _courses(text: str, sentences: list[str], title: str) -> dict[str, str]:
     """Zulassungen für Berufssprachkurse und Alphabetisierungskurse, aus dem Text oder weil der Titel nur solche Kurse nennt."""
     found: dict[str, str] = {}
     if IN_PROGRESS.search(text):
         return found
+    below_a_wish = parts(wishes(text))
     for name, (permit, course) in COURSES.items():
-        only_wished = False
+        only_wished = any(permit.search(part) for part in below_a_wish)
         for part in sentences:
             for m in permit.finditer(part):
+                if _enclosure(part, m):
+                    continue
                 if wished(part, m.start(), m.end()):
                     only_wished = True
                 elif not OTHER_COURSE.search(part[max(0, m.start() - 10):m.end()]):
@@ -166,7 +176,7 @@ def asked(text: str, title: str = "", german_teaching: bool = False) -> dict[str
     """Schlagwort -> Textstelle für alles, was die Anzeige über das Studium hinaus verlangt. german_teaching: Stelle im Bereich DaF/DaZ."""
     found: dict[str, str] = {}
     similar: dict[str, str] = {}
-    sentences = parts(text)
+    sentences = parts(demanded(text))
     traineeship_possible = bool(STILL_MISSING.search(text or ""))
     for part in sentences:
         for name, m, is_open in _trainings(part, title):
@@ -178,7 +188,7 @@ def asked(text: str, title: str = "", german_teaching: bool = False) -> dict[str
             if name == "Verwaltungslaufbahn" and (OWN_WAY_FOR_EMPLOYEES.search(text) or DEGREE_OR.search(part[:m.start()])):
                 continue
             (similar if open_to_similar(part, m.end()) and name.startswith("Ausbilder") else found).setdefault(name, proof(part, m.start(), m.end()))
-        if (m := EXAMINER.search(part)) and not wished(part, m.start(), m.end()):
+        if (m := EXAMINER.search(part)) and not wished(part, m.start(), m.end()) and not _enclosure(part, m):
             found.setdefault("Prüferlizenz", proof(part, m.start(), m.end()))
         for name, m in _programs(part):
             found.setdefault(name, proof(part, m.start(), m.end()))

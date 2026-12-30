@@ -143,3 +143,23 @@ def test_senior_civil_service_needs_a_master():
 def test_teaching_posts_at_universities_need_a_master():
     assert req.level("Lehrkraft für besondere Aufgaben (m/w/d) Englische Linguistik", "Abgeschlossenes Hochschulstudium", ["Hochschulabschluss"]) == "Master"
     assert req.level("Lehrkraft (m/w/d) für besondere Aufgaben für Deutsch als Fremdsprache", "", []) == "Master"
+
+
+@pytest.mark.parametrize("text", [
+    # Phorms, 30.12.2026
+    "Opportunities to enter the profession without a German state teaching examination (Staatsexamen)",
+    # inlingua: eine von mehreren Möglichkeiten ist ein Hochschulabschluss ohne nähere Stufe
+    "• Ein abgeschlossenes wissenschaftliches Hochschulstudium im Bereich Deutsch als Fremdsprache (in Deutschland erworben) oder\n• einen Hochschulabschluss in Germanistik und ein "
+    "anerkanntes Hochschulzertifikat DAF/DAZ oder\n• ein erfolgreich abgelegtes 2. Staatsexamen Deutsch oder moderne Fremdsprachen",
+])
+def test_another_way_without_a_master(text):
+    found = req.findings(text)
+    assert "Master/Staatsexamen" not in found and "Lehramt/Lehrbefähigung" not in found
+
+
+@pytest.mark.parametrize("text", [
+    "• Master in Germanistik oder ein vergleichbarer Hochschulabschluss",
+    "• abgeschlossenes wissenschaftliches Hochschulstudium (Master) oder ein gleichwertiger Hochschulabschluss",
+])
+def test_an_equal_degree_is_still_a_master(text):
+    assert "Master/Staatsexamen" in req.findings(text)

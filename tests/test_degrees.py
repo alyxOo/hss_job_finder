@@ -317,3 +317,21 @@ def test_running_text_ends_the_subject_at_the_next_demand():
     text = ("Was Sie mitbringen Abgeschlossenes Hochschulstudium Lust auf zeitgenössische journalistische Formate und Kommunikationsformen im internationalen Kontext Journalistische Erfahrungen "
             "durch Praktika oder eigene Kanäle Sehr gute Deutschkenntnisse sowie mindestens eine weitere Fremdsprache Auslandserfahrung")
     assert degree_match(text, "ling")[0] != "near"
+
+
+@pytest.mark.parametrize("text, kind", [
+    ("Marketing strategies targeting international degree students and dual degree programmes", ""),
+    ("Teilzeit nach Abschluss der Ausbildung möglich", ""),
+    ("* Sie haben ein Studium / eine Ausbildung mit kaufmännischem, sprachlichem oder touristischem Hintergrund", "near"),
+    ("* Relevanter Hochschulabschluss mit sprachlichem und/oder didaktischem Anteil", "near"),
+    ("* Abgeschlossenes Studium und sprachliches Geschick", "any"),
+])
+def test_more_readings_from_december(text, kind):
+    assert degree_match(text, "ling")[0] == kind
+
+
+def test_the_proof_ends_with_a_whole_word():
+    text = ("* Abgeschlossenes Studium im Bereich Marketing, Wirtschaftskommunikation, Unternehmenskommunikation, Medienwirtschaft, Betriebswirtschaftslehre, Veranstaltungsmanagement, "
+            "Tourismusmanagement, Eventmanagement, Kommunikationsdesign und Mediengestaltung")
+    proof = degree_match(text, "ling")[1]
+    assert len(proof) <= 200 and proof.split()[-1].strip(",") in text.replace(",", " ").split()

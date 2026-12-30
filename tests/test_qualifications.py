@@ -281,6 +281,8 @@ def test_graphics_and_advertising_tools():
     ("* Mehrjährige eigenständige Lehrtätigkeit im Bereich Englisch als Fremdsprache", "mehrjährige Erfahrung"),
     ("Als Berufserfahrene:r unterstützt du deine Kolleg:innen mit deinem langjährigen Know-how und deiner Expertise.", "mehrjährige Erfahrung"),
     ("* Sie haben bereits redaktionelle Erfahrungen bei der Erstellung von Print- und Digitalmaterialien in einem Verlag für Bildungsmedien sammeln können.", "Erfahrung im Arbeitsgebiet"),
+    ("Non serve esperienza pregressa nel settore: ti formiamo sul campo!", "keine Erfahrung nötig"),
+    ("* Sie können eine mindestens dreijährige, einschlägige berufliche Praxis vorweisen", "3 Jahre Erfahrung"),
     ("* Sie haben neben einer pädagogischen Grundqualifikation bereits Erfahrung in der Anleitung von Auszubildenden gesammelt", "Erfahrung im Arbeitsgebiet"),
 ])
 def test_experience_asked(text, found):
@@ -319,6 +321,14 @@ def test_experience_asked(text, found):
     "* Erfahrung mit Content-Management-Systemen",
     "Als Berufseinsteiger:in oder Berufserfahrene:r unterstützt du deine Kolleg:innen mit deinem Know-how und deiner Expertise.",
     "Ein eigenständiger Engineering-Dienstleister mit langjähriger Expertise",
+    # über den Träger, das Team, die Schülerschaft oder die Einstufung (30.12.2026)
+    "Die tatsächliche Einstufung erfolgt gemäß der Qualifikation und Berufserfahrung",
+    "Unser Miteinander ist geprägt von der Vielfalt in Qualifikation, Berufserfahrung und kultureller Herkunft unserer Mitarbeiter/-innen",
+    "Das Bildungswerk Handel e. V. in Mühlhausen ist ein anerkannter Bildungsträger mit langjähriger Erfahrung in der beruflichen Qualifizierung junger Menschen",
+    "Flying Teachers ist eine international tätige Sprachschule mit langjähriger Erfahrung in der Durchführung von Sprachtrainings",
+    "* ein engagiertes Team aus hochqualifizierten Mitarbeitern, Dozenten und Coaches mit umfassender Praxiserfahrung",
+    "Our school offers three bilingual programs along with an acquisition program for students with no prior immersion experience",
+    "* attraktives Gehalt inklusive Anerkennung deiner Berufserfahrung",
     "Die Sprachschule ist seit über 20 Jahren in der Unterrichtstätigkeit zu Hause",
     "* Idealerweise hast du bereits Unterrichtserfahrung im Bereich DaF/DaZ gesammelt",
     "* Du hast Freude an Sprachvermittlung oder bereits Erfahrung in der Sprachbildung",
@@ -366,3 +376,30 @@ def test_the_career_of_civil_servants_is_only_one_way():
     assert not {"Verwaltungslaufbahn", "Berufsausbildung"} & set(names(instead_of_a_degree))
     assert "Verwaltungslaufbahn" in names("Bewerben können sich Beamtinnen und Beamte, die über die Laufbahnbefähigung für das erste Einstiegsamt verfügen.")
     assert "Verwaltungslaufbahn" in names("* Abgeschlossener Verwaltungslehrgang II")
+
+
+@pytest.mark.parametrize("text", [
+    # Prüferlizenz: gewünscht, erst zu erwerben oder als Anlage zur Bewerbung (30.12.2026)
+    "* gerne Prüferlizenzen / Bewerterlizenzen g.a.s.t oder telc",
+    "* Reflexionsfähigkeit und Bereitschaft zur Weiterbildung, etwa zum Erwerb von ÖSD-Prüferlizenzen",
+    "Bei Interesse lassen Sie uns Ihren kurzen Lebenslauf mit Anhängen (Zulassungen, Zusatzqualifizierung, Prüferlizenz etc.) zukommen.",
+    "Wir freuen uns auf Ihre aussagekräftige Bewerbung (Anschreiben, Lebenslauf, Zulassung durch BAMF, Zusatzqualifizierung BSK, Arbeitszeugnisse / Zertifikate).",
+    # Ausbildung statt eines Studiums
+    "* Erfolgreich abgeschlossenes Hochschul- oder Fachhochschulstudium im Bereich Technische Redaktion, Technische Kommunikation oder vergleichbare Ausbildung mit entsprechender Weiterbildung",
+    "* Abgeschlossene Berufsausbildung im kaufmännischen oder verwaltungsbezogenen Bereich oder ein erster berufsqualifizierender Abschluss und mindestens 3-jährige nachgewiesene Berufserfahrung",
+    # Volontariat als Beispiel und ein Studiengang, der ausbildet
+    "* Praktische Erfahrungen in der Museumsarbeit (z. B. im Rahmen eines mehrjährigen wissenschaftlichen Volontariats, einer Ausstellungsgestaltung oder Sammlungsdigitalisierung)",
+    "Der Studiengang startete im Wintersemester 2023/24 und verbindet journalistische Ausbildung mit der unmittelbaren Nähe zu den künstlerischen Studiengängen.",
+])
+def test_nothing_beyond_the_degree(text):
+    from hss_job_finder import facts
+    s = Job(source="Seiten", title="Stelle", url="https://example.org/x", areas=["humanities"])
+    facts.from_text(s, text, True)
+    proofs = {"Prüferlizenz", "Zulassung Berufssprachkurse", "Zulassung Alphabetisierung", "Berufsausbildung", "Berufsausbildung oder Vergleichbares", "Volontariat", "Volontariat oder Vergleichbares"}
+    assert not proofs & set(s.requirements)
+
+
+def test_an_abbreviation_does_not_end_the_sentence():
+    from hss_job_finder.clauses import parts
+    assert parts("Ausbildung als päd. Fachkraft oder kaufm. Angestellte, Diplom (univ.) oder II. Staatsexamen. Humor") == [
+        "Ausbildung als päd. Fachkraft oder kaufm. Angestellte, Diplom (univ.) oder II. Staatsexamen", "Humor"]

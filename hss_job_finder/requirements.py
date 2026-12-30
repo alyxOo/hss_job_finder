@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 
-from .clauses import SOFT, proof, sentence_around
+from .clauses import SOFT, demanded, proof, sentence_around, wishes
 from .experience import experience
 
 I = re.IGNORECASE
@@ -57,7 +57,6 @@ REQUIREMENTS: list[tuple[str, re.Pattern]] = [
     ("BAMF-Zulassung", re.compile(r"bamf[- ]?zulassung|zulassung\w*\s+(des|durch\s+das|vom|beim)\s+bamf|zugelassen\w*\s+(durch\s+das|vom|beim)\s+bamf|"
                                   r"zulassung\w*\s+(zur\s+lehrtätigkeit\s+)?(im\s+|in\s+|für\s+)?(integrations|alpha|berufssprach)|"
                                   r"(integrationskurs|alpha|bsk|dafz)[- ]?zulassung|§\s*15\s+(abs\.?\s*\d\s+)?(intv|integrationskurs)", I)),
-    ("Prüferlizenz", re.compile(r"prüferlizenz|prüfer\w*(zertifikat|lizenz)|lizenzierte\w*\s+prüfer|examiner licen", I)),
     ("Arbeitserlaubnis nötig", re.compile(
         r"right to work|work permit|eligib\w* to work|arbeitserlaubnis|arbeitsgenehmigung|aufenthaltstitel|eu[- ]staatsbürger|eu citizen", I)),
     ("Deutsch muttersprachlich/C2", re.compile(GERMAN_NATIVE, I)),
@@ -166,7 +165,7 @@ SKIP_WHEN = {
     "Master/Staatsexamen": (SOFT, STUDENTS, BACHELOR_TOO, OFFER, STATE_EXAM_ALTERNATIVE),
     "Arbeitserlaubnis nötig": (SOFT, PERMIT_HELP),
     "Lehramt/Lehrbefähigung": (SOFT, STUDENTS, OTHER_ROUTE),
-    "Prüferlizenz": (SOFT,), "Grünes Diplom": (SOFT, re.compile(r"betreu|durchführung|erlangen|erfahren sie|auszubilden|bewerben sie sich", I)), "DaF/DaZ-Qualifikation": (SOFT,), "BAMF-Zulassung": (SOFT,), "Führerschein": (SOFT,), "eigenes Auto": (SOFT,),
+    "Grünes Diplom": (SOFT, re.compile(r"betreu|durchführung|erlangen|erfahren sie|auszubilden|bewerben sie sich", I)), "DaF/DaZ-Qualifikation": (SOFT,), "BAMF-Zulassung": (SOFT,), "Führerschein": (SOFT,), "eigenes Auto": (SOFT,),
 }
 
 
@@ -197,22 +196,30 @@ NEXT_SECTION = re.compile(r"\b(?:was\s+|das\s+)?(?:wir\s+bieten|bieten\s+wir)\b|
 
 # "Qualifikation (z. B. Master of Education)", "kein Staatsexamen notwendig", "diplom z oboru výhodou" (tschechisch: von Vorteil)
 ONE_EXAMPLE = re.compile(r"\((?:z\.\s?b\.|zum\s+beispiel|beispielsweise|bspw\.?|etwa|e\.\s?g\.|p\.\s?ex\.)[^()]*$", I)
-NONE_NEEDED = re.compile(r"\b(?:keine?n?|ohne)\s+(?:\w+\s+){0,2}$", I)
+NONE_NEEDED = re.compile(r"\b(?:keine?n?|ohne)\s+(?:\w+\s+){0,2}$|\bwithout\s+(?:\w+\s+){0,6}\(?$", I)
+# "wissenschaftliches Hochschulstudium DaF oder einen Hochschulabschluss in Germanistik oder ein 2. Staatsexamen": Der zweite Weg nennt keine Stufe
+ANOTHER_DEGREE = re.compile(r"\boder\s+(?:[•*–-]\s*)?ein(?:en|e|es)?\s+(?:abgeschlossene\w*\s+|erfolgreich\s+)*(?:fach)?hochschul(?:abschluss|studium)\b(?![^;•\n]{0,90}\b(?:master|magister|universit|staatsexamen))", I)
 CZECH_WISH = re.compile(r"^\W*(?:\w+\W+){0,3}výhod", I)
 
 
 def _no_master(sentence: str, start: int, end: int) -> bool:
     """Der ganze Satz lässt einen Bachelor zu, nennt den Master nur als Beispiel oder verneint ihn."""
     return bool(BACHELOR_TOO.search(NOT_A_BACHELOR.sub(" ", sentence)) or ONE_EXAMPLE.search(sentence[:start]) or NONE_NEEDED.search(sentence[:start])
-                or CZECH_WISH.search(sentence[end:]))
+                or CZECH_WISH.search(sentence[end:]) or ANOTHER_DEGREE.search(sentence))
+
+
+# Bedingungen der Stelle selbst stehen auch unter "Wir bieten" ("6 Monate Praktikum", "eine unentgeltliche Stelle")
+CONDITIONS = {"unbezahlt", "Praktikum laut Anzeige", "Einschreibung nötig", "Arbeitserlaubnis nötig", "Wohnsitz im Land nötig", "nur Staatsangehörige", "nur Frauen", "nur Männer"}
 
 
 def findings(text: str) -> dict[str, str]:
     """Anforderung -> Textstelle, die sie belegt. Nur Treffer, deren Umfeld sie nicht abschwächt."""
     found: dict[str, str] = {}
-    bachelor_enough = bool(BACHELOR_ENOUGH.search(text or ""))
+    whole, asked = text or "", demanded(text)
+    bachelor_enough = bool(BACHELOR_ENOUGH.search(asked))
     for name, pattern in REQUIREMENTS:
-        for m in pattern.finditer(text or ""):
+        text = whole if name in CONDITIONS else asked
+        for m in pattern.finditer(text):
             if name == "Master/Staatsexamen" and (bachelor_enough or _only_wished(text, m.start())):
                 continue
             if name == "Lehramt/Lehrbefähigung" and _one_of_many(text, m.start()):
@@ -223,6 +230,8 @@ def findings(text: str) -> dict[str, str]:
             # Umfeld: derselbe Satz oder Listenpunkt, höchstens WINDOW Zeichen. Wunschwörter gelten nur im selben Satzteil (bis zum Komma).
             first, last = sentence_around(text, m.start(), m.end())
             if name == "Master/Staatsexamen" and _no_master(text[first:last], m.start() - first, m.end() - first):
+                continue
+            if name == "Lehramt/Lehrbefähigung" and ANOTHER_DEGREE.search(text[first:last]):
                 continue
             lo, hi = max(first, m.start() - WINDOW), min(last, m.end() + WINDOW)
             stop = NEXT_SECTION.search(text[m.end():hi])
@@ -475,7 +484,7 @@ def languages(text: str) -> list[str]:
         return []
     outcome: dict[str, tuple[int, str]] = {}
     rank = {"Muttersprache, Pflicht": 4, "Pflicht": 3, "von Vorteil": 2, "nicht nötig": 1, "erwähnt": 0}
-    for sentence in _sentences(text):
+    for sentence, below_a_wish in [(s, False) for s in _sentences(demanded(text))] + [(s, True) for s in _sentences(wishes(text))]:
         if not ABOUT_SKILLS.search(sentence):
             continue
         named = [name for name, pattern in LANGUAGE_PATTERNS.items() if pattern.search(sentence)]
@@ -486,7 +495,7 @@ def languages(text: str) -> list[str]:
             at = LANGUAGE_PATTERNS[name].search(sentence)
             if re.search(r"(englisch|english)[- ]?(sprachig\w*|speaking)\s+(kund|customer)", sentence, I):
                 continue
-            if ADVANTAGE.search(sentence):
+            if ADVANTAGE.search(sentence) or below_a_wish:
                 kind = "von Vorteil"
             elif NOT_NEEDED.search(sentence):
                 kind = "nicht nötig"

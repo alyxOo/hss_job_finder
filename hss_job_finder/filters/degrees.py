@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import re
 
+from ..clauses import demanded, wishes
 from .base import I
 
 # Wörter, die einen verlangten Abschluss anzeigen, in den Sprachen der Anzeigen
@@ -25,8 +26,8 @@ DEGREE_WORD = re.compile(
     r"\b\w{0,24}studium\b(?!\s+generale)|\b\w{0,12}studienabschl[uü]ss\w{0,3}\b|\b(?:fach)?hochschulabschl[uü]ss\w{0,3}\b|"
     r"\buniversitätsabschl[uü]ss\w{0,3}\b|\bhochschul(?:aus)?bildung\b|\b(?:uni|fh)[-/ ](?:fh-)?abschluss\b|\bakademische\w{0,2}\s+(?:abschluss|ausbildung|grad|hintergrund)\b|"
     # nicht "sechs Monate nach Abschluss des Bewerbungsverfahrens" aus dem Datenschutzhinweis
-    r"\babschluss\b(?!\s+(?:des|der|eines|dieses|ihres)\s+(?:\w+\s+)?\w*(?:verfahren|prozess|vertr[aä]g|gespräch|projekt|phase|arbeiten|auswahl|lehrg[aä]ng))(?!\s*,\s+(?:[\w-]+,?\s+){1,5}?von\s+\w*(?:vertr[aä]g|vereinbarung))|\bbachelor\w{0,12}(?:['’´]s)?|\bmaster(?:abschluss|studium|grad|diploma|['’´]s)\b|\bmaster(?=\s+(?:in\s+[A-ZÄÖÜ]|[12]\b|en\s))|\bmagister\b|\bdiplom\b|\bstudiengangs?\b|\bstudienrichtung\b|"
-    r"\bdegrees?\b(?!\s+(?:of\s+(?!arts\b|science\b|bachelor|master)|celsius))|\bundergraduate\b|\bgraduated?\s+(?:in|of)\b|\b(?:BA|BSc|MA|MSc)\b(?=\s+(?:in|degree|or)\b)|"
+    r"\babschluss\b(?!\s+(?:des|der|eines|dieses|ihres)\s+(?:\w+\s+)?\w*(?:verfahren|prozess|vertr[aä]g|gespräch|projekt|phase|arbeiten|auswahl|lehrg[aä]ng|ausbildung|probezeit|schulung|einarbeitung))(?!\s*,\s+(?:[\w-]+,?\s+){1,5}?von\s+\w*(?:vertr[aä]g|vereinbarung))|\bbachelor\w{0,12}(?:['’´]s)?|\bmaster(?:abschluss|studium|grad|diploma|['’´]s)\b|\bmaster(?=\s+(?:in\s+[A-ZÄÖÜ]|[12]\b|en\s))|\bmagister\b|\bdiplom\b|\bstudiengangs?\b|\bstudienrichtung\b|"
+    r"(?<!\bdual )(?<!\bjoint )(?<!\bdouble )\bdegrees?\b(?!\s+(?:of\s+(?!arts\b|science\b|bachelor|master)|celsius|students?\b))|\bundergraduate\b|\bgraduated?\s+(?:in|of)\b|\b(?:BA|BSc|MA|MSc)\b(?=\s+(?:in|degree|or)\b)|"
     r"\bdiploma\s+(?:in|di)\b|\bqualification\s+in\b|"
     r"\bdipl[ôo]m(?:e|é|ée|és|ées)\b|(?<!driving )\blicence\b(?=\s+(?:en|de|professionnelle|\d|ou|,|d['’]))|\bbac\s?\+\s?\d|\bformation\s+(?:sup[ée]rieure|universitaire|en(?!\s+(?:ligne|lien|alternance|présentiel|distanciel|interne|continu|cours)\b)|de\s+niveau)\b|\b[ée]tudes\s+(?:sup[ée]rieures|en|de)\b|"
     r"\blicenciad[oa]s?\b|\blicenciatura\b|\bgrado\s+(?:en|universitario)\b|\btitulaci[óo]n\b|\btitulad[oa]\b|\bgraduad[oa]\s+en\b|\bestudios\s+(?:en|de|superiores)\b|\bformaci[óo]n\s+(?:en|acad[ée]mica|universitaria)\b|"
@@ -44,7 +45,7 @@ SELF_DESCRIPTION = re.compile(r"\bstudierende\w{0,2}\b[^.]{0,40}\b(?:bachelor|ma
 ASKED = re.compile(r"abgeschlossen|erfolgreich|voraus|verfüg|mitbring|\babschluss\b|\bcompleted\b|\brequired\b|\bholds?\b", I)
 # "Als förderlich werden die Fachrichtungen Rechtswissenschaften (u.a. Diplom-Juristinnen ...) angesehen": kein verlangtes Fach
 ONLY_HELPS = re.compile(r"\bförderlich\b", I)
-SENTENCE_END = re.compile(r"[!?;•·▪✓✔\n]|(?<!\bB)(?<!\bM)(?<!\bA)(?<!\bz)(?<!\bz\.\sB)(?<!\bu)(?<!\bo)(?<!\bd)(?<!\bDr)(?<!\bdr)(?<!\bbzw)(?<!\bggf)(?<!\binkl)(?<!\bca)(?<!\bAbs)(?<!\bDipl)(?<!\bIng)(?<!\binsb)(?<!\bevtl)(?<!\bbspw)(?<!\bmind)(?<!\bSc)(?<!\be)(?<!\bi)(?<!\bu\.a)(?<!\b\d)\.(?=\s|$)|\s[*–-]\s|"
+SENTENCE_END = re.compile(r"[!?;•·▪✓✔\n]|(?<!\bB)(?<!\bM)(?<!\bA)(?<!\bz)(?<!\bz\.\sB)(?<!\bu)(?<!\bo)(?<!\bd)(?<!\bDr)(?<!\bdr)(?<!\bbzw)(?<!\bggf)(?<!\binkl)(?<!\bca)(?<!\bAbs)(?<!\bDipl)(?<!\buniv)(?<!\bpäd)(?<!\bkaufm)(?<!\bwiss)(?<!\bstaatl)(?<!\bIng)(?<!\binsb)(?<!\bevtl)(?<!\bbspw)(?<!\bmind)(?<!\bSc)(?<!\be)(?<!\bi)(?<!\bu\.a)(?<!\b\d)\.(?=\s|$)|\s[*–-]\s|"
                           # ein neues Verb: "ein medizinisches Studium abgeschlossen und verfügst optimalerweise über ein Volontariat"
                           r"\bund\s+(?=(?:verfügst|verfügen|bringst|bringen|(?:hast|haben)\s+(?:bereits|idealerweise|optimalerweise|erste))\b)")
 BEFORE, AFTER = 70, 190
@@ -66,6 +67,8 @@ LING_NEAR = re.compile(
     r"\b(?:modern|foreign|applied)\s+languages?\b|\blanguages?\s+(?:degree|studies)\b|\bdegree\s+in\s+(?:\w+(?:,|/|\s+or|\s+and)\s+){0,3}languages?\b|fremdsprach\w{0,14}|\bneuphilolog\w{0,4}|"
     r"\b(?:fach|fächer)\w{0,2}\s+(?:\w+(?:,|/|\s+und|\s+oder)\s*){0,3}(?:spanisch|französisch|englisch|italienisch|russisch|portugiesisch|niederländisch|polnisch|latein)\b(?!kennt|\s+kennt)|"
     r"\b(?:licence|master|dipl[ôo]me|formation|[ée]tudes)\s+(?:d['’]|en\s+)allemand\w{0,2}\b|[üu]bersetz\w{0,14}|dolmetsch\w{0,12}|\btranslation\b|\btranslation\s+studies|\binterpreting\b|literaturwissenschaft\w{0,4}|\bliterature\b|\bliterary\b|kulturwissenschaft\w{0,4}|"
+    # "Studium mit kaufmännischem, sprachlichem oder touristischem Hintergrund"
+    r"\bsprachlich\w*\s+(?:[\w/-]+\s+){0,4}?(?:hintergrund|anteil\w*|ausrichtung|schwerpunkt|studium|studiengang|studienfach|bereich|fachrichtung|abschluss|ausbildung)\b|"
     r"\btraducci[óo]n\b|\btraduction\b|\btraduzione\b|\bvertal\w{0,5}|\bletras\b|\blettres\b|\blettere\b|\blingue\b|\bidiomas\b|\blangues?\b|\bhumanidades\b|"
     # "Kultur- oder Medienwissenschaften" (30.12.2026)
     r"\b(?:kultur|literatur)-\s?(?:,|und|oder|/|bzw\.?|&)[\w\s,/&.-]{0,50}wissenschaft\w{0,3}|"
@@ -163,7 +166,7 @@ def _evidence(listed: str, subject: re.Match | None) -> str:
     """Höchstens 200 Zeichen. Steht das Fach weiter hinten, bleiben der Anfang und die Umgebung des Fachs."""
     text = re.sub(r"\s+", " ", listed).strip(" -*:,")
     if not subject or subject.group(0) in text[:200]:
-        return text[:200]
+        return text if len(text) <= 200 else text[:200].rsplit(" ", 1)[0]
     at = text.index(subject.group(0)) if subject.group(0) in text else 200
     return f"{text[:100].rsplit(' ', 1)[0]} … {text[max(100, at - 40):at + 55].split(' ', 1)[-1]}"[:200]
 
@@ -212,13 +215,23 @@ def _firmness(before: str, after: str, listed: str, subject: re.Pattern) -> str:
 def degree_asked(text: str, field: str = "ling") -> tuple[str, str, str]:
     """Art des verlangten Abschlusses ("own", "near", "soft", "other", "any", ""), die Textstelle dazu und bei "soft" und "other", wie fest das Fach
     verlangt wird."""
+    asked = _asked_in(demanded(text), field)
+    # Unter "Wünschenswert:" zählt das eigene oder ein nahes Fach, ein anderes ist nur gewünscht
+    wish = _asked_in(wishes(text), field)
+    if RANK[wish[0]] > max(RANK[asked[0]], RANK["any"]):
+        return (*wish[:2], "wish" if wish[0] in ("soft", "other") else wish[2])
+    return asked
+
+
+def _asked_in(text: str, field: str) -> tuple[str, str, str]:
     own, near, soft = FIELDS[field]
     best = ("", "", "")
-    text = INSERTED.sub(r" (\1) ", text or "")
+    text = INSERTED.sub(r" (\1) ", text)
     for m, after, span in asked_degrees(text):
         before, subject = span[:len(span) - len(after)], None
         named, below, instead = _subjects(text, m)
-        listed, close = f"{before}{named} {below}", f"{before}{named[:AFTER]} {below}"
+        short = named if len(named) <= AFTER else named[:AFTER].rsplit(" ", 1)[0]
+        listed, close = f"{before}{named} {below}", f"{before}{short} {below}"
         if subject := own.search(listed):
             kind = "own"
         elif subject := near.search(listed):
