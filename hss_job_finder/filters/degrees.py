@@ -80,7 +80,7 @@ LING_SOFT = re.compile(
     r"kommunikation\w{0,16}|\bmedien\w{0,16}|journalis\w{0,5}|publizist\w{0,3}|\bcommunicati\w{0,4}|\bmedia\b|\benglish\b|\beducation\b|" + PEDAGOGY + r"|\bpédagog\w{0,5}|"
     r"erziehungswissenschaft\w{0,4}|bildungswissenschaft\w{0,4}|erwachsenenbildung|\bdidakti\w{0,3}|instructional\s+design|sozialwissenschaft\w{0,4}|social\s+sciences?|"
     r"technische\w{0,2}\s+(?:redak\w+|kommunikation|dokumentation)|technical\s+(?:writing|communication)|creative\s+writing|\bpublishing\b|\bverlagsw\w{0,8}|buchwissenschaft\w{0,4}|"
-    r"bibliothek\w{0,14}|\bperiodismo\b|comunicaci[óo]n|journalisme|giornalismo|comunicazione|communicatie|journalistiek|comunica[çc][ãa]o|jornalismo", I)
+    r"\bperiodismo\b|comunicaci[óo]n|journalisme|giornalismo|comunicazione|communicatie|journalistiek|comunica[çc][ãa]o|jornalismo", I)
 # Geographie als Fach. "Geographische Informationssysteme" oder "geographische Daten" sind eine Aufgabe, kein Studium.
 GEOGRAPHY = r"geogra(?:ph|f)(?!isch\w{0,2}\s+(?:informations|daten|karten|lage|gebiet|region|verteil|analys|auswert|einheit|grenz))\w*"
 GEO_OWN = re.compile(GEOGRAPHY + r"|\b\w{0,8}raumwissenschaft\w{0,4}|raumforschung|\burban\s+studies\b|stadtforschung", I)
@@ -97,7 +97,7 @@ OTHER = re.compile(
     r"betriebswirt\w{0,10}|\bbwl\b|\bvwl\b|wirtschaft\w{0,18}|kaufmänn\w{0,4}|\bmarketing\b|\bvertrieb\b|\binformati(?:k|cs|on)\w{0,10}|\bcomputer\b|software|\btechni\w{0,8}|\bmint\b|"
     r"ingenieur\w{0,14}|engineer\w{0,4}|\bscience\b|naturwissenschaft\w{0,6}|\bbiolog\w{0,3}|chemi\w{0,5}|physi\w{0,3}|mathemat\w{0,4}|medi[zc]in\w{0,4}|medical|pharma\w{0,5}|\blife\s+science|"
     r"[ée]cole\s+de\s+commerce|m[ée]canique|[ée]lectronique|\bjura\b|\bjurist\w{0,5}|rechtswissenschaft\w{0,4}|\blaw\b|\bdroit\b|\bderecho\b|\bbusiness\b|\bfinance\b|\baccounting\b|\bdesign\b|gestaltung|\bgrafik\w{0,6}|maschinenbau|elektrotechnik|bauwesen|"
-    r"psycholog\w{0,3}|sozialarbeit|soziale\w?\s+arbeit|" + SPECIAL_PEDAGOGY + r"|\bsport\w{0,12}|\bmusik\w{0,12}|\bkunst\w{0,12}|\bhistory\b|\bgeschichte\b|architekt\w{0,3}", I)
+    r"bibliothek\w{0,14}|informationswissenschaft\w{0,3}|psycholog\w{0,3}|sozialarbeit|soziale\w?\s+arbeit|" + SPECIAL_PEDAGOGY + r"|\bsport\w{0,12}|\bmusik\w{0,12}|\bkunst\w{0,12}|\bhistory\b|\bgeschichte\b|architekt\w{0,3}", I)
 # Der Abschluss ist an ein Fach gebunden ("Studium der ...", "degree in ..."), das in keiner Liste steht
 BOUND = re.compile(r"^\W{0,3}(?:\([^)]{0,60}\)\s*)?(?:[12]\s+(?:ou\s+(?:master\s+)?[12]\s+)?)?(?:in|im|der|des|of|en|em|fachrichtung|im\s+bereich|mit\s+(?:schwerpunkt|fachbezug))\s+(?!any\b|a\s+relevant|a\s+related|one\s+of|"
                    r"eine[rmn]?\s+(?:für\s+die\s+[\w-]+\s+)?(?:relevanten|geeigneten|vergleichbaren|einschlägigen|beliebigen)|allen?\b|verschieden|jeweilig|"
@@ -176,11 +176,22 @@ def _sentence_before(text: str, pos: int) -> str:
     return SENTENCE_END.split(text[max(0, pos - 250):pos])[-1] or ""
 
 
+# "Betreuung der Bachelorstudierenden", "Sie bearbeiten Masterprüfungsangelegenheiten": Der Abschluss ist Gegenstand der Arbeit
+A_TASK = re.compile(
+    r"^\W*(?:(?:sie|du)\s+(?:bearbeite|betreue|berate|berätst|organisier|unterstütz|koordinier|pfleg|erstell|prüf|verwalte|begleite)\w*|"
+    r"(?:die\s+)?(?:betreuung|beratung|bearbeitung|pflege|organisation|unterstützung|koordination|koordinierung|mitarbeit|verwaltung|erstellung|durchführung|vorbereitung|weiterentwicklung|begleitung|abwicklung)\b)", I)
+# "Bei ausländischem Hochschulabschluss bitten wir um ...", "Hochschulabschlüsse außerhalb der EU"
+DEGREE_FROM_ABROAD = re.compile(r"\bausländische\w*\s+$", I)
+ABROAD = re.compile(r"^\s+(?:außerhalb|im\s+ausland|aus\s+dem\s+ausland)\b", I)
+
+
 def asked_degrees(text: str):
     """Die Stellen, an denen die Anzeige einen Abschluss verlangt: Treffer, Text danach und der ganze Satzteil."""
     for m in DEGREE_WORD.finditer(text or ""):
         before, after = _window(text, m)
         span = f"{before}{m.group(0)}{after}"
+        if A_TASK.search(_sentence_before(text, m.start())) or DEGREE_FROM_ABROAD.search(before) or ABROAD.search(after):
+            continue
         if not NOT_ASKED.search(before) and (ASKED.search(span) or not SELF_DESCRIPTION.search(span)):
             yield m, after, span
 

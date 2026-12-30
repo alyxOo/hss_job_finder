@@ -522,8 +522,9 @@ def _choose(postings: list[Job], net: Net, store: dict, today: date, max_new: in
     # sperren nach einer festen Zahl von Abrufen. Vorher gingen die vielen Geisteswissenschafts-Kandidaten vor,
     # und die DaF-Anzeigen derselben Seite kamen nie an die Reihe.
     # Kulturgeographie wie Linguistik: ihre Stellen erscheinen erst mit gelesener Anzeige (rules.py)
-    again = {id(s) for s in new if (entry := store.get(s.key)) and _current(entry) and entry.get("read")}
-    new.sort(key=lambda s: (id(s) in again, 0 if "daf" in s.areas else 1 if "linguistics" in s.areas or any(a.startswith("geo") or a == "geography" for a in s.areas) else 2))
+    again = {id(s): entry["v"] for s in new if (entry := store.get(s.key)) and _current(entry) and entry.get("read")}
+    # Nach alten Regeln gelesen: der älteste Stand zuerst, sonst liest jeder Lauf dieselben Anzeigen noch einmal
+    new.sort(key=lambda s: (again.get(id(s), 0), 0 if "daf" in s.areas else 1 if "linguistics" in s.areas or any(a.startswith("geo") or a == "geography" for a in s.areas) else 2))
     # Je Seite höchstens max_per_host neue Anzeigen pro Lauf, der Rest folgt in den nächsten Läufen
     taken: dict[str, int] = {}
     limited = []

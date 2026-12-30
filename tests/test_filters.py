@@ -1233,3 +1233,11 @@ def test_volunteers_stay_out(title):
 def test_lectors_of_other_languages_at_universities(source, title, kept):
     s = Job(source=source, title=title, url="u")
     assert bool(F.score(s, [], F.AREAS)) is kept
+
+
+def test_a_school_in_germany_does_not_teach_german():
+    """Tes, 30.12.2026: "in Germany" im Titel, verlangt wird Englisch als Muttersprache."""
+    teacher = Job(source="Tes", title="Teaching Assistant / Educator for Secondary School in Germany", url="u")
+    assert not F.score(teacher) or "daf" not in teacher.areas
+    for title in ("Teaching Assistant – German (Secondary School) | Germany", "Modern Languages Teacher: French, Italian, German"):
+        assert F.score(Job(source="Tes", title=title, url="u"))

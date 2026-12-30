@@ -231,6 +231,9 @@ def _daf(posting: Job, title: str) -> int | None:
     if posting.source.startswith("Lehrer weltweit") and not has_german \
             and not re.search(r"Fächer:[^.]*\b(deutsch|daf|daz)", posting.context, I):
         return None
+    # Tes findet mit "German" auch Schulen "in Germany" ("Teaching Assistant / Educator for Secondary School in Germany")
+    if posting.source == "Tes" and not has_german and not re.search(r"\blanguages?\b|\bmfl\b", title, I):
+        return None
     strong_title = _hits(STRONG, title) or int(teaches_german(subject_title))
     strong_context = _hits(STRONG, SEARCH_NOTE.sub(" ", posting.context))
     weak = _hits(WEAK, title)

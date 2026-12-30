@@ -82,3 +82,14 @@ def test_the_review_holds_long_ads_to_the_end(tmp_path):
     cli.write_review([ad], tmp_path / "review.jsonl.gz")
     with gzip.open(tmp_path / "review.jsonl.gz", "rt", encoding="utf-8") as f:
         assert json.loads(f.readline())["text"].endswith("Volontariat")
+
+
+def test_the_oldest_readings_are_renewed_first():
+    """Nach einer neuen Regel las jeder Lauf dieselben 600 Anzeigen der Arbeitsagentur noch einmal, und 400 blieben auf dem alten Stand (30.12.2026)."""
+    ads = [ad(url=f"https://example.org/{n}", areas=["humanities"]) for n in range(4)]
+    versions = [details.CACHE_VERSION - 1, details.CACHE_VERSION - 1, details.USABLE_SINCE, details.CACHE_VERSION - 1]
+    store = {s.key: stored(v=v) for s, v in zip(ads, versions)}
+    never_read, teaching = ad(url="https://example.org/neu", areas=["humanities"]), ad(url="https://example.org/daf", areas=["daf"])
+    store[teaching.key] = stored(v=details.CACHE_VERSION - 1)
+    picked, _ = details._choose([*ads, teaching, never_read], NoNet(), store, TODAY, max_new=3, max_per_host=10)
+    assert [s.url.rsplit("/", 1)[-1] for s in picked] == ["neu", "2", "daf"]

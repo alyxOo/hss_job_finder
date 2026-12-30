@@ -335,3 +335,23 @@ def test_the_proof_ends_with_a_whole_word():
             "Tourismusmanagement, Eventmanagement, Kommunikationsdesign und Mediengestaltung")
     proof = degree_match(text, "ling")[1]
     assert len(proof) <= 200 and proof.split()[-1].strip(",") in text.replace(",", " ").split()
+
+
+@pytest.mark.parametrize("text, kind", [
+    # Prüfungsämter und Studienbüros, 30.12.2026: Bachelor und Master sind dort der Gegenstand der Arbeit
+    ("• Betreuung und Pflege der Homepage sowie der Social-Media-Kanäle der Studienrichtung", ""),
+    ("• Unterstützung der Lehrenden in Zusammenarbeit mit dem International Office, sowie bei Bachelor- und Masterangelegenheiten (z. B. Zulassungen und Abgabe von Abschlussarbeiten)", ""),
+    ("Sie bearbeiten Bachelor- und Masterprüfungsangelegenheiten, indem Sie Bescheide und Abschlussunterlagen erstellen", ""),
+    ("• Beratung der Studierenden bis zum erfolgreichen Studienabschluss", ""),
+    # Hinweis zu ausländischen Zeugnissen
+    ("Sollten Sie Hochschulabschlüsse außerhalb der EU absolviert haben, reichen Sie bitte die deutsche Übersetzung und die Bewertung der Zentralstelle für ausländisches Bildungswesen (ZAB) ein.", ""),
+    ("Bei ausländischem Hochschulabschluss bitten wir um Vorlage der Feststellung der Vergleichbarkeit durch die ZAB.", ""),
+    # verlangt
+    ("• abgeschlossenes Studium (bei ausländischen Abschlüssen mit Anerkennung durch die ZAB) der Germanistik", "near"),
+    ("• Abgeschlossenes Bachelor- oder Masterstudium der Linguistik", "own"),
+    ("Sie betreuen gern Studierende. Sie haben ein Studium der Betriebswirtschaft abgeschlossen", "other"),
+    # Bibliothekswesen ist ein eigener Beruf
+    ("• Abgeschlossenes Hochschulstudium (Bachelor) im Bereich der Bibliotheks- oder Informationswissenschaften, oder vergleichbare Qualifikation", "other"),
+])
+def test_the_work_itself_is_no_degree_asked(text, kind):
+    assert degree_match(text, "ling")[0] == kind
