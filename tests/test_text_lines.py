@@ -92,3 +92,9 @@ def test_the_proof_is_the_sentence_that_asks_for_it():
     assert found["Master/Staatsexamen"] == "Abgeschlossenes Masterstudium der Linguistik" and found["Führerschein"] == "Führerschein der Klasse B"
     licence = qualifications.asked(text)["Prüferlizenz"]
     assert "gültige Prüferlizenz telc" in licence and len(licence) <= 200
+
+
+def test_items_with_empty_lines_between_them_are_one_list():
+    """EURES liefert jeden Listenpunkt als eigene Liste (30.12.2026)."""
+    from hss_job_finder.model import normalize_lines
+    assert normalize_lines("Profil:\n\n• a\n\n\n• b\n\n- c\n\nWir bieten:\n\n• d") == "Profil:\n\n• a\n• b\n• c\n\nWir bieten:\n\n• d"

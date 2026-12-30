@@ -98,3 +98,25 @@ def test_a_pdf_keeps_its_headings_and_lists():
 ])
 def test_wrapped_lines_of_a_pdf_belong_together(text, lines):
     assert len(details.lines_of_pdf(text).split("\n")) == lines
+
+
+def test_a_section_without_text_does_not_take_the_next_job(tmp_path):
+    """Deuko Hannover, 30.12.2026: Unter der DaF-Stelle stand nichts, gleich dahinter fett gedruckt eine andere. Ihre Anforderungen galten für beide."""
+    html = """<main><h2>Daf-/ DaZ-Lehrkraft mit BAMF-Zulassung</h2><p><strong>Jobcoach (m/w/d) für AVGS-Maßnahmen</strong></p>
+      <p>Wir erwarten ein Studium der Psychologie mit Ausbildereignung (AEVO) und fundierte Erfahrung im Coaching.</p></main>"""
+    job = next(s for s in read(tmp_path, html) if "DaZ-Lehrkraft" in s.title)
+    assert job.description == ""
+
+
+def test_a_search_in_the_running_text_ends_before_the_next_job():
+    """Lernstudio Wattenscheid, 30.12.2026"""
+    html = """<main><p>Für unsere Integrationskurse suchen wir Dozenten/innen (m/d/w) mit BAMF-Zulassung.</p><ul><li>Freude am Unterrichten</li></ul>
+      <h3>Nachhilfelehrer (m/d/w) für alle Fächer</h3><p>Wer ein abgeschlossenes Lehramtsstudium hat, ist bei uns richtig.</p></main>"""
+    wanted = career_pages.wanted_in_text(html, "https://x.de/jobs", "X")
+    assert "Freude am Unterrichten" in wanted.description and "Lehramtsstudium" not in wanted.description
+
+
+def test_the_own_title_repeated_in_the_text_is_no_next_job():
+    text = "Lehrkraft Deutsch als Fremdsprache (m/w/d) - Festanstellung\n\nFür unsere Kurse\n\n• eine Kollegin (m/w/d) mit Humor\n\nBuchhalter (m/w/d)\n\nZahlen"
+    assert pages.until_next_job(text, "Lehrkraft Deutsch als Fremdsprache (DaF) (m/w/d)") == (
+        "Lehrkraft Deutsch als Fremdsprache (m/w/d) - Festanstellung\n\nFür unsere Kurse\n\n• eine Kollegin (m/w/d) mit Humor")

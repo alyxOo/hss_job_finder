@@ -25,9 +25,10 @@ LINE_BULLET = re.compile("^[-–—*·•▪■●○◦‣➢➤►▶→✓✔
 
 
 def normalize_lines(text: str) -> str:
-    """Wie normalize_text, aber Zeilen und Listenpunkte bleiben. Jeder Listenpunkt beginnt mit "• "."""
+    """Wie normalize_text, aber Zeilen und Listenpunkte bleiben. Jeder Listenpunkt beginnt mit "• ", zwischen zwei Punkten steht keine leere
+    Zeile."""
     lines = [LINE_BULLET.sub("• ", normalize_text(line)) for line in (text or "").splitlines()]
-    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    return re.sub(r"(?m)^(•.*)\n\n(?=•)", r"\1\n", re.sub(r"\n{3,}", "\n\n", "\n".join(lines))).strip()
 
 
 EMPLOYER_LABEL = re.compile(r"^(?:(?:premium|neu|top)\s+)*arbeitgeber:\s*", re.I)

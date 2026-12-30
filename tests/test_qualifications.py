@@ -19,7 +19,6 @@ def names(text, title=""):
     "Eine abgeschlossene Berufsausbildung (Verwaltung, Kauffrau/-Kaufmann oder in verwandten Bereichen) sowie gute MS-Office-Kenntnisse",
     "Eine abgeschlossene kaufmännische oder IT-nahe Berufsausbildung, ausgeprägte Service- und Kundenorientierung.",
     "* Sie verfügen über eine abgeschlossene kaufmännische Berufsausbildung und fundierte Erfahrung im Bereich der selbstständigen Büroorganisation.",
-    "* Du hast mindestens eine kaufmännische Ausbildung (z. B. als Kauffrau/-mann für Veranstaltungen oder Büromanagement)\n* Teamgeist",
     "* Abgeschlossene technische oder kaufmännische Ausbildung mit gutem technischem Grundverständnis\n* Studierende sind willkommen, uns zu besuchen",
 ])
 def test_vocational_training_that_only_a_training_fulfils(text):
@@ -462,3 +461,37 @@ def test_experience_that_belongs_to_the_other_way(text, asked):
 def test_when_no_experience_is_needed(text, asked):
     from hss_job_finder.experience import experience
     assert experience(text) == asked
+
+
+def test_german_studies_replace_a_training_in_education():
+    """ibu Neubrandenburg, 30.12.2026: Neben der Sprachpädagogik genügt auch ein Studium der Germanistik."""
+    from hss_job_finder import qualifications
+    assert not qualifications.asked("• Abgeschlossene pädagogische Ausbildung oder Studium (z. B. Erwachsenenbildung, Sprachpädagogik, Germanistik, Lehramt oder vergleichbar)", "Dozent:in DaF")
+    assert "pädagogische Ausbildung" in qualifications.asked("• Abgeschlossene pädagogische Ausbildung oder ein Studium im Bereich Kindheitspädagogik/Erziehungswissenschaften", "Sprachförderkraft")
+
+
+@pytest.mark.parametrize("text", [
+    # Museen, 30.12.2026: Die Ausbildung ist nur einer der Wege
+    "• Hochschulabschluss in Kultur- oder Kunstwissenschaften oder\n• Sonstige Beschäftigte, die gleichwertige Fähigkeiten nachweisen. Hierunter fallen insbesondere Bewerber:innen mit einer abgeschlossenen mindestens dreijährigen Berufsausbildung im Handwerk",
+    "• Studierende einer sozialwissenschaftlichen Fachrichtung (z.B. Lehramt, Soziologie) und/oder abgeschlossene Berufsausbildung im Kulturbereich",
+])
+def test_a_training_as_one_of_the_ways(text):
+    from hss_job_finder import qualifications
+    assert not qualifications.asked(text, "Kulturvermittler:in")
+
+
+@pytest.mark.parametrize("text, name", [
+    # Volkshochschulen und eine Akademie, 30.12.2026: Etwas Vergleichbares genügt, die Stelle gehört nicht unter "Passt eher nicht"
+    ("• Kaufmännische Ausbildung oder vergleichbar", "Berufsausbildung oder Vergleichbares"),
+    ("• Abgeschlossene Berufsausbildung zum/zur Verwaltungsfachangestellte/n oder ähnlich", "Berufsausbildung oder Vergleichbares"),
+    ("• Abgeschlossene kaufmännische oder vergleichbare Ausbildung", "Berufsausbildung oder Vergleichbares"),
+    ("• Du hast mindestens eine kaufmännische Ausbildung (z. B. als Kauffrau für Veranstaltungen)", "Berufsausbildung oder Vergleichbares"),
+    ("• Eine abgeschlossene kaufmännische Ausbildung\n• Quereinsteiger*innen sind bei uns auch herzlich willkommen", "Berufsausbildung oder Vergleichbares"),
+    ("Das wünschen wir uns (im Idealfall):\n\n• Kaufmännische Ausbildung", None),
+    ("Das wünschen wir uns:\n\n• Kaufmännische Ausbildung", "Berufsausbildung"),
+    ("• Eine abgeschlossene kaufmännische Berufsausbildung", "Berufsausbildung"),
+    ("• Abgeschlossene kaufmännische Berufsausbildung und Erfahrung in einer ähnlichen Einrichtung", "Berufsausbildung"),
+])
+def test_a_training_or_something_similar(text, name):
+    from hss_job_finder import qualifications
+    assert [x for x in qualifications.asked(text, "Mitarbeit im Büro") if "usbildung" in x] == ([name] if name else [])

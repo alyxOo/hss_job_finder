@@ -207,7 +207,7 @@ ONLY_WISHED = re.compile(r"\b(?:idealerweise|am\s+besten|im\s+idealfall|vorzugs?
                          r"preferibil?mente|preferiblemente|bij\s+voorkeur)\b", I)
 # Auch etwas Vergleichbares genügt, oder die Fächer stehen nur als Beispiele da
 SOMETHING_SIMILAR = re.compile(
-    r"\babitur\s*(?:/|oder)|\boder\s+(?:haben|hast|verfügen|verfügst)\b|vergleichbar|ähnlich|gleichwertig|\bverwandt|angrenzend|\bo\.\s?ä\b|\bz\.\s?b\b|beispielsweise|zum\s+beispiel|\betwa\b|\bbspw\b|\bu\.\s?a\.|\boder\s+(?:eine?r?\s+)?andere|"
+    r"\babitur\s*(?:/|oder)|\boder\s+(?:haben|hast|verfügen|verfügst|bringen|bringst)\b|vergleichbar|ähnlich|gleichwertig|\bverwandt|angrenzend|\bo\.\s?ä\b|\bz\.\s?b\b|beispielsweise|zum\s+beispiel|\betwa\b|\bbspw\b|\bu\.\s?a\.|\boder\s+(?:eine?r?\s+)?andere|"
     r"\b(?:related|similar|equivalent|comparable)\b|\brelevant\s+(?:field|discipline|degree|subject)|\bsuch\s+as\b|\be\.\s?g\b|équivalent|similaire|\bconnexe|\bsimilares\b|\baf[íi]n(?:es)?\b|\baffin[ei]\b|\bequipollent|"
     r"vergelijkba|gelijkwaardig|soortgelijk|bijvoorbeeld|\bzoals\b|par\s+exemple|por\s+ejemplo|ad\s+esempio", I)
 

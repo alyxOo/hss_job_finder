@@ -366,3 +366,12 @@ def test_the_work_itself_is_no_degree_asked(text, kind):
 ])
 def test_graduates_have_a_degree(text, kind):
     assert degree_match(text, "ling")[0] == kind
+
+
+def test_technical_understanding_instead_of_a_degree():
+    """Volontariat zum technischen Redakteur, 30.12.2026: Ein gutes technisches Verständnis genügt."""
+    from hss_job_finder import requirements
+    text = "• Du bist Diplom-Ingenieur (m/w/d), Naturwissenschaftler (m/w/d) oder Techniker (m/w/d) oder bringst ein gutes technisches Verständnis mit"
+    assert degree_match(text, "ling")[0] != "other" or degree_asked(text, "ling")[2] in ("similar", "wish")
+    assert "Master/Staatsexamen" not in requirements.requirements(text)
+    assert "Master/Staatsexamen" in requirements.requirements("• Diplom oder Master in Germanistik und ein gutes technisches Verständnis")

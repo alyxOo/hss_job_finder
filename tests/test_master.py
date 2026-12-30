@@ -175,6 +175,11 @@ def test_an_equal_degree_is_still_a_master(text):
     ("• abgeschlossenes Studium (MA/BA)", False),
     ("Wir sind ein Verlag mit 200 MA und suchen Verstärkung für unser Lektorat", False),
     ("Location: Boston, MA. Bachelor's degree in Linguistics", False),
+    # Flying Teachers, 30.12.2026: Ein Bachelor genügt laut demselben Listenpunkt
+    ("• Abgeschlossenes Lehramtsstudium oder Masterabschluss bevorzugt; Bewerbungen mit Bachelorabschluss sind ebenfalls willkommen", False),
+    ("• Masterabschluss bevorzugt", False),
+    ("• Masterabschluss in Linguistik; Erfahrung bevorzugt", True),
+    ("• ein abgeschlossenes wissenschaftliches Hochschulstudium bevorzugt im Bereich Journalismus", True),
 ])
 def test_the_short_form_of_the_masters_degree(text, asked):
     assert (MASTER in req.requirements(text)) is asked

@@ -125,7 +125,7 @@ BACHELOR_ENOUGH = re.compile(r"mindestens\s+(?:auf\s+)?(?:\w+\s+){0,2}bachelor|\
 # der Liste ist eine Möglichkeit, bis ein "und" vor dem nächsten Punkt sie beendet
 ALTERNATIVES = re.compile(r"\baus\s+(?:einem\s+)?de[nrm]\s+(?:folgenden\s+)?(?:bereich|fach|fäch|richtung|disziplin)\w*[^.:*•]{0,40}:|"
                           r"\bein(?:e[rsmn]?)?\s+der\s+(?:unten\s+)?(?:folgenden|genannten)\b[^.:*•]{0,60}:|\b(?:one|any)\s+of\s+the\s+following\b[^.:*•]{0,60}:", I)
-ALTERNATIVES_END = re.compile(r"\bund\s*[*•·;\n]|\band\s*[*•·;\n]|\n\s*\n|\b(?:wir\s+bieten|ihre\s+aufgaben|we\s+offer)\b", I)
+ALTERNATIVES_END = re.compile(r"\bund\s*[*•·;\n]|\band\s*[*•·;\n]|\n\s*\n(?!\s*(?:[•*·–-]|oder\b|or\b))|\b(?:wir\s+bieten|ihre\s+aufgaben|we\s+offer)\b", I)
 ALTERNATIVES_CHARS = 700
 # "Hochschulstudium (Germanistik, DaF, DaZ Lehramt – 1. und 2. Staatsexamen oder Literaturwissenschaften ...)": eine
 # von mehreren Möglichkeiten
@@ -162,11 +162,13 @@ REFERENCE = re.compile(r"empfehlungsschreiben|gutachten|referenz\w*|recommendati
 # Hilfe beim Visum ist ein Angebot, keine Voraussetzung. Tes schreibt unter jede Anzeige einen Hinweis auf Visaregeln.
 PERMIT_HELP = re.compile(r"unterstütz\w*|behilflich|hilfe\s+bei|übernahme|übernehmen|assist\w*|support\w*|\bhelp\w*|"
                          r"may\s+apply|check\s+for\s+the\s+latest|not\s+responsible", I)
+# "Egal ob du dich im Lehramtsstudium befindest oder ...", "Masterabschluss bevorzugt"
+NOT_DEMANDED = re.compile(r"\begal,?\s+ob\b|(?:abschluss|studium|degree|examen|\bmaster)\w{0,3}\s+(?:[\w-]+\s+){0,3}bevorzugt\b(?!\s+(?:im|in|mit|aus|der|des)\b)", I)
 SKIP_WHEN = {
     "Promotion": (SOFT, PHD_CONTEXT, PHD_ALTERNATIVE, PHD_NOT_ASKED, REFERENCE, OFFER),
-    "Master/Staatsexamen": (SOFT, STUDENTS, BACHELOR_TOO, OFFER, STATE_EXAM_ALTERNATIVE),
+    "Master/Staatsexamen": (SOFT, STUDENTS, BACHELOR_TOO, OFFER, STATE_EXAM_ALTERNATIVE, NOT_DEMANDED),
     "Arbeitserlaubnis nötig": (SOFT, PERMIT_HELP),
-    "Lehramt/Lehrbefähigung": (SOFT, STUDENTS, OTHER_ROUTE),
+    "Lehramt/Lehrbefähigung": (SOFT, STUDENTS, OTHER_ROUTE, NOT_DEMANDED),
     "Grünes Diplom": (SOFT, re.compile(r"betreu|durchführung|erlangen|erfahren sie|auszubilden|bewerben sie sich", I)), "DaF/DaZ-Qualifikation": (SOFT,), "BAMF-Zulassung": (SOFT,), "Führerschein": (SOFT,), "eigenes Auto": (SOFT,),
 }
 
@@ -201,17 +203,23 @@ ONE_EXAMPLE = re.compile(r"\((?:z\.\s?b\.|zum\s+beispiel|beispielsweise|bspw\.?|
 NONE_NEEDED = re.compile(r"\b(?:keine?n?|ohne)\s+(?:\w+\s+){0,2}$|\bwithout\s+(?:\w+\s+){0,6}\(?$", I)
 # "wissenschaftliches Hochschulstudium DaF oder einen Hochschulabschluss in Germanistik oder ein 2. Staatsexamen": Der zweite Weg nennt keine Stufe
 ANOTHER_DEGREE = re.compile(r"\boder\s+(?:[•*–-]\s*)?ein(?:en|e|es)?\s+(?:abgeschlossene\w*\s+|erfolgreich\s+)*(?:fach)?hochschul(?:abschluss|studium)\b(?![^;•\n]{0,90}\b(?:master|magister|universit|staatsexamen))", I)
+# "Du bist Diplom-Ingenieur oder Techniker oder bringst ein gutes technisches Verständnis mit"
+JUST_A_SENSE = re.compile(r"\boder\s+(?:bringst|bringen|hast|haben|verfügst|verfügen)\s+(?:[\w-]+\s+){0,5}?(?:verständnis|interesse|affinität|begeisterung|talent)\b", I)
 CZECH_WISH = re.compile(r"^\W*(?:\w+\W+){0,3}výhod", I)
 
 
 def _no_master(sentence: str, start: int, end: int) -> bool:
     """Der ganze Satz lässt einen Bachelor zu, nennt den Master nur als Beispiel oder verneint ihn."""
     return bool(BACHELOR_TOO.search(NOT_A_BACHELOR.sub(" ", sentence)) or ONE_EXAMPLE.search(sentence[:start]) or NONE_NEEDED.search(sentence[:start])
-                or CZECH_WISH.search(sentence[end:]) or ANOTHER_DEGREE.search(sentence))
+                or CZECH_WISH.search(sentence[end:]) or ANOTHER_DEGREE.search(sentence) or JUST_A_SENSE.search(sentence, end))
 
 
 # Bedingungen der Stelle selbst stehen auch unter "Wir bieten" ("6 Monate Praktikum", "eine unentgeltliche Stelle")
 CONDITIONS = {"unbezahlt", "Praktikum laut Anzeige", "Einschreibung nötig", "Arbeitserlaubnis nötig", "Wohnsitz im Land nötig", "nur Staatsangehörige", "nur Frauen", "nur Männer"}
+
+
+# "Rund 17.000 Studierende sind in über hundert Studienfächern eingeschrieben", "auch als Pflichtpraktikum möglich"
+NOT_YOUR_ENROLMENT = re.compile(r"\d[\d.]{2,}\s+(?:\w+\s+)?(?:studierende|students)|\bauch\s+(?:als|im\s+rahmen\s+eines)\s+pflichtprakti|pflichtprakti\w*\s+(?:ist\s+)?(?:ebenfalls\s+|auch\s+)?möglich", I)
 
 
 def findings(text: str) -> dict[str, str]:
@@ -234,6 +242,8 @@ def findings(text: str) -> dict[str, str]:
             if name == "Master/Staatsexamen" and _no_master(text[first:last], m.start() - first, m.end() - first):
                 continue
             if name == "Lehramt/Lehrbefähigung" and ANOTHER_DEGREE.search(text[first:last]):
+                continue
+            if name == "Einschreibung nötig" and NOT_YOUR_ENROLMENT.search(text[first:last]):
                 continue
             lo, hi = max(first, m.start() - WINDOW), min(last, m.end() + WINDOW)
             stop = NEXT_SECTION.search(text[m.end():hi])

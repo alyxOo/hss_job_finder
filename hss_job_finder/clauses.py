@@ -64,7 +64,7 @@ def parts(text: str) -> list[str]:
 # ---------- Abschnitte, die nichts verlangen: Wünsche und Angebote ----------
 WISHES_BELOW = re.compile(
     r"wünschenswert|erwünscht|von\s+vorteil|vorteilhaft|pluspunkt|gerne\s+gesehen|\bnice[\s-]to[\s-]have|\bbonus\b|^\W*preferred\b|\bdesirables?\b|\bwäre\w?\s+(?:schön|toll|super|ideal|klasse)|"
-    r"\bfreuen\s+(?:wir\s+)?uns,?\s+wenn|\bbesonders\s+freuen|\bkein\s+muss\b|\bpunkte(?:n|st)?\b|\bun\s+plus\b|\bles\s+plus\b|\bmooi\s+meegenomen|"
+    r"\(\s*(?:im\s+)?idealfall\w*\s*\)|\bfreuen\s+(?:wir\s+)?uns,?\s+wenn|\bbesonders\s+freuen|\bkein\s+muss\b|\bpunkte(?:n|st)?\b|\bun\s+plus\b|\bles\s+plus\b|\bmooi\s+meegenomen|"
     # "Das bringen Sie idealerweise mit" ist die Überschrift des Profils selbst, "darüber hinaus idealerweise" ein Zusatz
     r"(?=.*\b(?:zusätzlich|außerdem|darüber\s+hinaus|zudem|also|additionally)\b).*\b(?:idealerweise|bestenfalls|im\s+idealfall|ideally)\b", I)
 DEMANDS_BELOW = re.compile(r"(?<!nicht\s)\bzwingend|\bkey\b|\bmust\b|\bessential|\banforderung|(?<!nicht\s)\bvorausgesetzt|\brequire(?:d|ments?)\s*(?:&|and)|;", I)
@@ -258,7 +258,7 @@ WORTH = (r"(?:\w*qualifi[kc]ation\w*|\w*ausbildung\w*|\w*kenntnis\w*|\w*erfahrun
 # "oder eine vergleichbare Qualifikation", "oder Berufspraxis", "o. ä.", "Quereinstieg möglich". "Oder in einem ähnlichen Bereich" lässt nur das
 # Gebiet offen
 EQUIVALENT = re.compile(rf"\boder\s+(?:[\w-]+\s+){{0,3}}?\w*(?:erfahrung|praxis)\b|(?:\boder|\bbzw\.?|\bbeziehungsweise|\bor|\bou|/)\W+(?:\w+\W+){{0,4}}?{SAME_VALUE}\s+(?:[\w-]+\s+){{0,3}}?{WORTH}|"
-                        r"\bvergleichbares\b|\bgleichwertiges\b|\bähnliches\b|\bo\.\s?ä\b|quereinst\w*|\bor\s+equivalent\b|\bou\s+équivalent\b", I)
+                        r"(?:\boder|\bbzw\.?|/)\s+(?:vergleichbar|ähnlich|gleichwertig)\b(?!\s+\w)|\bvergleichbares\b|\bgleichwertiges\b|\bähnliches\b|\bo\.\s?ä\b|quereinst\w*|\bor\s+equivalent\b|\bou\s+équivalent\b", I)
 
 
 def open_to_similar(part: str, end: int) -> bool:

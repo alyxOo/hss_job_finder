@@ -392,7 +392,8 @@ def fetch_text(net: Net, posting: Job) -> str:
 # Läufen. Bis dahin gelten die Angaben ab Stand USABLE_SINCE weiter. Stand 7 (30.12.2026): Ausbildungen, Zulassungen, Programme und verlangte
 # Berufserfahrung ohne Dauer, Pflicht und Wunsch je Listenpunkt, wie fest das Fach verlangt ist. Stand 8: Fächer aus Listen unter dem
 # Satz. Stand 9: Wünsche und Angebote unter eigener Überschrift, Fragenlisten von Indeed, Erfahrung beim Quereinstieg.
-CACHE_VERSION = 9
+# Stand 10: Nachweise, die nur andere betreffen oder für die etwas Vergleichbares genügt, Zeilen in PDF-Dateien.
+CACHE_VERSION = 10
 USABLE_SINCE = 6
 
 

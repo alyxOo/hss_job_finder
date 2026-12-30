@@ -318,6 +318,18 @@ AD_PART = re.compile(r"^\W*(?:ihre?|deine?|unser\w*|das|die|was|wir|wen|wer|dara
                      r"qualifikation\w*|benefits|über\s+uns|rahmenbedingungen|vergütung|arbeitszeit|bewerbung\w*)\b", re.I)
 GENDERED = re.compile(r"\([mwfdx]\s?/", re.I)
 SECTION_CHARS = 5000
+NEXT_TITLE = 100  # so lang ist der Titel einer weiteren Stelle höchstens
+
+
+def until_next_job(text: str, title: str) -> str:
+    """Der Text bis zum Titel einer anderen Stelle. Auf manchen Seiten ist er nur fett gedruckt und keine Überschrift (Deuko Hannover)."""
+    words = lambda s: {w[:6].lower() for w in re.findall(r"[^\W\d_]{5,}", s)}
+    lines, own = [], words(title)
+    for line in text.split("\n"):
+        if len(line) <= NEXT_TITLE and GENDERED.search(line) and not line.startswith("•") and not own & words(line):
+            break
+        lines.append(line)
+    return "\n".join(lines).rstrip()
 
 
 def section_text(html: str, anchor: str) -> str:
@@ -331,6 +343,7 @@ def section_text(html: str, anchor: str) -> str:
     start = next((h for h in soup.find_all(levels) if _anchor(normalize_text(h.get_text(" "))) == anchor), None)
     if start is None:
         return ""
+    start_title = start.get_text(" ")
     kept, length, inside = set(), 0, set(map(id, start.descendants))
     for el in start.next_elements:
         if isinstance(el, Tag) and el.name in levels and id(el) not in inside and el.name <= start.name:
@@ -345,7 +358,7 @@ def section_text(html: str, anchor: str) -> str:
     for el in soup.find_all(string=True):  # alles andere fällt weg, die Zeilen und Listenpunkte der Seite bleiben
         if id(el) not in kept:
             el.extract()
-    return block_text(soup)
+    return until_next_job(block_text(soup), normalize_text(start_title))
 
 
 def jobs_from_page(html: str, url: str, source: str, trusted: bool = False,

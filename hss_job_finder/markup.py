@@ -62,5 +62,4 @@ def block_text(root: Tag) -> str:
     walk(root)
     # Zwischen dem Punkt und dem Text eines Listenpunkts kann ein Absatz beginnen (<li><p>), Punkte ohne Text fallen weg
     text = re.sub(r"\0\s*(?=\0|$)", "", "".join(out))
-    text = re.sub(r"\0\s*", "• ", text)
-    return normalize_lines(re.sub(r"(•[^\n]*)\n\s*\n(?=•)", r"\1\n", re.sub(r"(•[^\n]*)\n\s*\n(?=•)", r"\1\n", text)))
+    return normalize_lines(re.sub(r"\0\s*", "• ", text))

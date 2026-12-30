@@ -35,8 +35,14 @@ WITHOUT_A_TRADE = re.compile(r"\bberufsausbildung\W*(?:$|sowie|und|oder|mit|,)",
 NOT_A_TRADE = re.compile(rf"{LING_OWN.pattern}|{LING_NEAR.pattern}|pädagog|journalis|redaktion|lehramt|sprachen\b", I)
 # Ausbildung als Angebot oder Thema
 TRAINING_OFFERED = re.compile(r"\bwir\s+bieten|\bbei\s+uns\b|\bunsere?\w*\s+(?:\w+\s+){0,3}ausbildung|\babhängig\b|\bje\s+nach\b|\bbewerb\w+\s+um\b|\bausbildungsplatz|\bauszubildende|\bin\s+(?:der|die)\s+(?:berufs)?ausbildung\b|"
-                              r"\bverbindet\b|\bvermittelt\b|\bthemen?\b|\binteress\w+\s+an\b|\bberät\w*|\bberatung\b|\bvermittlung\s+in\b", I)
+                              r"\bverbindet\b|\bvermittelt\b|\bthemen?\b|\binteress\w+\s+an\b|\bberät\w*|\bberatung\b|\bvermittlung\s+in\b|"
+                              # "oder Sonstige Beschäftigte, die gleichwertige Fähigkeiten nachweisen. Hierunter fallen ...": ein anderer Weg
+                              r"\bhierunter\s+fallen\b", I)
 
+AT_LEAST = re.compile(r"\bmindestens\s+eine\s+(?:[\w-]+,?\s+){0,3}[\w-]*ausbildung\b", I)  # Mit einem Studium hat man mehr
+# "Quereinsteiger*innen sind bei uns auch herzlich willkommen": Dann geht es auch ohne die genannte Ausbildung
+CHANGERS_WELCOME = re.compile(r"quereinst[^\s,;.]*\s+(?:\w+\s+){0,6}?(?:willkommen|möglich|geeignet)\b|\b(?:auch|gerne?)\s+(?:für\s+|als\s+|mit\s+)?quereinst", I)
+STUDY_OR_STUDENTS = re.compile(rf"{STUDY.pattern}|\bstudierende\w?\b", I)  # "Studierende ... und/oder abgeschlossene Berufsausbildung"
 JOURNALISM = re.compile(
     r"(?<![\w-])(?:[\w-]*volontariats?|\w*journalistenschule)\b|\b(?:journalistische|redaktionelle)\w?\s+(?:berufs)?ausbildung\b", I)
 # "etwa durch Volontariat, Praktika oder freie Mitarbeit" nennt Beispiele für Erfahrung
@@ -118,12 +124,14 @@ def _trainings(part: str, title: str) -> list[tuple[str, re.Match, bool]]:
     found = []
     for m in TRAINING.finditer(part):
         rest = part[m.end():m.end() + 60]
-        if (wished(part, m.start(), m.end()) or instead(part, m.start(), m.end(), STUDY) or TRAINING_OFFERED.search(part[:m.start()])
+        if (wished(part, m.start(), m.end()) or instead(part, m.start(), m.end(), STUDY_OR_STUDENTS) or TRAINING_OFFERED.search(part[:m.start()])
                 or NOT_A_TRADE.search(re.split(r"[,(]| oder ", rest)[0]) or NOT_A_TRADE.search(m.group(0))):
             continue
         general = bool(WITHOUT_A_TRADE.search(m.group(0) + rest)) and not re.search(TRADES, m.group(0), I)
         subject = bool(IN_A_SUBJECT.search(m.group(0))) and not re.search(TRADES, m.group(0), I)
-        found.append(("Berufsausbildung", m, general or subject or open_to_similar(part, m.end())))
+        # ab 25 Zeichen vor der angegebenen Stelle: auch "kaufmännische oder vergleichbare Ausbildung" in der Fundstelle selbst
+        similar = open_to_similar(part, m.start() + 25) or bool(AT_LEAST.search(part[:m.end()]))
+        found.append(("Berufsausbildung", m, general or subject or similar))
         break
     if not IS_TRAINEESHIP.search(title):
         for m in JOURNALISM.finditer(part):
@@ -136,7 +144,7 @@ def _trainings(part: str, title: str) -> list[tuple[str, re.Match, bool]]:
     m = CHILDCARE.search(part)
     if m and not ON_THE_WAY.search(part) and not wished(part, m.start(), m.end()):
         study = STUDY.search(part)
-        fits = study and (LING_OWN.search(part) or not PEDAGOGY.search(part[study.start():study.end() + 70]))
+        fits = study and (LING_OWN.search(part) or LING_NEAR.search(part) or not PEDAGOGY.search(part[study.start():study.end() + 70]))
         if not (fits and instead(part, m.start(), m.end(), STUDY)):
             found.append(("pädagogische Ausbildung", m, False))  # auch etwas Vergleichbares ist hier wieder pädagogisch
     return found
@@ -178,9 +186,10 @@ def asked(text: str, title: str = "", german_teaching: bool = False) -> dict[str
     similar: dict[str, str] = {}
     sentences = parts(demanded(text))
     traineeship_possible = bool(STILL_MISSING.search(text or ""))
+    changers_welcome = bool(CHANGERS_WELCOME.search(text or ""))
     for part in sentences:
         for name, m, is_open in _trainings(part, title):
-            (similar if is_open or name == "Volontariat" and traineeship_possible else found).setdefault(name, proof(part, m.start(), m.end()))
+            (similar if is_open or name == "Volontariat" and traineeship_possible or name == "Berufsausbildung" and changers_welcome else found).setdefault(name, proof(part, m.start(), m.end()))
         for name, pattern, not_meant in CERTIFICATES:
             m = pattern.search(part)
             if not m or not_meant.search(part) or wished(part, m.start(), m.end()) or instead(part, m.start(), m.end(), STUDY):

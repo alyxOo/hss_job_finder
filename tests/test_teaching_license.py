@@ -150,6 +150,13 @@ ZIB = ("Ihr Anforderungsprofil * abgeschlossenes Universitätsstudium aus den Be
 
 @pytest.mark.parametrize("text, needed", [
     (ZIB, False),  # Trainings für Deutsch in Wien (EURES, 28.12.2026): Eine Sprachwissenschaft genügt
+    (ZIB.replace(" * ", "\n\n• "), False),  # EURES liefert jeden Punkt als eigene Liste (30.12.2026)
+    ("Abgeschlossenes Studium aus den Bereichen:\n\n• Germanistik\n\noder\n\n• Lehramtsstudium Deutsch", False),
+    ("Abgeschlossenes Studium aus den Bereichen:\n\n• Germanistik\n\nAußerdem:\n\n• Lehramtsstudium Deutsch", True),
+    # Lernstudio Wattenscheid, für die Nachhilfe auf derselben Seite
+    ("Egal ob du dich im Lehramtsstudium bzw. im Studium der Erziehungswissenschaften befindest oder dein Studium gerade abgeschlossen hast", False),
+    # Flying Teachers, Unterricht in einer Haftanstalt
+    ("• Abgeschlossenes Lehramtsstudium oder Masterabschluss bevorzugt; Bewerbungen mit Bachelorabschluss sind ebenfalls willkommen", False),
     ("Ihr Profil: abgeschlossenes Studium in einem der folgenden Bereiche: • Germanistik • Lehramtsstudium Deutsch • Linguistik", False),
     ("Ihr Profil: ein Abschluss aus den Bereichen Germanistik oder DaF und • Lehramtsstudium Deutsch • Unterrichtserfahrung", True),
     ("Voraussetzung: abgeschlossenes Lehramtsstudium mit dem Fach Deutsch", True),

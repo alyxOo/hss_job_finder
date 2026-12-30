@@ -1121,3 +1121,15 @@ def test_a_country_is_no_language():
     from hss_job_finder import requirements as req
     assert req.languages("Cactus ist ein luxemburgisches Familienunternehmen mit guten Leistungen.") == []
     assert not any("Pflicht" in found for found in req.languages("Notruf 110, Leichte Sprache, Gebärdensprache, Dienststellenfinder"))
+
+
+@pytest.mark.parametrize("text, asked", [
+    # Universitäten beschreiben sich, 30.12.2026: Die Stellen standen deshalb unter "Passt eher nicht"
+    ("Mittlerweile sind hier mehr als 900 Mitarbeitende beschäftigt und insgesamt 3.700 Studierende in den Fakultäten für Gesundheit sowie für Wirtschaft und Gesellschaft in Witten eingeschrieben.", False),
+    ("Rund 17.000 Studierende sind an der Universität des Saarlandes in über hundert Studienfächern eingeschrieben.", False),
+    ("Auch als Pflichtpraktikum möglich, dann mit dem kollektivvertraglichen Entgelt für Pflichtpraktika.", False),
+    ("Wir suchen 2 Studierende, die an einer Hochschule eingeschrieben sind.", True),
+    ("Es handelt sich um ein Pflichtpraktikum von mindestens drei Monaten.", True),
+])
+def test_enrollment_of_others(text, asked):
+    assert ("Einschreibung nötig" in req.requirements(text)) is asked

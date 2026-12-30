@@ -166,16 +166,21 @@ def _main_text(html: str) -> tuple[str, str]:
     return one_sentence.sub(" ", normalize_text(main.get_text(" "))), one_sentence.sub(" ", block_text(main))
 
 
-def _whole_lines(lined: str, text: str, start: int, end: int) -> str:
-    """Der Abschnitt text[start:end] aus demselben Text mit Zeilen, auf ganze Zeilen erweitert. Gezählt werden nur Buchstaben und Ziffern,
-    in allem anderen können sich die beiden unterscheiden."""
+BEFORE_THE_HIT, BEHIND_THE_HIT = 300, 4000
+
+
+def _excerpt(lined: str, text: str, m: re.Match) -> str:
+    """Der Text rund um die Fundstelle m aus text, in ganzen Zeilen aus lined und nur bis zur nächsten Stelle auf der Seite. Gezählt werden
+    Buchstaben und Ziffern, in allem anderen können sich die beiden Fassungen unterscheiden."""
     letters = lambda s: len(re.findall(r"\w", s))
-    first, last, seen, lines = letters(text[:start]), letters(text[:end]), 0, []
+    start, end = max(0, m.start() - BEFORE_THE_HIT), m.end() + BEHIND_THE_HIT
+    first, hit, last = letters(text[:start]), letters(text[:m.end()]), letters(text[:end])
+    seen, around, after = 0, [], []
     for line in lined.split("\n"):
         before, seen = seen, seen + letters(line)
         if seen > first and before < last:
-            lines.append(line)
-    excerpt = "\n".join(lines).strip()
+            (around if before < hit else after).append(line)
+    excerpt = "\n".join([*around, pages.until_next_job("\n".join(after), m[0])]).strip()
     return excerpt if len(excerpt) <= 2 * (end - start) else text[start:end]  # eine Seite ohne Zeilen
 
 
@@ -208,7 +213,7 @@ def wanted_in_text(html: str, url: str, source: str, country: str = "") -> Job |
         if OTHER_TOPIC.search(between) or STAFF_COUNT.search(before) or not (SEARCHING.search(before) or SEARCHING.search(f"{m[0]} {after}")):
             continue
         return Job(source=source, title=_wanted_title(parts["role"], between, course, parts.get("note") or ""), url=url,
-                   country=country, context=text[max(0, m.start() - 200):m.end() + 300], description=_whole_lines(lined, text, max(0, m.start() - 300), m.end() + 4000))
+                   country=country, context=text[max(0, m.start() - 200):m.end() + 300], description=_excerpt(lined, text, m))
     return None
 
 
