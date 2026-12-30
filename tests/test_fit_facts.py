@@ -45,6 +45,9 @@ def test_ads_with_a_subject_list_that_was_cut_off_are_read_once_more():
     assert details._usable(s, {**entry, "sm": {"ling": ["soft", "Studium der Medienwissenschaft"]}})
     assert not details._usable(s, {**entry, **cut_off})
     assert details._usable(s, {**entry, **cut_off, "dg": 4})
+    for evidence in ("Abgeschlossenes Masterstudium in einem der folgenden Studiengänge", "Studium im Bereich Kulturmanagement, Kultur- oder Medienwissenschaften"):
+        assert not details._usable(s, {**entry, "sm": {"ling": ["other", evidence]}, "dg": 4}), evidence
+        assert details._usable(s, {**entry, "sm": {"ling": ["other", evidence]}, "dg": 5}), evidence
 
 
 @pytest.mark.parametrize("title, level", [

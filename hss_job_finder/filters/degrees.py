@@ -63,6 +63,8 @@ LING_NEAR = re.compile(
     r"\b(?:fach|fächer)\w{0,2}\s+(?:\w+(?:,|/|\s+und|\s+oder)\s*){0,3}(?:spanisch|französisch|englisch|italienisch|russisch|portugiesisch|niederländisch|polnisch|latein)\b(?!kennt|\s+kennt)|"
     r"\b(?:licence|master|dipl[ôo]me|formation|[ée]tudes)\s+(?:d['’]|en\s+)allemand\w{0,2}\b|[üu]bersetz\w{0,14}|dolmetsch\w{0,12}|\btranslation\b|\btranslation\s+studies|\binterpreting\b|literaturwissenschaft\w{0,4}|\bliterature\b|\bliterary\b|kulturwissenschaft\w{0,4}|"
     r"\btraducci[óo]n\b|\btraduction\b|\btraduzione\b|\bvertal\w{0,5}|\bletras\b|\blettres\b|\blettere\b|\blingue\b|\bidiomas\b|\blangues?\b|\bhumanidades\b|"
+    # "Kultur- oder Medienwissenschaften" (30.12.2026)
+    r"\b(?:kultur|literatur)-\s?(?:,|und|oder|/|bzw\.?|&)[\w\s,/&.-]{0,50}wissenschaft\w{0,3}|"
     r"\bgeesteswetenschap\w{0,4}|\bletteren\b|\btalen\b|\bduits\b|\bsprachen\b(?!\s*:)", I)
 LING_SOFT = re.compile(
     r"kommunikation\w{0,16}|\bmedien\w{0,16}|journalis\w{0,5}|publizist\w{0,3}|\bcommunicati\w{0,4}|\bmedia\b|\benglish\b|\beducation\b|(?:\b|\w)pädagog\w{0,5}|\bpédagog\w{0,5}|"
@@ -106,11 +108,29 @@ def _window(text: str, m: re.Match) -> tuple[str, str]:
     return before, after[:stop.start()] if stop else after
 
 
+# "in einem der folgenden Studiengänge:" und darunter die Fächer, je eines pro Zeile oder Punkt
+LIST_BELOW = re.compile(r"\b(?:folgende|genannte|nachstehende|aufgeführte)\w{0,2}\s+(?:\w+\s+){0,2}\w*(?:studi|fach|fäch|richtung|bereich|disziplin)\w*\W{0,6}$", I)
+ITEM_END = re.compile(r"\n|\s[*–-]\s|[•·▪●✓✔]")
+NOT_AN_ITEM = re.compile(LIST_ENDS.pattern + r"|\b(?:aufgaben|angebot|bieten|profil|kontakt|wir|sie|ihre?|unsere?|you|we|our)\b|bewerb", I)
+
+
+def _subjects_below(text: str, pos: int) -> str:
+    found = []
+    for item in ITEM_END.split(text[pos:pos + LIST_AFTER]):
+        item = item.strip(" \t-*:;,")
+        if item and (len(item) > 70 or len(found) > 11 or NOT_AN_ITEM.search(item)):
+            break
+        found += [item] if item else []
+    return ", ".join(found)
+
+
 def _whole_list(text: str, m: re.Match, span: str) -> str:
-    """Der Satzteil samt dem Rest einer langen Aufzählung ("in Fächern wie Kunstgeschichte, Geschichte, Sprachwissenschaften")."""
+    """Der Satzteil samt dem Rest einer langen Aufzählung ("in Fächern wie Kunstgeschichte, Geschichte, Sprachwissenschaften")
+    oder den Fächern, die als Liste darunter stehen."""
     after = text[m.end():m.end() + LIST_AFTER]
     end = min((e.start() for e in (SENTENCE_END.search(after), LIST_ENDS.search(after)) if e), default=len(after))
-    return span if end <= AFTER else f"{span[:-AFTER]}{after[:end]}"
+    listed = span if end <= AFTER else f"{span[:-AFTER]}{after[:end]}"
+    return f"{listed} {_subjects_below(text, m.end() + end)}" if LIST_BELOW.search(after[:end]) else listed
 
 
 def _evidence(listed: str, subject: re.Match | None) -> str:

@@ -135,6 +135,9 @@ RESEARCH_STAFF = re.compile(r"\bwiss(?:enschaftliche\w*|\.)[^\s]*\s*(?:mitarbeit
 OWN_COMMUNICATION = re.compile(r"wissenschaftskommunikation|öffentlichkeitsarbeit|pressearbeit|social[-\s]?media|content", I)
 # An Hochschulen unterrichten Lektorinnen und Lektoren ein Fach
 UNIVERSITY = re.compile(r"universit|hochschule|\b(?:TU|TH|FH|PH|HAW|LMU|RWTH|BTU)\b", I)
+# Zeitungen, Sender und Verlage schreiben oft nur "Volontäre (m/w/d)" (30.12.2026)
+MEDIA_HOUSE = re.compile(r"verlag|zeitung|nachrichten|presse|rundfunk|\bradio\b|\btv\b|fernseh|medien(?!kunst)|\bmedia\b|"
+                         r"\b(?:bote|anzeiger|kurier|tagblatt|tageblatt|rundschau)\b", I)
 LECTOR = re.compile(r"\blektor(?!at)", I)
 PUBLISHING = re.compile(r"verlag|redakt|publikation", I)
 
@@ -159,7 +162,7 @@ def _media(title: str, employer: str = "") -> dict[str, int]:
                           r"dokumentation\s+(?:&|und)\s+compliance", title, I)
     museum_trainee = re.search(r"volontär\w*|volontariat", title, I) and not re.search(
         r"redakt\w*|presse|verlag|journal\w*|medien|online|zeitung|rundfunk|tv\b|radio|content|kommunikation|lektor|"
-        r"programmbereich\w*|kinderbuch\w*|\bbuch\b|bücher", title, I)
+        r"programmbereich\w*|kinderbuch\w*|\bbuch\b|bücher", title, I) and not MEDIA_HOUSE.search(employer)
     lecturer = LECTOR.search(title) and UNIVERSITY.search(employer) and not PUBLISHING.search(title)
     if EDITORIAL_TITLE.search(title) and not lecturer and not technical and not museum_trainee and not TECHWRITING_TITLE.search(title) \
             and not video_editing(title) and not LEGAL_WRITER.search(title) and not re.search(

@@ -80,8 +80,7 @@ def exclusions(cfg: dict) -> list[tuple[str, object]]:
                   lambda s: geo_only(s) and bool(highlights.STUDENT_JOB.search(s.title))))
     # Verwandte Stellen (Gesellschaft, Kultur & Politik): nur, wenn die gelesene Anzeige ein passendes Studium nennt
     rules.append(("Kulturgeographie: %d Stellen ohne passenden Abschluss in der Anzeige gestrichen",
-                  lambda s: s.areas == ["geo_degree"] and not (s.fit_deg or (s.degree_fit.get("geo") or [""])[0] in ("own", "near")
-                                                              or fitting_degree(f"{s.context}\n{s.description}"))))
+                  lambda s: s.areas == ["geo_degree"] and not _suits_geography(s)))
     if cfg.get("exclude_outside_eu"):
         rules.append(("Außerhalb der EU: %d Stellen, die eine Arbeitserlaubnis brauchen, gestrichen", out_of_reach))
     if cfg.get("exclude_doctoral"):
@@ -285,10 +284,33 @@ PUBLIC_EMPLOYER = re.compile(r"universit|hochschule|\bstadt\b|landeshauptstadt|l
                              r"ministerium|bundesamt|landesamt|museum|planungsgemeinschaft|regierungspräsidium|gedenkst", re.I)
 
 
+# Einstieg und Vermittlung: Nennt die gelesene Anzeige kein Fach, steht die Stelle offen. Am 30.12.2026 fehlten so Volontariate
+# und Kulturvermittlung. Bei anderen Titeln (Bibliothek, Kasse, Restaurierung) steht die Ausbildung nur nicht dabei.
+NEEDS_NO_SUBJECT = re.compile(r"volont[äa]r|volontariat|\btrainee|praktik(?:um|ant)|(?:kultur|kunst)vermittl|buchverlag", re.I)
+
+
 def _open_to_the_degree(s: Job) -> bool:
     """Die Anzeige nennt das eigene oder ein nahes Fach, oder es ist eine Einstiegsstelle für jeden Abschluss."""
     kind = (s.degree_fit.get("ling") or [""])[0]
+    if kind in ("", "any") and NEEDS_NO_SUBJECT.search(s.title):
+        return bool(kind or s.ad_read or s.description)
     return kind in ("own", "near") or kind in ("any", "soft") and highlights.career_level(s.title) == "junior"
+
+
+# Politik, Verbände und Förderung in Berlin: Verlangt die Anzeige nur "ein abgeschlossenes Hochschulstudium" ohne Fach, erfüllt es auch
+# ein Abschluss in Kulturgeographie. Bei Recht, Steuern, Technik und Verwaltung von Gebäuden fehlt die Angabe des Fachs nur.
+POLICY_TITLE = re.compile(r"politi|programm|projektreferent|projektkoordinat|gewerkschaft|beteiligung|gesellschaft|demokrati|international|europa|"
+                          r"forschungsstrateg|wissenschaftliche\S*\s+referent|zuwendung|fördermittel|nachhaltig|klima|umwelt|migration|integration|vielfalt|gleichstellung|"
+                          r"menschenrecht|kultur|bildung|\beducation|stadt|region|sozial|jugend|öffentlichkeit|kommunikation", re.I)
+SPECIALIST_TITLE = re.compile(r"\brecht(?!sextrem)|steuer|sicherheit|\bit\b|\bit-|techni|vertrieb|\bsales\b|marketing|facility|gebäude|pädagogische\s+fachkraft|leitung", re.I)
+EVERY_DEGREE = re.compile(r"hochschulstudium|hochschulabschluss|studienabschluss|abgeschlossenes\s+studium|akademische\s+ausbildung|masterstudium|university\s+degree", re.I)
+
+
+def _suits_geography(s: Job) -> bool:
+    """Das verlangte Studium erfüllt ein Abschluss in Kulturgeographie."""
+    kind, evidence = (*(s.degree_fit.get("geo") or []), "", "")[:2]
+    return bool(s.fit_deg) or kind in ("own", "near") or bool(fitting_degree(f"{s.context}\n{s.description}")) or bool(
+        kind == "any" and EVERY_DEGREE.search(evidence) and POLICY_TITLE.search(s.title) and not SPECIALIST_TITLE.search(s.title))
 
 
 PLACEHOLDER_DAYS = 270
@@ -325,7 +347,7 @@ def after_reading(postings: list[Job], subfields: set[str]) -> list[Job]:
     for s in postings:
         if placeholder_deadline(s.deadline):
             s.deadline = ""
-        if "geo_degree" in s.areas and len(s.areas) > 1 and not (s.fit_deg or fitting_degree(f"{s.context}\n{s.description}")):
+        if "geo_degree" in s.areas and len(s.areas) > 1 and not _suits_geography(s):
             s.areas = [a for a in s.areas if a != "geo_degree"]
         if s.areas == ["degree"] and s.ad_read and not (
                 s.any_degree or DEGREE_EVIDENCE & set(s.requirements)):
