@@ -34,7 +34,7 @@ PART_END = re.compile(rf"{BULLET}|{SENTENCE_STOP.pattern}", I)
 GOES_ON = re.compile(r"(?:\boder|\bbzw|\bbeziehungsweise|\bor|\bou|/)\W*$", I)
 # "Sie haben eine abgeschlossene" und in der nächsten Zeile "kaufmännische Ausbildung": Der Satz geht weiter
 LINE_GOES_ON = re.compile(r"(?:,|\b(?:und|sowie|für|der|die|das|den|dem|des|mit|in|im|von|vom|zu|zur|zum|an|am|auf|als|eine?[rnms]?|abgeschlossene[srn]?|and|the|of|with|for|to|an?|de|des|la|le|en|et))$", I)
-CONTINUES = re.compile(r"(?:oder|or|ou|bzw|beziehungsweise|alternativ\w*)\b|\([^()]{3,30}\)\W*$", I)
+CONTINUES = re.compile(r"(?:und\s*/\s*oder|oder|or|ou|bzw|beziehungsweise|alternativ\w*)\b|\([^()]{3,30}\)\W*$", I)
 MARKUP = re.compile(r"\\|\*{2,}|_{2,}|#{2,}|={3,}|-{3,}")
 LOST_DASH = re.compile(r"(?<=\d)\?(?=\d)")  # "2?3 years" aus falsch umgewandelten Texten
 
@@ -69,6 +69,7 @@ WISHES_BELOW = re.compile(
     r"(?=.*\b(?:zusätzlich|außerdem|darüber\s+hinaus|zudem|also|additionally)\b).*\b(?:idealerweise|bestenfalls|im\s+idealfall|ideally)\b", I)
 DEMANDS_BELOW = re.compile(r"(?<!nicht\s)\bzwingend|\bkey\b|\bmust\b|\bessential|\banforderung|(?<!nicht\s)\bvorausgesetzt|\brequire(?:d|ments?)\s*(?:&|and)|;", I)
 OFFERS_BELOW = re.compile(
+    r"\b(?:was|das|es)\s+(?:dich|sie|euch)\b[^.!?]{0,90}\berwartet\b|\b(?:das\s+)?erwartet\s+(?:dich|sie|euch)\b|"
     r"\bwir\s+(?:dir\s+|ihnen\s+|euch\s+)?bieten\b|\bbieten\s+wir\b|\bunsere?\s+(?:angebot|leistungen|extras)\b|\bbenefits?\b|\bperks\b|\b(?:deine|ihre)\s+vorteile\b|\bwe\s+offer\b|\bwhat\s+you\W{0,2}(?:ll|will)?\s+get\b|"
     r"\bfreuen\s+sie\s+sich\s+auf\b|\bnous\s+(?:vous\s+)?offrons\b|\bnos\s+avantages\b|\boffriamo\b|\bofrecemos\b|\b(?:wij|we)\s+bieden\b", I)
 # Manche Anzeige hängt das Profil ohne eigene Überschrift an die Angebote: "Unser Angebot: • Teamevents • Sie verfügen über ein Studium"
@@ -76,7 +77,7 @@ A_DEMAND = re.compile(r"\W*(?:(?:sie|du|ihr)\s+(?:verfüg|ha(?:st|ben|bt)\b(?!\s
                       r"you\s+(?:have(?!\s+(?:the|an)\s+(?:opportunity|chance))|bring|hold)\b)", I)
 EXPECTS = re.compile(r"erwarten\s+wir|wir\s+erwarten|\bmitbring|\bbringen\s+sie|\bbringst\s+du|\bprofil\b|\bexpect\b", I)
 ANY_HEADING = re.compile(rf"{DEMANDS_BELOW.pattern}|{WISHES_BELOW.pattern}|{OFFERS_BELOW.pattern}|voraussetzung|\bprofil|qualifi[kc]ation|requirement|erforderlich", I)
-ITEM = re.compile(r"\s*(?:[•▪●✓✔·*–-]|\d{1,2}[.)])\s+\S")
+ITEM = re.compile(r"\s*(?:\*\*\s*[•▪●✓✔]|[•▪●✓✔·*–-]|\d{1,2}[.)])\s+\S")  # auch "**• fett gedruckt**"
 EMPTY_LINE = re.compile(r"[\s*_#=-]*")
 LONGEST_HEADING, LONGEST_LIST = 130, 14
 

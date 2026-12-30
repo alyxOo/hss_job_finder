@@ -31,7 +31,7 @@ TRAINING = re.compile(
     r"\b(?:abgeschlossene\w?|erfolgreiche?|eine|mit|hast|haben|verfügen\s+über|mindestens)\s+(?:[\w-]+,?\s+){0,4}?berufsausbildung\b|^\W*berufsausbildung\b|\babgeschlossene\s+(?:\w+\s+)?(?:lehre|berufslehre)\b", I)
 # "Ausbildung im Bereich Marketing" meint auch ein Studium
 IN_A_SUBJECT = re.compile(r"(?<!berufs)(?<!fach)ausbildung\s+(?:im|in|auf\s+dem\s+gebiet)$", I)
-WITHOUT_A_TRADE = re.compile(r"\bberufsausbildung\W*(?:$|sowie|und|oder|mit|,)", I)
+WITHOUT_A_TRADE = re.compile(r"\bberufsausbildung(?:\s*\((?:ab|mind|von)[^()]{0,30}\))?\W*(?:$|sowie|und|oder|mit|,)", I)
 NOT_A_TRADE = re.compile(rf"{LING_OWN.pattern}|{LING_NEAR.pattern}|pädagog|journalis|redaktion|lehramt|sprachen\b", I)
 # Ausbildung als Angebot oder Thema
 TRAINING_OFFERED = re.compile(r"\bwir\s+bieten|\bbei\s+uns\b|\bunsere?\w*\s+(?:\w+\s+){0,3}ausbildung|\babhängig\b|\bje\s+nach\b|\bbewerb\w+\s+um\b|\bausbildungsplatz|\bauszubildende|\bin\s+(?:der|die)\s+(?:berufs)?ausbildung\b|"
@@ -39,6 +39,9 @@ TRAINING_OFFERED = re.compile(r"\bwir\s+bieten|\bbei\s+uns\b|\bunsere?\w*\s+(?:\
                               # "oder Sonstige Beschäftigte, die gleichwertige Fähigkeiten nachweisen. Hierunter fallen ...": ein anderer Weg
                               r"\bhierunter\s+fallen\b", I)
 
+# "Du musst keine abgeschlossene Ausbildung haben", "Beispielsweise haben Sie eine kaufmännische Ausbildung"
+NOT_YOURS = re.compile(r"\bkeine?\w?\s+(?:\w+\s+){0,2}$|^\W*(?:beispielsweise|zum\s+beispiel)\b", I)
+OF_OTHERS = re.compile(r"\s+(?:unserer|der|von)\s+(?!fachrichtung)", I)  # "in der technischen Ausbildung unserer Service-Ingenieure"
 AT_LEAST = re.compile(r"\bmindestens\s+eine\s+(?:[\w-]+,?\s+){0,3}[\w-]*ausbildung\b", I)  # Mit einem Studium hat man mehr
 # "Quereinsteiger*innen sind bei uns auch herzlich willkommen": Dann geht es auch ohne die genannte Ausbildung
 CHANGERS_WELCOME = re.compile(r"quereinst[^\s,;.]*\s+(?:\w+\s+){0,6}?(?:willkommen|möglich|geeignet)\b|\b(?:auch|gerne?)\s+(?:für\s+|als\s+|mit\s+)?quereinst", I)
@@ -95,7 +98,7 @@ CERTIFICATES: list[tuple[str, re.Pattern, re.Pattern]] = [
     ("DBS-Zertifikat", re.compile(r"\benhanced\s+dbs\b|\bdbs\s+(?:check|certificate|clearance)", I), re.compile(r"\bwe\s+(?:will\s+)?(?:pay|arrange|cover|provide)", I)),
     ("Führungserfahrung", re.compile(
         r"\b(?:führungs|leitungs|personalführungs)erfahrung\w*|\berfahrung\w*\s+in\s+der\s+(?:personal|mitarbeiter|team)?(?:führung|leitung)\s+(?:von\s+|eines\s+|\w+er\s+)?(?:\w+\s+)?(?:team|mitarbeit|personal)|"
-        r"\b(?:experience|track\s+record)\s+(?:in\s+|of\s+)?(?:managing|leading)\s+(?:and\s+\w+\s+)?(?:an?\s+)?(?:[\w-]+\s+){0,3}?teams?\b", I), re.compile(r"\berste\w?\s+(?:\w+\s+)?(?:führungs|leitungs)|vermitt|\bseminar", I)),
+        r"\b(?:experience|track\s+record)\s+(?:in\s+|of\s+)?(?:managing|leading)\s+(?:and\s+\w+\s+)?(?:an?\s+)?(?:(?!projects?\b|across\b|with\b)[\w-]+\s+){0,3}?teams?\b", I), re.compile(r"\berste\w?\s+(?:\w+\s+)?(?:führungs|leitungs)|vermitt|\bseminar", I)),
 ]
 
 # "Für Beamte: laufbahnrechtliche Voraussetzungen, für Tarifbeschäftigte: ein Studium" und "Studium oder Berufsausbildung und Verwaltungslehrgang"
@@ -124,6 +127,8 @@ def _trainings(part: str, title: str) -> list[tuple[str, re.Match, bool]]:
     found = []
     for m in TRAINING.finditer(part):
         rest = part[m.end():m.end() + 60]
+        if NOT_YOURS.search(part[:m.start()]) or OF_OTHERS.match(rest):
+            continue
         if (wished(part, m.start(), m.end()) or instead(part, m.start(), m.end(), STUDY_OR_STUDENTS) or TRAINING_OFFERED.search(part[:m.start()])
                 or NOT_A_TRADE.search(re.split(r"[,(]| oder ", rest)[0]) or NOT_A_TRADE.search(m.group(0))):
             continue

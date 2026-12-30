@@ -17,7 +17,7 @@ from bs4 import BeautifulSoup
 
 from .. import filters as job_filter
 from ..duplicates import title_key
-from ..markup import block_text, keep_content
+from ..markup import HEADINGS, block_text, keep_content
 from ..model import Job, normalize_text
 from ..net import Net, reason
 from ..state import FALLBACK_DAYS, had_jobs, note_source, remember_or_replace
@@ -163,7 +163,10 @@ def _main_text(html: str) -> tuple[str, str]:
         el.decompose()
     main = soup.find("main") or soup.body or soup
     one_sentence = re.compile(r"\.{3}|…")  # "Wir suchen... qualifizierte Dozenten" ist ein Satz
-    return one_sentence.sub(" ", normalize_text(main.get_text(" "))), one_sentence.sub(" ", block_text(main))
+    in_one_piece = one_sentence.sub(" ", normalize_text(main.get_text(" ")))
+    for heading in main.find_all(HEADINGS):
+        heading.insert(0, pages.HEADING_MARK)
+    return in_one_piece, one_sentence.sub(" ", block_text(main))
 
 
 BEFORE_THE_HIT, BEHIND_THE_HIT = 300, 4000
@@ -180,6 +183,7 @@ def _excerpt(lined: str, text: str, m: re.Match) -> str:
         before, seen = seen, seen + letters(line)
         if seen > first and before < last:
             (around if before < hit else after).append(line)
+    around = [line.replace(pages.HEADING_MARK, "") for line in around]
     excerpt = "\n".join([*around, pages.until_next_job("\n".join(after), m[0])]).strip()
     return excerpt if len(excerpt) <= 2 * (end - start) else text[start:end]  # eine Seite ohne Zeilen
 

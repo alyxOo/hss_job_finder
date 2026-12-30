@@ -26,6 +26,7 @@ DEGREE_WORD = re.compile(
     r"\b\w{0,24}studium\b(?!\s+generale)|\b\w{0,12}studienabschl[uü]ss\w{0,3}\b|\b(?:fach)?hochschulabschl[uü]ss\w{0,3}\b|"
     # "Hochschulabsolvent*in der ...", "Absolvent:in eines Studiums"
     r"\b(?:studien|hochschul|universitäts|uni-?)absolvent\w{0,5}(?:[*:/_]-?\w{1,5})?|\babsolvent\w{0,5}(?:[*:/_]-?\w{1,5})?\s+(?:eines|des)\s+(?:[\w-]+\s+){0,3}?\w{0,24}studiums\b|"
+    r"\bmind(?:estens|\.)\s+(?:ein\w?\s+)?(?-i:BA)\b(?!\s+\d)|"
     r"\buniversitätsabschl[uü]ss\w{0,3}\b|\bhochschul(?:aus)?bildung\b|\b(?:uni|fh)[-/ ](?:fh-)?abschluss\b|\bakademische\w{0,2}\s+(?:abschluss|ausbildung|grad|hintergrund)\b|"
     # nicht "sechs Monate nach Abschluss des Bewerbungsverfahrens" aus dem Datenschutzhinweis
     r"\babschluss\b(?!\s+(?:des|der|eines|dieses|ihres)\s+(?:\w+\s+)?\w*(?:verfahren|prozess|vertr[aä]g|gespräch|projekt|phase|arbeiten|auswahl|lehrg[aä]ng|ausbildung|probezeit|schulung|einarbeitung))(?!\s*,\s+(?:[\w-]+,?\s+){1,5}?von\s+\w*(?:vertr[aä]g|vereinbarung))|\bbachelor\w{0,12}(?:['’´]s)?|\bmaster(?:abschluss|studium|grad|diploma|['’´]s)\b|\bmaster(?=\s+(?:in\s+[A-ZÄÖÜ]|[12]\b|en\s))|\bmagister\b|\bdiplom\b|\bstudiengangs?\b|\bstudienrichtung\b|"
@@ -182,6 +183,8 @@ def _sentence_before(text: str, pos: int) -> str:
 A_TASK = re.compile(
     r"^\W*(?:(?:sie|du)\s+(?:bearbeite|betreue|berate|berätst|organisier|unterstütz|koordinier|pfleg|erstell|prüf|verwalte|begleite)\w*|"
     r"(?:die\s+)?(?:betreuung|beratung|bearbeitung|pflege|organisation|unterstützung|koordination|koordinierung|mitarbeit|verwaltung|erstellung|durchführung|vorbereitung|weiterentwicklung|begleitung|abwicklung)\b)", I)
+# "Dienstleistungen wie Finanzen, Personal, Studium, Bibliothek": Abteilungen einer Verwaltung
+A_SERVICE = re.compile(r"\bdienstleistungen\s+(?:wie|in\s+den\s+bereichen|rund\s+um)\b", I)
 # "Bei ausländischem Hochschulabschluss bitten wir um ...", "Hochschulabschlüsse außerhalb der EU"
 DEGREE_FROM_ABROAD = re.compile(r"\bausländische\w*\s+$", I)
 ABROAD = re.compile(r"^\s+(?:außerhalb|im\s+ausland|aus\s+dem\s+ausland)\b", I)
@@ -192,7 +195,8 @@ def asked_degrees(text: str):
     for m in DEGREE_WORD.finditer(text or ""):
         before, after = _window(text, m)
         span = f"{before}{m.group(0)}{after}"
-        if A_TASK.search(_sentence_before(text, m.start())) or DEGREE_FROM_ABROAD.search(before) or ABROAD.search(after):
+        sentence = _sentence_before(text, m.start())
+        if A_TASK.search(sentence) or A_SERVICE.search(sentence) or DEGREE_FROM_ABROAD.search(before) or ABROAD.search(after):
             continue
         if not NOT_ASKED.search(before) and (ASKED.search(span) or not SELF_DESCRIPTION.search(span)):
             yield m, after, span

@@ -321,12 +321,21 @@ SECTION_CHARS = 5000
 NEXT_TITLE = 100  # so lang ist der Titel einer weiteren Stelle höchstens
 
 
+HEADING_MARK = "\x02"  # steht vor dem Text einer Überschrift, solange der Text noch zerlegt wird
+A_JOB = re.compile(r"\b(?:kursleit|dozent|lehrkr|lehrperson|trainer|mitarbeit|honorarkr|fachkr|sachbearbeit|prüfer|coach|lehrgang|leitung)\w*|\bgesucht\b", re.I)
+ROLES = {"honora", "lehrkr", "lehrer", "lehrpe", "dozent", "dozier", "kursle", "traine", "mitarb", "fachkr", "gesuch", "freibe", "person", "qualif"}
+
+
 def until_next_job(text: str, title: str) -> str:
-    """Der Text bis zum Titel einer anderen Stelle. Auf manchen Seiten ist er nur fett gedruckt und keine Überschrift (Deuko Hannover)."""
+    """Der Text bis zum Titel einer anderen Stelle: eine kurze Zeile mit "(m/w/d)" oder eine Überschrift, die eine Stelle nennt. Auf manchen
+    Seiten ist er nur fett gedruckt (Deuko Hannover). Hat er mehr als die Rolle mit title gemeinsam, ist es dieselbe Stelle."""
     words = lambda s: {w[:6].lower() for w in re.findall(r"[^\W\d_]{5,}", s)}
-    lines, own = [], words(title)
+    own = words(title) - ROLES or words(title)
+    lines = []
     for line in text.split("\n"):
-        if len(line) <= NEXT_TITLE and GENDERED.search(line) and not line.startswith("•") and not own & words(line):
+        heading, line = line.startswith(HEADING_MARK), line.replace(HEADING_MARK, "")
+        another = len(line) <= NEXT_TITLE and GENDERED.search(line) or heading and A_JOB.search(line) and not AD_PART.match(line)
+        if another and not line.startswith("•") and not own & words(line):
             break
         lines.append(line)
     return "\n".join(lines).rstrip()

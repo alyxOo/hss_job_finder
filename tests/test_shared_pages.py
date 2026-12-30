@@ -120,3 +120,19 @@ def test_the_own_title_repeated_in_the_text_is_no_next_job():
     text = "Lehrkraft Deutsch als Fremdsprache (m/w/d) - Festanstellung\n\nFür unsere Kurse\n\n• eine Kollegin (m/w/d) mit Humor\n\nBuchhalter (m/w/d)\n\nZahlen"
     assert pages.until_next_job(text, "Lehrkraft Deutsch als Fremdsprache (DaF) (m/w/d)") == (
         "Lehrkraft Deutsch als Fremdsprache (m/w/d) - Festanstellung\n\nFür unsere Kurse\n\n• eine Kollegin (m/w/d) mit Humor")
+
+
+def test_a_search_in_the_running_text_ends_before_the_next_course():
+    """VHS Ludwigsburg, 30.12.2026: Unter dem Kurs für Deutsch folgten Kursleitungen für Erzieherinnen, deren Nachweise galten für beide."""
+    html = """<main><p>Aktuell suchen wir Kursleitungen für:</p><h3>Deutsch als Fremdsprache: Abendkurs ab Mitte September</h3>
+      <p>Wir suchen engagierte Lehrkräfte für Integrationskurse.</p><h3>Wir erwarten:</h3><ul><li>Lehrerfahrung in der Erwachsenenbildung</li></ul>
+      <h3>Kursleitungen auf Honorarbasis für Sozialpädagogische Assistenz und staatlich anerkannte Erzieher*innen gesucht</h3><p>Ausbildung als Erzieher*in</p></main>"""
+    text = career_pages.wanted_in_text(html, "https://x.de/jobs", "X").description
+    assert "Wir erwarten:\n\n• Lehrerfahrung in der Erwachsenenbildung" in text and "Erzieher" not in text and "\x02" not in text
+
+
+def test_the_next_job_may_have_the_same_role():
+    """VHS Witten, 30.12.2026"""
+    text = "Honorarkräften (w/m/d) für die berufsbezogene Sprachförderung\n\nSie bringen mit\n\nHonorarkräfte (m/w/d) ausbildungsbegleitende Nachhilfe\n\nBerufsausbildung"
+    assert pages.until_next_job(text, "Honorarkräften (w/m/d) für die berufsbezogene Sprachförderung").endswith("Sie bringen mit")
+    assert pages.until_next_job("Lehrkräfte (m/w/d) gesucht\n\nText", "Lehrkräfte gesucht!") == "Lehrkräfte (m/w/d) gesucht\n\nText"

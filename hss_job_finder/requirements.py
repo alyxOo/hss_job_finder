@@ -35,7 +35,7 @@ REQUIREMENTS: list[tuple[str, re.Pattern]] = [
         r"\bwissenschaftliche\w{0,2}\s+hochschul(?:aus)?(?:bildung|studium|abschluss)|\bwissenschaftliche\w{0,2}\s+studium\s+(?:an\s+einer|mit|\()", I)),
     ("Hochschulabschluss", re.compile(
         r"bachelor(?!\s+professional)|\bb\.\s?a\.|hochschulabschluss|hochschulstudium|universitätsabschluss|studienabschluss|"
-        r"abgeschlossene[sn]?\s+studium|\bdegree\b|university graduate|graduate in", I)),
+        r"abgeschlossene[sn]?\s+studium|\bdegree\b|university graduate|graduate in|\bmind(?:estens|\.)\s+(?:ein\w?\s+)?(?-i:BA)\b(?!\s+\d)", I)),
     # Das bloße Wort "Lehramt" steht auch in Berufsbezeichnungen ("Studierende für Lehramt") und zählt nicht
     ("Lehramt/Lehrbefähigung", re.compile(
         r"lehramts?(?:studium|abschluss|befähigung|prüfung)\w*|\(lehramt\)|"

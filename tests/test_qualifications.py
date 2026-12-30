@@ -487,6 +487,8 @@ def test_a_training_as_one_of_the_ways(text):
     ("• Abgeschlossene kaufmännische oder vergleichbare Ausbildung", "Berufsausbildung oder Vergleichbares"),
     ("• Du hast mindestens eine kaufmännische Ausbildung (z. B. als Kauffrau für Veranstaltungen)", "Berufsausbildung oder Vergleichbares"),
     ("• Eine abgeschlossene kaufmännische Ausbildung\n• Quereinsteiger*innen sind bei uns auch herzlich willkommen", "Berufsausbildung oder Vergleichbares"),
+    ("• abgeschlossene Berufsausbildung (ab 3 Jahre) und mehrjährige Berufserfahrung", "Berufsausbildung oder Vergleichbares"),  # Stadt Ketzin
+    ("Eine abgeschlossene Berufsausbildung (Verwaltung, Kauffrau/-Kaufmann oder in verwandten Bereichen) sowie gute MS-Office-Kenntnisse.", "Berufsausbildung"),
     ("Das wünschen wir uns (im Idealfall):\n\n• Kaufmännische Ausbildung", None),
     ("Das wünschen wir uns:\n\n• Kaufmännische Ausbildung", "Berufsausbildung"),
     ("• Eine abgeschlossene kaufmännische Berufsausbildung", "Berufsausbildung"),
@@ -495,3 +497,35 @@ def test_a_training_as_one_of_the_ways(text):
 def test_a_training_or_something_similar(text, name):
     from hss_job_finder import qualifications
     assert [x for x in qualifications.asked(text, "Mitarbeit im Büro") if "usbildung" in x] == ([name] if name else [])
+
+
+@pytest.mark.parametrize("text", [
+    # Durchlauf vom 30.12.2026
+    "• Du musst keine abgeschlossene Ausbildung als Mediengestalter haben oder bereits jahrelang in der Videoproduktion arbeiten",
+    "Darüber hinaus unterstützen wir die Personalentwicklung in der technischen Ausbildung unserer Service-Ingenieure.",
+    "### Was Dich – außer einem facettenreichen Job – noch bei uns erwartet:\n\n**• eine fundierte zweijährige Ausbildung zum Redakteur (m/w/d) in einem Fachverlag**",
+    "Beispielsweise haben Sie eine kaufmännische Ausbildung (Kauffrau für Büromanagement o.ä.) gemacht. Ebenso freuen wir uns über Bewerbungen von Allroundern mit Hochschulabschluss.",
+])
+def test_trainings_that_nobody_asks_for(text):
+    from hss_job_finder import qualifications
+    assert not qualifications.asked(text, "Volontariat Technische Dokumentation")
+
+
+def test_a_wish_reaches_over_the_line_break():
+    """ESZ Emden, 30.12.2026"""
+    from hss_job_finder import qualifications
+    text = ("• Deutsch als Fremdsprache, vorzugsweise mit Zulassung für Integrationskurse, Alpha-Qualifizierung\n\n"
+            "und/oder Zusatzqualifizierung für Lehrkräfte in Berufssprachkursen.")
+    assert not qualifications.asked(text, "Dozenten gesucht: Deutsch als Fremdsprache", True)
+
+
+def test_projects_across_teams_are_no_leadership():
+    from hss_job_finder import qualifications
+    assert not qualifications.asked("• Experience managing projects across teams and regions, with strong facilitation skills", "Learning Expert")
+    assert "Führungserfahrung" in qualifications.asked("• Experience managing a team of editors", "Editor")
+
+
+def test_the_length_of_a_contract_is_no_experience():
+    from hss_job_finder.experience import experience
+    assert experience("AI Enablement & Learning Experience Expert (f/m/d) is a two-year fixed-term specialist role within the global team.") == ""
+    assert experience("Teaching experience: at least two years") == "2 Jahre Erfahrung"

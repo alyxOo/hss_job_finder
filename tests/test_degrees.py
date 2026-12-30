@@ -375,3 +375,14 @@ def test_technical_understanding_instead_of_a_degree():
     assert degree_match(text, "ling")[0] != "other" or degree_asked(text, "ling")[2] in ("similar", "wish")
     assert "Master/Staatsexamen" not in requirements.requirements(text)
     assert "Master/Staatsexamen" in requirements.requirements("• Diplom oder Master in Germanistik und ein gutes technisches Verständnis")
+
+
+def test_a_short_bachelor_and_a_list_of_services():
+    from hss_job_finder import requirements
+    # Heidelberger Pädagogium, 30.12.2026
+    assert degree_match("Voraussetzungen:\n\n• Unterrichtserfahrung\n• Mindestens BA", "ling")[0] == "any"
+    assert "Hochschulabschluss" in requirements.requirements("• Mindestens BA")
+    assert "Hochschulabschluss" not in requirements.requirements("Die BA vermittelt mindestens 200 Stellen")
+    # Ein Institut beschreibt seine Verwaltung
+    assert degree_match("Die Geschäftsstelle bietet Dienstleistungen wie Finanzen, Personal, Hausangelegenheiten, EDV, Studium, Bibliothek, Öffentlichkeitsarbeit "
+                        "und Internationales des Geographischen Instituts", "ling")[0] == ""

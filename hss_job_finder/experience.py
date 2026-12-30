@@ -27,7 +27,7 @@ _YEARS = (rf"(?<![\w.,])(?P<n>{_NUMBER})\s*(?:\+|plus\b|(?:-|–|/|bis|to|or|ode
           r"(?:jahre?n?\b|jährige\w*|years?\b['’]?|yrs?\b|ans?\b|années?\b|años?\b|anni\b|anno\b|jaar\b|anos?\b)")
 _WORK = r"(?:\b\w*(?<!lebens)(?<!auslands)erfahrung\w*|\b\w*praxis\b|\b(?:unterrichts|lehr|berufs)tätigkeit\b|\b(?:praktische|berufliche)\w?\s+tätigkeit\b|\bexperience\b|\bexpérience\w*|\bexperiencia\w*|\besperienz\w*|\b\w*ervaring\b|\bexperiência\w*)"
 YEARS_FIRST = re.compile(rf"{_YEARS},?\s*(?:[\w'’/().-]+\s+){{0,6}}?(?:d['’])?{_WORK}", I)
-YEARS_AFTER = re.compile(rf"{_WORK}\W+(?:[\w'’/.-]+\W+){{0,5}}?{_YEARS}(?!\s+(?:alt|old|befrist|garanti|warrant|contract))", I)
+YEARS_AFTER = re.compile(rf"{_WORK}\W+(?:[\w'’/.-]+\W+){{0,5}}?{_YEARS}(?!\s+(?:alt|old|befrist|garanti|warrant|contract|fixed|temporary|term\b))", I)
 # Fragenliste bei Indeed: "Digital marketing: 2 years (Required)", "Lehrer: 1 Jahr (Erforderlich)"
 YEARS_LISTED = re.compile(r":\s*(?P<n>\d{1,2})\s*\+?\s*(?:years?|jahre?|ans?|años?|ann[io]|jaar|anos?)\s*\((?:required|erforderlich|requise?|obligatorio|obbligatorio|vereist|obrigatório)\)", I)
 # "Berufserfahrung:" über dieser Liste ist nur ihre Überschrift
