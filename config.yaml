@@ -140,6 +140,17 @@ sources:
       - Willkommensklasse      # DaZ an Schulen, im Titel steht oft weder DaF noch DaZ (23.12.2026)
       - Vorbereitungsklasse
       - Alphabetisierung
+      - Deutschunterricht      # Durchsicht 30.12.2026, siehe unten
+      - Deutsch unterrichten
+      - Sprachtrainer
+    # Durchsicht 30.12.2026: Jede Stelle merkt sich, welcher Begriff sie gefunden hat. Danach und mit rund 270 Probesuchen
+    # kamen die Begriffe mit diesem Datum dazu. Am besten wirken Namen von Studienfächern ("Geisteswissenschaften",
+    # "Germanistik"), weil sie in den Anforderungen stehen. Ohne neue Stellen blieben unter anderem Sprachkursleiter, Sprachlehrkraft,
+    # Buchverlag, Verlagsredakteur, Kurator (nur Kunstgeschichte), Archiv (nur Archivare), Studienkoordinator (klinische
+    # Studien), Sprachdienstleister, Transkription, Sprachauswerter, Raumordnung und Stadtsoziologie.
+    # Allgemeine Wörter, gesucht nur am ersten Ort unter locations: rund um Stuttgart brachten sie etwa 70 neue Stellen,
+    # bundesweit wären es tausende Anzeigen
+    search_terms_home: [Lehrkraft, Bildung, Hochschule, Universität, Sprache, Referent, Redaktion, Kommunikation]
     # Alle Begriffe geprüft am 16.12.2026 mit den Treffern der letzten 30 Tage. Neu dazu, weil sie passende Stellen
     # bringen, die kein anderer Begriff findet: Deutschlehrkraft, Dozent Deutsch (die Arbeitsagentur findet mit
     # "Deutschdozent" nichts), Publikationsmanagement, Verlagswesen, Redaktionsassistenz, Sprachtechnologie, Übersetzer
@@ -159,9 +170,10 @@ sources:
     # 23.12.2026: "OSINT Analyst" fand die OSINT-Stelle des Verfassungsschutzes in Berlin nicht (Beruf Sprachwissenschaftler/in),
     # deshalb nur noch "OSINT". Dazu die Behörden selbst, der Filter nimmt daraus nur Auswertung, Analyse und Sprache.
     search_terms_forensic: [forensische Linguistik, Autorenerkennung, Sprechererkennung, Audioanalyse, Kriminalanalyst,
-                            OSINT, Verfassungsschutz, Landeskriminalamt, Desinformation]
+                            OSINT, Verfassungsschutz, Landeskriminalamt, Desinformation, Entscheider, Mitarbeiter Auswertung]
+    # Entscheider heißt die Anhörung im Asylverfahren (BAMF, auch in Stuttgart), "für die Auswertung" sucht der BND (30.12.2026)
     search_terms_computational_linguistics: [Computerlinguistik, Computerlinguist, NLP]
-    search_terms_humanities: [Geisteswissenschaftler, Lektorat, Redaktion Verlag, Korrektorat,
+    search_terms_humanities: [Geisteswissenschaften, Kulturwissenschaften, Museumspädagogik, Volontär, Geisteswissenschaftler, Lektorat, Redaktion Verlag, Korrektorat,
                                          Wissenschaftskommunikation, Kulturmanagement, Volontariat, Kulturvermittlung,
                                          Redenschreiber, Digital Humanities, Hochschulkommunikation, Publikationsmanagement,
                                          Verlagswesen, Redaktionsassistenz]
@@ -170,9 +182,10 @@ sources:
     local_areas: [marketing]
     search_terms_marketing: [Content Marketing, Social Media Manager, Marketing Junior, Referent Kommunikation,
                              Öffentlichkeitsarbeit, Texter, Trainee Marketing, Public Relations, Pressereferent,
-                             Copywriter, Kommunikationsmanager]
+                             Copywriter, Kommunikationsmanager, Unternehmenskommunikation, Content Creator, Pressesprecher,
+                             Kommunikationswissenschaft, Medienwissenschaft]
     search_terms_editorial: [Redakteur, Online-Redakteur, Content Redakteur, Volontariat Redaktion, Lektor Verlag, Korrektor,
-                             Reporter]
+                             Reporter, Journalist]
     # Sprachdienste: bundesweit, es gibt wenige Stellen. "Lokalisierung" allein liefert Robotik und Sensorik (geprüft 15.12.2026)
     search_terms_language_services: [Terminologie, Terminologiemanager, Lokalisierungsmanager, Localization Manager,
                                      Leichte Sprache, UX Writer, Lexikografie, Wörterbuch, Sprachtechnologie, Übersetzer,
@@ -182,7 +195,8 @@ sources:
                              Erasmus, International Office Hochschule, Studienberatung, Weiterbildung Referent,
                              Seminarreferent, Studiengangsmanagement, Wissenschaftsmanagement, Studiengangsentwicklung,
                              Instructional Designer, Studiengangskoordination, Sprachschule, Kursorganisation,
-                             Volkshochschule, Prüfungsorganisation]
+                             Volkshochschule, Prüfungsorganisation, Prüfungsamt, Prüfungsverwaltung, Bildungsmanagement,
+                             Studierendenmobilität, Studiengangkoordinator, Digital Learning, Medienpädagogik]
     # KI-Annotation: Die Arbeitsagentur hat dafür kaum Stellen (Stand 12/2026), gesucht wird vor allem über Indeed.
     search_terms_annotation: []
     # Technische Redaktion: nur Stellen ohne verlangtes Technikfach kommen auf die Seite
@@ -190,7 +204,7 @@ sources:
     # Editor, Technical Publication Engineer, Junior Technischer Redakteur
     search_terms_techwriting: [Technischer Redakteur, Technische Redaktion, Technical Writer,
                                Technische Dokumentation Redakteur, Technischer Autor, Redakteur Dokumentation,
-                               Content Designer, Technical Content Editor, Technical Publication]
+                               Content Designer, Technical Content Editor, Technical Publication, Technische Dokumentation]
     # without: Begriffe, die nur diese Bereiche brauchen, sucht das Tool an diesem Ort nicht. Berlin (23.12.2026) ohne
     # Marketing: davon gibt es dort zu viel Fachfremdes. Was bundesweit vollständig kommt, wird vor Ort nicht noch einmal gesucht.
     locations:
@@ -208,19 +222,22 @@ sources:
     geo_locations:
       - where: Berlin
         radius: 50
+    # 30.12.2026 dazu: Standortentwicklung, Verkehrspolitik, Klimaschutz, Stadtteilarbeit, Gemeinwesen und Referent
     search_terms_geo_urban: [Stadtplanung, Stadtentwicklung, Stadterneuerung, Städtebauförderung, Quartiersmanagement,
-                             Quartiersentwicklung, Regionalmanagement, Regionalentwicklung, Regionalplanung, Raumplanung,
+                             Standortentwicklung, Quartiersentwicklung, Regionalmanagement, Regionalentwicklung, Regionalplanung, Raumplanung,
                              Bauleitplanung, Bürgerbeteiligung, Wirtschaftsförderung, Stadtforschung, Wohnungsmarkt]
-    search_terms_geo_mobility: [Verkehrsplanung, Mobilitätsmanagement, Mobilitätsplanung, Radverkehr, Verkehrswende]
+    search_terms_geo_mobility: [Verkehrsplanung, Mobilitätsmanagement, Mobilitätsplanung, Radverkehr, Verkehrswende,
+                              Verkehrspolitik]
     search_terms_geo_data: [Geoinformation, Geodaten, GIS Analyst, Kartographie, Standortanalyse, Geomarketing]
     search_terms_geo_climate: [Klimaschutzmanager, Klimaanpassung, Klimaschutzkoordination, Nachhaltigkeitsmanagement,
-                               Wärmeplanung, Umweltbildung]
-    search_terms_geo_migration: [Integrationsbeauftragte, Integrationsmanagement, Stadtteilkoordination, Migration Vielfalt]
+                               Wärmeplanung, Umweltbildung, Klimaschutz]
+    search_terms_geo_migration: [Integrationsbeauftragte, Integrationsmanagement, Stadtteilkoordination, Migration Vielfalt,
+                                 Stadtteilarbeit, Gemeinwesen]
     search_terms_geo_development: [Entwicklungszusammenarbeit, Entwicklungspolitik]
     search_terms_geo_tourism: [Tourismusmanagement, Destinationsmanagement, Stadtmarketing, Citymanagement]
     search_terms_geography: [Geographie, Geograph, Humangeographie, Raumforschung, Demografie]
     search_terms_geo_degree: [Kulturgeographie, Sozialwissenschaften, Geistes- und Sozialwissenschaften, Kulturwissenschaften,
-                              Politikwissenschaft, Gesellschaftswissenschaften]
+                              Politikwissenschaft, Gesellschaftswissenschaften, Referent, Stiftung]
     days: 30          # nur Anzeigen der letzten 30 Tage
     offer_types: [1, 34]   # 1 Arbeit, 34 Praktikum/Trainee/Werkstudent
     # je 100 Treffer. Drei Seiten reichten bundesweit nicht: "Redakteur", "Erwachsenenbildung" und "Volkshochschule" haben mehr
@@ -1452,7 +1469,12 @@ sources:
     # (Nachhilfe und Unterricht online in Großbritannien, den USA und Kanada)
     search_terms: [Deutsch als Fremdsprache, DaF Lehrkraft, Integrationskurs Lehrkraft,
                    Sprachlehrer Deutsch, Kursleiter Deutsch, Berufssprachkurs,
-                   Deutschlehrkraft, DaZ Lehrkraft, Dozent Deutsch]
+                   Deutschlehrkraft, DaZ Lehrkraft, Dozent Deutsch,
+                   Lehrkraft Deutsch, Deutschunterricht, Deutsch unterrichten, Sprachtrainer, Sprachcoach,
+                   Sprachförderkraft, BAMF]
+    # Durchsicht 30.12.2026 (Begründung bei der Arbeitsagentur): die neuen Begriffe stehen jeweils in der letzten Zeile.
+    # Allgemeine Wörter nur am eigenen Ort (location)
+    search_terms_home: [Lehrkraft, Bildung, Hochschule, Universität, Sprache, Referent, Redaktion, Kommunikation]
     location: Stuttgart
     radius: 50               # Kilometer, das Tool rechnet für Indeed in Meilen um
     # Weitere Orte in Deutschland, without wie bei der Arbeitsagentur (23.12.2026)
@@ -1462,17 +1484,23 @@ sources:
         without: [marketing]
     search_terms_english: [German teacher, German lecturer, teacher of German, German tutor, German instructor]
     search_terms_linguistics: [Linguist, Sprachwissenschaft, Linguistik, Germanistik]
-    search_terms_humanities: [Geisteswissenschaftler, Lektorat, Bildungsmedien, Redaktionsassistenz]
+    search_terms_humanities: [Geisteswissenschaftler, Lektorat, Bildungsmedien, Redaktionsassistenz,
+                              Geisteswissenschaften, Kulturwissenschaften, Literaturwissenschaft, Volontariat, Volontär,
+                              Museumspädagogik, Kulturmanagement, Kulturvermittlung, Wissenschaftskommunikation]
     search_terms_techwriting: [Technischer Redakteur, Technical Writer]
-    search_terms_annotation: [German Annotator, German Data Annotation]
-    search_terms_forensic: [forensische Linguistik, OSINT, Kriminalanalyst, Trust and Safety, Verfassungsschutz, Desinformation]
+    search_terms_annotation: [German Annotator, German Data Annotation, Annotation]
+    search_terms_forensic: [forensische Linguistik, OSINT, Kriminalanalyst, Trust and Safety, Verfassungsschutz, Desinformation,
+                            Entscheider]
     # Wie bei der Arbeitsagentur: dieser Bereich nur im Umkreis und ortsunabhängig, nicht bundesweit
     local_areas: [marketing]
-    search_terms_marketing: [Content Marketing, Social Media Manager, Texter, Copywriter]
-    search_terms_editorial: [Redakteur, Online Redakteur, Lektorat]
+    search_terms_marketing: [Content Marketing, Social Media Manager, Texter, Copywriter,
+                             Unternehmenskommunikation, Content Creator, Pressesprecher, Kommunikationswissenschaft, Medienwissenschaft]
+    search_terms_editorial: [Redakteur, Online Redakteur, Lektorat, Journalist]
     search_terms_language_services: [UX Writer, Leichte Sprache, Conversation Designer, Localization Specialist German,
-                                     Translation Project Manager]
-    search_terms_education: [Bildungsreferent, E-Learning Autor, Instructional Designer]
+                                     Translation Project Manager, Lokalisierung]
+    search_terms_education: [Bildungsreferent, E-Learning Autor, Instructional Designer,
+                             Bildungsmanagement, Digital Learning, Prüfungsamt, Studierendenmobilität, Studierendenservice,
+                             International Office Hochschule, Medienpädagogik]
     # Im Ausland sucht Indeed alle gewählten Bereiche: die englischen Begriffe in jedem Land, dazu die Begriffe der
     # Landessprache (deutsch in Österreich, der Schweiz und Luxemburg, französisch in Frankreich, Belgien, der Schweiz,
     # Luxemburg, Kanada und Marokko, spanisch in Spanien und Lateinamerika). Welche Sprachen man spricht, stellt man
@@ -1501,7 +1529,7 @@ sources:
     search_terms_french_humanities: [assistant d'édition]
     search_terms_french_marketing: [chargé de communication, rédacteur web]
     search_terms_french_editorial: [rédacteur, correcteur]
-    search_terms_french_education: [ingénieur pédagogique]
+    search_terms_french_education: [ingénieur pédagogique, ingénierie pédagogique]
     search_terms_french_language_services: [terminologue, chef de projet localisation]
     search_terms_french_techwriting: [rédacteur technique]
     search_terms_spanish_linguistics: [lingüista]
@@ -1515,14 +1543,15 @@ sources:
       - where: Berlin
         radius: 50
     search_terms_geo_urban: [Stadtplanung, Stadtentwicklung, Quartiersmanagement, Regionalmanagement, Bürgerbeteiligung,
-                             Wirtschaftsförderung]
+                             Wirtschaftsförderung, Standortentwicklung]
     search_terms_geo_mobility: [Verkehrsplanung, Mobilitätsmanagement]
     search_terms_geo_data: [GIS, Geoinformation]
-    search_terms_geo_climate: [Klimaschutzmanager, Klimaanpassung, Nachhaltigkeitsmanagement]
+    search_terms_geo_climate: [Klimaschutzmanager, Klimaanpassung, Nachhaltigkeitsmanagement, Klimaschutz]
     search_terms_geo_migration: [Integrationsbeauftragte]
     search_terms_geo_development: [Entwicklungszusammenarbeit]
     search_terms_geography: [Geographie]
-    search_terms_geo_degree: [Sozialwissenschaften, Kulturwissenschaften]
+    search_terms_geo_degree: [Sozialwissenschaften, Kulturwissenschaften,
+                              Soziologie, Referent, Referent Politik, Senatsverwaltung, Evaluation, Projektkoordination, Public Affairs]
     search_terms_english_geo_urban: [urban planner, urban development]
     search_terms_english_geo_mobility: [mobility analyst]
     search_terms_english_geo_data: [GIS analyst, geospatial analyst]

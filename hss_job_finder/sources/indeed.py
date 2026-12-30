@@ -33,10 +33,10 @@ COUNTRY_TERMS = {
     "Chile": ["profesor de alemán"], "Uruguay": ["profesor de alemán"], "Brazil": ["professor de alemão"],
     # Sprachschulen und Firmenkurse: in Frankreich "formateur", in den Niederlanden "trainer" (28.12.2026)
     "France": ["professeur d'allemand", "formateur allemand"], "Belgium": ["professeur d'allemand", "docent Duits"],
-    "Italy": ["insegnante di tedesco"], "Netherlands": ["docent Duits", "trainer Duits"], "Poland": ["nauczyciel niemieckiego", "lektor niemieckiego"],
+    "Italy": ["insegnante di tedesco", "docente di tedesco"], "Netherlands": ["docent Duits", "trainer Duits"], "Poland": ["nauczyciel niemieckiego", "lektor niemieckiego"],
     "Czech Republic": ["lektor němčiny"],
     "Switzerland": ["Deutsch als Fremdsprache", "Deutsch als Zweitsprache", "DaF", "Deutschlehrer"],
-    "Austria": ["Deutsch als Fremdsprache", "Deutsch als Zweitsprache", "DaF", "Deutschtrainer"],
+    "Austria": ["Deutsch als Fremdsprache", "Deutsch als Zweitsprache", "DaF", "Deutschtrainer", "ÖIF", "ÖSD"],  # Prüfungen (30.12.2026)
     "Luxembourg": ["Deutsch als Fremdsprache", "Deutschlehrer", "professeur d'allemand"],
     # Skandinavien und Finnland: nur deutsche und englische Begriffe. Anzeigen in der Landessprache
     # setzen die Landessprache voraus und sind deshalb nicht gesucht.
