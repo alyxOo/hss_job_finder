@@ -423,3 +423,41 @@ def test_an_abbreviation_does_not_end_the_sentence():
     from hss_job_finder.clauses import parts
     assert parts("Ausbildung als päd. Fachkraft oder kaufm. Angestellte, Diplom (univ.) oder II. Staatsexamen. Humor") == [
         "Ausbildung als päd. Fachkraft oder kaufm. Angestellte, Diplom (univ.) oder II. Staatsexamen", "Humor"]
+
+
+@pytest.mark.parametrize("text, asked", [
+    # Landessportbund Nordrhein-Westfalen und spp direkt, 30.12.2026: Mit Studium braucht es die Erfahrung nicht
+    ("• Ein abgeschlossenes Studium im Bereich der Medienwissenschaften, Medienpädagogik bzw. eine vergleichbare Qualifikation mit relevanter Berufserfahrung", ""),
+    ("• Abgeschlossenes Studium im Bereich Technische Redaktion oder eine vergleichbare Qualifikation mit einschlägiger Berufserfahrung", ""),
+    ("• Studium der Germanistik, alternativ eine journalistische Ausbildung mit entsprechender Berufserfahrung", ""),
+    ("• Studium oder Ausbildung in Medien, alternativ Quereinstieg mit nachweisbarer Erfahrung", ""),
+    # "sowie" und "und" gelten für beide Wege, "bringst eine Ausbildung mit und verfügst über" ebenso
+    ("• Studium oder vergleichbare Qualifikation sowie einschlägige Berufserfahrung", "Berufserfahrung"),
+    ("• Du bringst ein Studium der Technischen Kommunikation oder eine ähnliche Ausbildung mit und verfügst über Erfahrung in der technischen Dokumentation", "Erfahrung im Arbeitsgebiet"),
+    ("• Studium der Germanistik oder Linguistik mit einschlägiger Berufserfahrung", "Berufserfahrung"),
+])
+def test_experience_that_belongs_to_the_other_way(text, asked):
+    from hss_job_finder.experience import experience
+    assert experience(text) == asked
+
+
+@pytest.mark.parametrize("text, asked", [
+    # Kein Einstieg ohne Erfahrung, 30.12.2026
+    ("• Mehrjährige Berufserfahrung in Verbänden\n\nWenn deine bisherigen Erfahrungen nicht perfekt mit jeder Qualifikation in der Stellenbeschreibung übereinstimmen, möchten wir dich ermutigen", "mehrjährige Erfahrung"),
+    ("• Studium in Kommunikation, alternativ Quereinstieg mit nachweisbarer Erfahrung\n• Berufserfahrung im Social-Media-Management", "Berufserfahrung"),
+    ("Ihr Profil:\n• Berufserfahrung im Lektorat\n\nAuch Bewerbungen von Quereinsteigerinnen und Quereinsteigern mit entsprechender Berufserfahrung sind willkommen.", "Berufserfahrung"),
+    ("• Beratung von Studieninteressierten (Studienanfänger*innen, Hochschulwechsler*innen und Quereinsteiger*innen)", ""),
+    ("• Freude daran, Menschen auf ihrem beruflichen Weg (im Quereinstieg) zu begleiten", ""),
+    ("Das Praktikum richtet sich nicht an komplette Quereinsteiger:innen.", ""),
+    # Einstieg möglich
+    ("• Quereinsteiger*innen sind bei uns herzlich willkommen", "keine Erfahrung nötig"),
+    ("• Unterrichtserfahrung nicht zwingend erforderlich", "keine Erfahrung nötig"),
+    ("• Unterrichtserfahrung ist keine Voraussetzung", "keine Erfahrung nötig"),
+    ("• Berufserfahrung ist nicht nötig", "keine Erfahrung nötig"),
+    ("• Sie sind Lehrkraft oder Quereinsteiger mit sehr guten Deutschkenntnissen", "keine Erfahrung nötig"),
+    # "Berufs- oder Praxiserfahrung" ist Berufserfahrung
+    ("• Sie bringen bereits Berufs- oder Praxiserfahrung im GIS-Bereich mit", "Berufserfahrung"),
+])
+def test_when_no_experience_is_needed(text, asked):
+    from hss_job_finder.experience import experience
+    assert experience(text) == asked

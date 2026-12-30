@@ -30,6 +30,8 @@ REQUIREMENTS: list[tuple[str, re.Pattern]] = [
         r"\bmaster\s+of\s+(?:arts|science|education|laws|business|fine|philosophy|public|hospital|engineering|\w+\s+administration)|"
         r"(?<!scrum )(?-i:\bMaster)(?=\s*(?:\(|\)|,|/|;|:|\.(?!\w)|$)|\s+(?:oder|or|ou|bzw|und|im|des|der|mit|vorausgesetzt|erforderlich)\b)|"
         r"\bm\.\s?a\.|\bm\.\s?sc\.|\bmsc\s+(?:degree|or|oder|in|abschluss)\b|magister|staatsexamen|(?<!grünes )(?<!grünen )(?<!grüne )\bdiplom\b(?!at)|postgraduate degree|\bbac\s?\+\s?[45]\b|"
+        # "Hochschulstudium (mind. MA)", "MA-Abschluss". "MA" allein heißt auch Mitarbeitende
+        r"(?:studium|abschluss)\s*\(\s*(?:mind(?:estens|\.)\s*)?(?-i:MA)\s*\)|\bmind(?:estens|\.)\s+(?-i:MA)\b|(?<![/\w])(?-i:MA)-(?:abschluss|studium|niveau)|"
         r"\bwissenschaftliche\w{0,2}\s+hochschul(?:aus)?(?:bildung|studium|abschluss)|\bwissenschaftliche\w{0,2}\s+studium\s+(?:an\s+einer|mit|\()", I)),
     ("Hochschulabschluss", re.compile(
         r"bachelor(?!\s+professional)|\bb\.\s?a\.|hochschulabschluss|hochschulstudium|universitätsabschluss|studienabschluss|"

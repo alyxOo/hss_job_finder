@@ -9,6 +9,7 @@ in CACHE bzw. DETAILS. Sonderfälle stehen in den Funktionen selbst.
 """
 from __future__ import annotations
 
+import re
 from datetime import date
 
 from . import filters as job_filter, places, qualifications, requirements as req
@@ -55,6 +56,31 @@ def _deadline(s: Job, text: str) -> str:
     return named or listed
 
 
+PROOFS_SINCE = 7  # Stand der Regeln (details.CACHE_VERSION), ab dem Nachweise und verlangte Erfahrung ohne Dauer mitgelesen sind
+
+
+def _experience(title: str, text: str) -> tuple[str, str]:
+    """Verlangte Erfahrung und ihre Textstelle. "Erfahrene Verwaltungskraft" verlangt sie schon im Titel."""
+    asked, proof = experience_found(text)
+    return (asked, proof) if asked or not title_asks(title) else ("Berufserfahrung", title)
+
+
+def _catch_up(s: Job) -> None:
+    """Nach älteren Regeln gelesen: Nachweise und Erfahrung ergänzen, die der Titel oder eine gemerkte Textstelle verlangt.
+    Das gilt, bis die Anzeige wieder gelesen wird, für die Listen des Skripts also bis zu seinem nächsten Lauf."""
+    about_degree = [fit[1] for fit in s.degree_fit.values() if len(fit) > 1 and fit[1]]
+    # Die Textstellen haben keine Zeilen mehr: vor "Lehrerfahrung: Mindestens 2 Jahre" beginnt ein neuer Punkt
+    quotes = "\n\n".join(re.sub(r"\s+(?=[A-ZÄÖÜ][\w/-]+:\s)", "\n\n", quote) for quote in dict.fromkeys([*s.evidence.values(), *about_degree]))
+    found = qualifications.asked(quotes, s.title, "daf" in s.areas)
+    asked, proof = _experience(s.title, f"{s.title}\n\n{quotes}")
+    known = [name for name in s.requirements if "rfahrung" in name]
+    if asked and (not known or known == ["Unterrichtserfahrung"] and asked.endswith(("Jahr Erfahrung", "Jahre Erfahrung", "mehrjährige Erfahrung"))):
+        s.requirements = [name for name in s.requirements if name not in known]
+        found[asked] = proof
+    s.requirements = s.requirements + [name for name in found if name not in s.requirements]  # neue Liste, die alte gehört zum Merkzettel
+    s.evidence = {**found, **s.evidence}
+
+
 def from_text(s: Job, text: str, was_read: bool) -> None:
     """Alle Angaben aus Titel und Anzeigentext neu bestimmen. text ist der Anzeigentext mit seinen Zeilen oder leer."""
     # Was verlangt wird, steht in Zeilen und Listenpunkten (asked_text), alles andere wird im Text ohne Zeilen gesucht (source_text)
@@ -76,9 +102,8 @@ def from_text(s: Job, text: str, was_read: bool) -> None:
     # Ausbildung, Volontariat, Zulassungen, Programme (qualifications.py) und die Textstelle zur verlangten Erfahrung
     extra = qualifications.asked(lines, s.title, "daf" in s.areas)
     s.requirements += [name for name in extra if name not in s.requirements]
-    asked_experience, proof = experience_found(asked_text)
-    if not asked_experience and title_asks(s.title):
-        asked_experience, proof = "Berufserfahrung", s.title
+    asked_experience, proof = _experience(s.title, asked_text)
+    if asked_experience and asked_experience not in s.requirements:
         s.requirements.append(asked_experience)
     s.evidence = {**extra, **s.evidence, **({asked_experience: proof} if asked_experience else {})}
     s.work = req.merge_work(s.work, req.work_forms(source_text))  # was die Quelle als Feld liefert, bleibt
@@ -143,12 +168,16 @@ def from_cache(s: Job, old: dict) -> None:
         s.country = old["co"]
     s.remote = s.remote or bool(old.get("rm"))
     s.ad_language = req.text_language(s.description) or old.get("al2") or s.ad_language
+    s.rules = old.get("v", 0)
+    if s.rules < PROOFS_SINCE:
+        _catch_up(s)
 
 
 def to_details(s: Job) -> dict:
     """Angaben einer gelesenen Anzeige für eine Handliste. Leere Felder bleiben weg."""
     details = {name: getattr(s, name) for name in DETAILS}
     details["remote"] = s.remote or None
+    details["v"] = s.rules
     return {k: v for k, v in details.items() if v}
 
 
@@ -172,3 +201,6 @@ def from_details(s: Job, det: dict) -> None:
     _start_and_term(s, det.get("start", ""), det.get("term_end", ""), int(det.get("term_months") or 0))
     s.hints = list(dict.fromkeys(s.hints + list(det.get("hints") or [])))
     s.ad_read = True
+    s.rules = det.get("v", 0)
+    if s.rules < PROOFS_SINCE:
+        _catch_up(s)

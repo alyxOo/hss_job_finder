@@ -163,3 +163,18 @@ def test_another_way_without_a_master(text):
 ])
 def test_an_equal_degree_is_still_a_master(text):
     assert "Master/Staatsexamen" in req.findings(text)
+
+
+@pytest.mark.parametrize("text, asked", [
+    ("- verfügen über ein Hochschulstudium (mind. MA) - beherrschen die deutsche Sprache einwandfrei", True),  # Universität, 30.12.2026
+    ("• Abgeschlossenes Hochschulstudium (MA) in Germanistik", True),
+    ("• MA-Abschluss in Linguistik", True),
+    ("• Abgeschlossenes Studium, mindestens MA", True),
+    ("• Abgeschlossenes Hochschulstudium (BA oder MA)", False),
+    ("• aufrechtes BA/MA-Studium der Publizistik", False),
+    ("• abgeschlossenes Studium (MA/BA)", False),
+    ("Wir sind ein Verlag mit 200 MA und suchen Verstärkung für unser Lektorat", False),
+    ("Location: Boston, MA. Bachelor's degree in Linguistics", False),
+])
+def test_the_short_form_of_the_masters_degree(text, asked):
+    assert (MASTER in req.requirements(text)) is asked

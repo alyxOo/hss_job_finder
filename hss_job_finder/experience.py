@@ -36,11 +36,15 @@ YEARS_AS = re.compile(rf"\b(?:min(?:imum|\.)?(?:\s+of)?|at\s+least|mind(?:estens
 MAX_YEARS_ASKED = 10
 
 NONE_NEEDED = re.compile(
-    r"(berufs|unterrichts|lehr)?erfahrung\w*\s+(?:ist\s+|sind\s+|müssen\s+sie\s+)?(?:dafür\s+|hier\s+)?(nicht|keine)\s*(unbedingt|zwingend)?|"
+    r"erfahrung\w*\s+(?:ist\s+|sind\s+|müssen\s+sie\s+)?(?:dafür\s+|hier\s+)?(?:nicht|keine?)\s+(?:(?:unbedingt|zwingend|zwangsläufig)\s+)?"
+    r"(?:erforderlich|nötig|notwendig|(?:voraus|bedingung|verlangt|gefordert|benötigt|gebraucht|pflicht|muss|haben|mitbringen|vorweisen)\w*)|"
     r"keine\s+(unterrichts|berufs)?erfahrung\s+(nötig|notwendig|erforderlich)|ohne\s+(unterrichts|berufs)?erfahrung|"
     r"\bno\s+(?:[\w-]+\s+){0,4}?experience\s+(?:(?:in|with|of|as)\s+(?:[\w-]+\s+){1,7}?)?(?:is\s+)?(?:required|necessary|needed)|\bwithout\s+(?:any\s+)?(?:prior\s+|previous\s+)?experience|\banche\s+senza\s+esperienza|\bnon\s+(?:serv(?:e|ono)|occorr(?:e|ono)|è\s+(?:richiesta|necessaria))\s+(?:\w+\s+){0,2}esperienza|\bmême\s+sans\s+expérience|"
     r"\bberufs(?:einsteiger|anfänger)\W?\w*\s+(?:sind\s+)?(?:(?:auch|ebenfalls|ebenso|herzlich|gerne|ausdrücklich)\s+){0,4}willkommen|"
     r"\bsin\s+experiencia\b|\bgeen\s+ervaring\s+(?:nodig|vereist)|quereinst", I)
+# Ein Quereinstieg, der Erfahrung voraussetzt oder nicht die Bewerbenden meint ("Beratung von Studienanfängern und Quereinsteigern")
+CHANGER_WITH_EXPERIENCE = re.compile(r"^[^\s,;]*\s+(?:(?:und|oder|/)\s+quereinst\S*\s+)?mit\s+(?:[\w-]+\s+){0,3}?\w*(?:erfahrung|praxis)", I)
+CHANGER_NOT_MEANT = re.compile(r"\bnicht\s+an\s+(?:\w+\s+){0,2}$|\b(?:beratung|betreuung|begleitung|studien(?:interessiert|anfänger)\w*)\b[^.]{0,90}$|\bweg\s*\(\s*im\s+$", I)
 MANY_YEARS = re.compile(
     rf"\b(?:mehrjährig|langjährig|umfangreich|umfassend|tiefgreifend)\w*\s+(?:[\w(),/-]+\s+){{0,5}}?{_WORK}|\bmehrere\s+jahre\s+(?:[\w-]+\s+){{0,4}}?{_WORK}|"
     r"\b(?:dein|ihr)\w{0,2}\s+langjährig\w*\s+(?:know-how|expertise)|\bals\s+berufserfahrene\w*|"
@@ -50,7 +54,7 @@ MANY_YEARS = re.compile(
 FIRST_STEPS = re.compile(rf"\berste\w*\s+(?:[\w-]+\s+){{0,4}}?{_WORK}|\bsome\s+(?:\w+\s+){{0,2}}?experience\b|\bpremière\s+expérience|\bprima\s+esperienza|\bprimera\s+experiencia|\beerste\s+(?:\w+\s+)?\w*ervaring|"
                          rf"\bpraxiserfahrung\s+durch\s+praktik", I)
 AT_WORK = re.compile(
-    rf"\bberufs(?:erfahrung|praxis)\w*|\b(?:einschlägig|fundiert|ausgewiesen|nachgewiesen|nachweisbar|nachweislich|profund|solide)\w*\s+(?:[\w,-]+\s+){{0,3}}?{_WORK}|"
+    rf"\bberufs(?:erfahrung|praxis)\w*|\bberufs-\s*(?:und|oder|bzw\.?|/)\s*\w*(?:erfahrung|praxis)\w*|\b(?:einschlägig|fundiert|ausgewiesen|nachgewiesen|nachweisbar|nachweislich|profund|solide)\w*\s+(?:[\w,-]+\s+){{0,3}}?{_WORK}|"
     r"\b(?:proven|solid|demonstrated|demonstrable|professional|relevant|previous|prior|hands-on)\s+(?:[\w-]+\s+){0,3}?experience\b(?!\s+(?:a|an)\s+(?:plus|asset|advantage))|"
     r"\berfahrung\s+als\s+(?=\w)|\bwork(?:ing)?\s+experience\s+(?:in|as|with)\b|\bexperience\s+(?:working\s+)?as\s+an?\b|\bexpérience\s+professionnelle|\besperienza\s+(?:\w+\s+){0,2}?(?:pregressa|comprovata|maturata)|\bexperiencia\s+(?:previa|laboral|profesional|demostrable|comprobable)|\brelevante\s+werkervaring|\baantoonbare\s+ervaring", I)
 TEACHING = re.compile(r"unterrichtserfahrung|lehrerfahrung|teaching\s+experience|experience\s+(?:in\s+|of\s+)?teaching|erfahrung\w*\s+(?:im|in\s+der)\s+(?:unterrichten|unterricht|sprachvermittlung)|expérience\s+(?:\w+\s+){0,3}enseignement|"
@@ -77,6 +81,8 @@ OTHER_WAY = re.compile(rf"{STUDY.pattern}|\bbac\s?\+|\bformation\b|\blaurea\w*|\
 WITH_A_DEGREE = re.compile(r"(?:studium|abschluss|degree)\b[^.;]*\s(?:mit|und|sowie|with|and)\s+(?:[\w-]+\s+){0,2}$", I)
 
 
+# "Studium oder eine vergleichbare Qualifikation mit Berufserfahrung": Die Erfahrung gehört zum anderen Weg
+WITH_THE_OTHER_WAY = re.compile(r"\b(?:oder|bzw\.?|beziehungsweise|alternativ|or)\s+(?:[\w-]+\s+){0,3}?(?:\w*(?:qualifi[kc]ation|ausbildung|training)|(?:quer|seiten)einst\w*)\b[^.;,]*\s(?:mit|with)\s+(?!und\b|and\b)(?:[\w-]+\s+){0,3}$", I)
 # "Sie haben bereits Erfahrungen in ... sammeln können" ist verlangt, "die Chance, Erfahrungen zu sammeln" angeboten
 # "no prior experience", "ob du bereits Unterrichtserfahrung hast", "How many years", Angaben für den Lebenslauf und der Weg ohne passendes Studium
 NEGATED = re.compile(r"\b(?:no|without|keine?n?|ohne)\s+(?:\w+\s+){0,2}$|\bob\s+(?:du|sie|ihr)\s+(?:\w+\s+){0,3}$|\bhow\s+(?:$|(?:many|much|long)\b[^.]*$)|\b(?:cv|curriculum\s+vitae|résumé|lebenslauf)\b[^.]*$|"
@@ -91,6 +97,8 @@ def _asked(part: str, m: re.Match) -> bool:
     if wished(part, m.start(), m.end()) or (OFFERED.search(part) and not ALREADY.search(part)):
         return False
     # "Studium mit relevanter Berufserfahrung, alternativ eine Ausbildung": Wer studiert hat, braucht die Erfahrung dazu
+    if WITH_THE_OTHER_WAY.search(before):
+        return False
     return bool(WITH_A_DEGREE.search(before)) or not instead(part, m.start(), m.end(), OTHER_WAY)
 
 
@@ -107,13 +115,21 @@ def _years(part: str) -> tuple[int, re.Match] | None:
     return None
 
 
+def _none_needed(text: str) -> re.Match | None:
+    for m in NONE_NEEDED.finditer(text):
+        changer = m.group(0).lower() == "quereinst"
+        if not changer or not (CHANGER_WITH_EXPERIENCE.search(text[m.end():m.end() + 120]) or CHANGER_NOT_MEANT.search(text[max(0, m.start() - 120):m.start()])):
+            return m
+    return None
+
+
 def experience_found(text: str) -> tuple[str, str]:
     """Schlagwort und Textstelle der verlangten Erfahrung, ("", "") ohne Angabe."""
     sentences = parts(LABEL.sub("", demanded(text)))
     for part in sentences:
         if hit := _years(part):
             return f"{hit[0]} Jahr{'e' if hit[0] > 1 else ''} Erfahrung", proof(part, hit[1].start(), hit[1].end())
-    if m := NONE_NEEDED.search(text or ""):
+    if m := _none_needed(text or ""):
         return "keine Erfahrung nötig", re.sub(r"\s+", " ", text[max(0, m.start() - 60):m.end() + 60]).strip()
     for name, pattern in (("mehrjährige Erfahrung", MANY_YEARS), ("erste Erfahrung", FIRST_STEPS), ("Berufserfahrung", AT_WORK), ("Unterrichtserfahrung", TEACHING),
                           ("Erfahrung im Arbeitsgebiet", IN_THE_FIELD)):

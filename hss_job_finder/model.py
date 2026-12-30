@@ -81,6 +81,7 @@ class Job:
     deadline: str = ""            # Bewerbungsfrist als ISO-Datum, aus dem Datumsfeld oder dem Anzeigentext
     hum_q: str | None = None       # "fits", "general" oder "" laut Anzeigentext, None = noch nicht gelesen
     evidence: dict = field(default_factory=dict)  # Anforderung -> Textstelle der Anzeige, die sie belegt
+    rules: int = 0  # Stand der Regeln, nach denen die Anzeige gelesen ist (details.CACHE_VERSION)
     work: list[str] = field(default_factory=list)  # laut Anzeige: Homeoffice, Gleitzeit, befristet, unbefristet, Anstellung, Honorar, Zeitarbeit
     geo_mis: str = ""              # Textstelle, an der nur ein für Kulturgeographie fremdes Fach verlangt wird
     fit_deg: str = ""              # Textstelle mit einem Studium, das ein Abschluss in Kulturgeographie erfüllt

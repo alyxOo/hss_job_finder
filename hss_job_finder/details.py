@@ -357,7 +357,7 @@ def fetch_text(net: Net, posting: Job) -> str:
 # Hochzählen, wenn sich ändert, was aus einer Anzeige gelesen wird: Jede wird dann noch einmal gelesen, neue zuerst, der Rest in den nächsten
 # Läufen. Bis dahin gelten die Angaben ab Stand USABLE_SINCE weiter. Stand 7 (30.12.2026): Ausbildungen, Zulassungen, Programme und verlangte
 # Berufserfahrung ohne Dauer, Pflicht und Wunsch je Listenpunkt, wie fest das Fach verlangt ist. Stand 8: Fächer aus Listen unter dem
-# Satz. Stand 9: Wünsche und Angebote unter eigener Überschrift, Fragenlisten von Indeed.
+# Satz. Stand 9: Wünsche und Angebote unter eigener Überschrift, Fragenlisten von Indeed, Erfahrung beim Quereinstieg.
 CACHE_VERSION = 9
 USABLE_SINCE = 6
 
@@ -561,6 +561,7 @@ def _from_ad(s: Job, fetched: str | None, store: dict, today: date) -> None:
         text = s.read_text = fetched
         was_read = bool(text) and text != s.context
     facts.from_text(s, text, was_read)
+    s.rules = CACHE_VERSION
     had_place, had_country, had_employer = bool(s.place), s.country, bool(s.employer)
     page = s.from_page  # aus den schema.org-Daten der Seite, siehe page_text
     s.employer = s.employer or page.get("employer", "")

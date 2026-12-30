@@ -93,3 +93,62 @@ def test_the_oldest_readings_are_renewed_first():
     store[teaching.key] = stored(v=details.CACHE_VERSION - 1)
     picked, _ = details._choose([*ads, teaching, never_read], NoNet(), store, TODAY, max_new=3, max_per_host=10)
     assert [s.url.rsplit("/", 1)[-1] for s in picked] == ["neu", "2", "daf"]
+
+
+BSK = "Zulassung Berufssprachkurse"
+
+
+def test_older_facts_learn_from_their_quotes_and_the_title(monkeypatch):
+    """200 Stellen kamen am 30.12.2026 aus der Liste des Skripts und 419 aus dem Merkzettel, gelesen nach Regeln, die Nachweise noch nicht kannten.
+    Drei davon standen weit oben, obwohl schon die gemerkte Textstelle eine Zulassung für Berufssprachkurse verlangte."""
+    quoted = ad("a", title="Trainer:in für Jugendliche (m/w/d)")
+    named = ad("b", title="DAZ-Dozent*innen mit BSK-Zulassung (m/w/d)")
+    experienced = ad("c", title="Erfahrene Verwaltungskraft für Sprachkurse", areas=["education"])
+    years = ad("d", title="Dozent Erwachsenenbildung", areas=["education"], hints=["Einstieg möglich"])
+    state = {"details": {
+        quoted.key: stored(v=6, a=["BAMF-Zulassung"], bel={"BAMF-Zulassung": "Gültige BAMF-Zulassung für Berufssprachkurse (BSK)"}),
+        named.key: stored(v=6, read=False, a=["BAMF-Zulassung"]),
+        experienced.key: stored(v=6),
+        years.key: stored(v=6, bel={"Hochschulabschluss": "Berufs- oder Studienabschluss und eine mindestens 2-jährige Berufserfahrung zwingend erforderlich"})}}
+    monkeypatch.setattr(details, "_fetch_parallel", lambda net, postings, threads, minutes: {})
+    details.enrich([quoted, named, experienced, years], net_module.Net(pause=0), state, max_new=0)
+    assert BSK in quoted.requirements and "Berufssprachkurse (BSK)" in quoted.evidence[BSK]
+    assert BSK in named.requirements and named.evidence[BSK] == named.title
+    assert experienced.requirements == ["Hochschulabschluss", "Berufserfahrung"]
+    assert "2 Jahre Erfahrung" in years.requirements and "Einstieg möglich" not in years.hints
+    assert state["details"][quoted.key]["a"] == ["BAMF-Zulassung"]  # im Merkzettel bleibt, was gelesen wurde
+
+
+def test_facts_read_with_the_present_rules_stay_as_they_are(monkeypatch):
+    """"Möglichst die Zusatzqualifikation für Berufssprachkurse" ist ein Wunsch, auch wenn der Titel nur solche Kurse nennt (vhs Oberes Nagoldtal)."""
+    s = ad(title="Lehrkräfte (m/w/d) für Berufssprachkurse (DeuFöV)")
+    state = {"details": {s.key: stored(a=["BAMF-Zulassung"])}}
+    monkeypatch.setattr(details, "_fetch_parallel", lambda net, postings, threads, minutes: {})
+    details.enrich([s], net_module.Net(pause=0), state, max_new=0)
+    assert s.requirements == ["BAMF-Zulassung"]
+
+
+def test_the_list_of_the_script_says_by_which_rules_it_was_read():
+    from hss_job_finder import facts
+    title = "Lehrkraft in einem Azubi-BSK"
+    old = ad(title=title)
+    facts.from_details(old, {"requirements": ["BAMF-Zulassung"]})
+    assert old.requirements == ["BAMF-Zulassung", BSK]
+    read = ad(title=title)
+    details._from_ad(read, "Ihr Profil:\n• Zulassung für Integrationskurse\n• idealerweise auch die Zulassung für Berufssprachkurse", {}, TODAY)
+    assert BSK not in read.requirements
+    again = ad(title=title)
+    facts.from_details(again, facts.to_details(read))
+    assert again.requirements == read.requirements
+
+
+def test_older_facts_learn_from_the_quote_about_the_degree():
+    """Goethe-Institut Jordanien (30.12.2026): Die Textstelle zum Studium enthält ohne Zeilenumbruch auch die verlangten Jahre."""
+    from hss_job_finder import facts
+    s = ad(title="Honorarlehrkräfte für Deutsch als Fremdsprache")
+    facts.from_details(s, {"requirements": ["Hochschulabschluss", "Unterrichtserfahrung"], "degree_fit": {"ling": [
+        "own", "Abgeschlossenes Hochschulstudium im Fach Deutsch als Fremdsprache oder das Grüne Diplom Lehrerfahrung: Mindestens 2 Jahre oder 1.500 Unter"]}})
+    assert s.requirements == ["Hochschulabschluss", "2 Jahre Erfahrung"]
+    beginner = ad(title="Lehrkraft DaF")
+    facts.from_details(beginner, {"requirements": ["keine Erfahrung nötig"], "evidence": {"Hochschulabschluss": "Studium oder Ausbildung. Unterrichtserfahrung in Integrationskursen"}})
+    assert beginner.requirements == ["keine Erfahrung nötig"]
