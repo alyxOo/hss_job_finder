@@ -137,7 +137,7 @@ def test_analysis_jobs_at_ministries_and_platforms():
 
 
 def test_language_service_and_annotation_titles():
-    for title in ("Praktikum im Bereich Übersetzung & Projektmanagement", "Localization Producer - Apple Music", "Specialist, Content Editing and Localization",
+    for title in ("Praktikum im Bereich Übersetzung & Projektmanagement", "Praktikum im Bereich Translation Engineering", "Localization Producer - Apple Music", "Specialist, Content Editing and Localization",
                   "Associate Project Manager - Languages Services"):
         assert "language_services" in areas(title), title
     assert "annotation" in areas("AI Translation Quality Reviewer - German & French (Independent Contractor)")

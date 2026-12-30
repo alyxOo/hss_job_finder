@@ -22,14 +22,14 @@ LANGSERV_TITLE = re.compile(
     r"chef\w*\s+de\s+projets?\s+(?:localisation|traduction)|gestor\w*\s+de\s+proyectos\s+de\s+(?:traducci|localizaci)\w*|"
     r"translation\s+project\s+(?:manag|coordinat)\w*|projekt(?:manag|koordinat)\w*[^.]{0,40}übersetzung\w*|"
     r"project\s+(?:manag|coordinat)\w*[^.]{0,40}translation\w*|übersetzung\w*\s*(?:&|und)\s*projektmanag\w*|"
-    r"locali[sz]ation\s+producer|editing\s+and\s+locali[sz]ation|(?:project|account)\s+manag\w*\s*[-–,]\s*languages?\s+services?|"
+    r"translation\s+engineering|locali[sz]ation\s+producer|editing\s+and\s+locali[sz]ation|(?:project|account)\s+manag\w*\s*[-–,]\s*languages?\s+services?|"
     r"(?:video\s?)?games?\s+linguist\w*|linguistic\s+(?:qa|quality\s+assurance|review\w*)|"
     r"locali[sz]ation\s+(?:qa|tester|testing)\w*|\blqa\b|language\s+producer\w*|"
     r"sprachtechnolog\w*|language\s+technolog\w*|"
     # Niederländische Titel (23.12.2026)
     r"taaladvis\w*|taalspecialist\w*|vertaal(?:coördinat|manag|projectmanag)\w*|(?:project)?manager\s+vertaling\w*|(?:eenvoudige|klare|heldere)\s+taal\b|"
     r"(?:verständliche|klare|bürgernahe)[rn]?\s+sprache|rechtssprach\w*|redaktionsstab\w*", I)
-LANGSERV_NOT = re.compile(r"\bsenior\b|\bsr\b\.?|\blead\b|head\s+of|leitung|leiter\b|director|engineer(?!.*knowledge)|"
+LANGSERV_NOT = re.compile(r"\bsenior\b|\bsr\b\.?|\blead\b|head\s+of|leitung|leiter\b|director|(?<!translation\s)engineer(?!.*knowledge)|"
                           r"clinical|klinisch\w*|server|administrator|"
                           r"entwickl\w*|developer|ingenieur|sensor|robot\w*|autonom\w*|medizin\w*|pharma\w*|grafik|graphic|"
                           r"mediengestalt\w*|motion|visual", I)

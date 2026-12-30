@@ -153,11 +153,16 @@ sources:
     search_terms_home: [Lehrkraft, Bildung, Hochschule, Universität, Sprache, Referent, Redaktion, Kommunikation]
     # Alle Begriffe geprüft am 16.12.2026 mit den Treffern der letzten 30 Tage. Neu dazu, weil sie passende Stellen
     # bringen, die kein anderer Begriff findet: Deutschlehrkraft, Dozent Deutsch (die Arbeitsagentur findet mit
-    # "Deutschdozent" nichts), Publikationsmanagement, Verlagswesen, Redaktionsassistenz, Sprachtechnologie, Übersetzer
+    # "Deutschdozent" nichts), Publikationsmanagement, Verlagswesen, Redaktionsassistenz, Übersetzer
     # (durch den Filter kommt nur Projektmanagement in Übersetzungsbüros) und Barrierefreie Kommunikation.
     # Gestrichen am 16.12.2026, weil sie nichts oder nur Fremdes brachten: Sprachförderung Deutsch (DHL-Postboten),
     # Linguist (Logopädie), Kursleiter Deutsch, Deutschdozent, Deutschtrainer, Alphabetisierungskurs, Data Labeler.
     # Bei Indeed: AI Trainer German, Deutschtrainer, Deutschlehrer Erwachsene, Terminologe, German AI Rater.
+    # Gestrichen am 30.12.2026, weil in vier Durchläufen keine Stelle auf der Seite nur an ihnen hing: Geisteswissenschaftler (jetzt
+    # Geisteswissenschaften), Technische Dokumentation Redakteur, Redakteur Dokumentation, Technischer Autor, Technical Publication,
+    # Sprachtechnologie, Wörterbuch, Korrektor, Landeskriminalamt (mehrere dieser Ämter liest das Tool direkt), Verkehrswende.
+    # Bei Indeed: Geisteswissenschaftler, publishing assistant, museum educator, mobility analyst, geospatial analyst, Duitstalig,
+    # terminólogo, corrector de textos, redactor de contenidos. Seltene Berufsnamen ohne Treffer (Sprechererkennung) bleiben.
     # Erstorientierungskurs bringt gerade nichts, bleibt aber: das BAMF baut die Kurse bis 2029 aus.
     # Begriffe für die anderen Bereiche (werden nur gesucht, wenn der Bereich oben gewählt ist)
     # Geprüft 16.12.2026 mit Titeln von Glassdoor, StepStone, interamt und service.bund.de: Copywriter (3 Stellen),
@@ -170,10 +175,10 @@ sources:
     # 23.12.2026: "OSINT Analyst" fand die OSINT-Stelle des Verfassungsschutzes in Berlin nicht (Beruf Sprachwissenschaftler/in),
     # deshalb nur noch "OSINT". Dazu die Behörden selbst, der Filter nimmt daraus nur Auswertung, Analyse und Sprache.
     search_terms_forensic: [forensische Linguistik, Autorenerkennung, Sprechererkennung, Audioanalyse, Kriminalanalyst,
-                            OSINT, Verfassungsschutz, Landeskriminalamt, Desinformation, Entscheider Asyl, Bundesnachrichtendienst Auswertung]
+                            OSINT, Verfassungsschutz, Desinformation, Entscheider Asyl, Bundesnachrichtendienst Auswertung]
     # "Entscheider" führen im Asylverfahren die Anhörungen (BAMF, auch in Stuttgart). Das Wort allein bringt nur Marketing (30.12.2026)
     search_terms_computational_linguistics: [Computerlinguistik, Computerlinguist, NLP]
-    search_terms_humanities: [Geisteswissenschaften, Kulturwissenschaften, Museumspädagogik, Volontär, Geisteswissenschaftler, Lektorat, Redaktion Verlag, Korrektorat,
+    search_terms_humanities: [Geisteswissenschaften, Kulturwissenschaften, Museumspädagogik, Volontär, Lektorat, Redaktion Verlag, Korrektorat,
                                          Wissenschaftskommunikation, Kulturmanagement, Volontariat, Kulturvermittlung,
                                          Redenschreiber, Digital Humanities, Hochschulkommunikation, Publikationsmanagement,
                                          Verlagswesen, Redaktionsassistenz]
@@ -183,11 +188,11 @@ sources:
     search_terms_marketing: [Content Marketing, Social Media Manager, Marketing Junior, Referent Kommunikation,
                              Öffentlichkeitsarbeit, Texter, Trainee Marketing, Public Relations, Pressereferent,
                              Copywriter, Kommunikationsmanager, Unternehmenskommunikation, Content Creator]
-    search_terms_editorial: [Redakteur, Online-Redakteur, Content Redakteur, Volontariat Redaktion, Lektor Verlag, Korrektor,
+    search_terms_editorial: [Redakteur, Online-Redakteur, Content Redakteur, Volontariat Redaktion, Lektor Verlag,
                              Reporter, Journalist]
     # Sprachdienste: bundesweit, es gibt wenige Stellen. "Lokalisierung" allein liefert Robotik und Sensorik (geprüft 15.12.2026)
     search_terms_language_services: [Terminologie, Terminologiemanager, Lokalisierungsmanager, Localization Manager,
-                                     Leichte Sprache, UX Writer, Lexikografie, Wörterbuch, Sprachtechnologie, Übersetzer,
+                                     Leichte Sprache, UX Writer, Lexikografie, Übersetzer,
                                      Barrierefreie Kommunikation]
     # Bildung und Hochschule
     search_terms_education: [Bildungsreferent, Erwachsenenbildung, E-Learning Autor, Learning Content, Studiengangmanager,
@@ -201,9 +206,8 @@ sources:
     # Technische Redaktion: nur Stellen ohne verlangtes Technikfach kommen auf die Seite
     # Stellentitel, die Firmen im Raum Stuttgart verwenden (StepStone, 19.12.2026): Content Designer, Technical Content
     # Editor, Technical Publication Engineer, Junior Technischer Redakteur
-    search_terms_techwriting: [Technischer Redakteur, Technische Redaktion, Technical Writer,
-                               Technische Dokumentation Redakteur, Technischer Autor, Redakteur Dokumentation,
-                               Content Designer, Technical Content Editor, Technical Publication, Technische Dokumentation]
+    search_terms_techwriting: [Technischer Redakteur, Technische Redaktion, Technical Writer, Technische Dokumentation,
+                               Content Designer, Technical Content Editor]
     # without: Begriffe, die nur diese Bereiche brauchen, sucht das Tool an diesem Ort nicht. Berlin (23.12.2026) ohne
     # Marketing: davon gibt es dort zu viel Fachfremdes. Was bundesweit vollständig kommt, wird vor Ort nicht noch einmal gesucht.
     locations:
@@ -225,8 +229,7 @@ sources:
     search_terms_geo_urban: [Stadtplanung, Stadtentwicklung, Stadterneuerung, Städtebauförderung, Quartiersmanagement,
                              Standortentwicklung, Quartiersentwicklung, Regionalmanagement, Regionalentwicklung, Regionalplanung, Raumplanung,
                              Bauleitplanung, Bürgerbeteiligung, Wirtschaftsförderung, Stadtforschung, Wohnungsmarkt]
-    search_terms_geo_mobility: [Verkehrsplanung, Mobilitätsmanagement, Mobilitätsplanung, Radverkehr, Verkehrswende,
-                              Verkehrspolitik]
+    search_terms_geo_mobility: [Verkehrsplanung, Mobilitätsmanagement, Mobilitätsplanung, Radverkehr, Verkehrspolitik]
     search_terms_geo_data: [Geoinformation, Geodaten, GIS Analyst, Kartographie, Standortanalyse, Geomarketing]
     search_terms_geo_climate: [Klimaschutzmanager, Klimaanpassung, Klimaschutzkoordination, Nachhaltigkeitsmanagement,
                                Wärmeplanung, Umweltbildung, Klimaschutz]
@@ -1482,7 +1485,7 @@ sources:
         without: [marketing]
     search_terms_english: [German teacher, German lecturer, teacher of German, German tutor, German instructor]
     search_terms_linguistics: [Linguist, Sprachwissenschaft, Linguistik, Germanistik]
-    search_terms_humanities: [Geisteswissenschaftler, Lektorat, Bildungsmedien, Redaktionsassistenz,
+    search_terms_humanities: [Lektorat, Bildungsmedien, Redaktionsassistenz,
                               Geisteswissenschaften, Kulturwissenschaften, Literaturwissenschaft, Volontariat, Volontär,
                               Museumspädagogik, Kulturmanagement, Kulturvermittlung, Wissenschaftskommunikation]
     search_terms_techwriting: [Technischer Redakteur, Technical Writer]
@@ -1506,7 +1509,7 @@ sources:
     # der Länder in hss_job_finder/sources/indeed.py (COUNTRY_LANGUAGES).
     search_terms_english_linguistics: [linguist, linguistics]
     search_terms_english_computational_linguistics: [computational linguist]
-    search_terms_english_humanities: [publishing assistant, editorial assistant, museum educator]
+    search_terms_english_humanities: [editorial assistant]
     search_terms_english_marketing: [content marketing, copywriter, communications officer, social media manager]
     search_terms_english_editorial: [editor, copy editor, proofreader]
     search_terms_english_education: [instructional designer, learning designer, international student advisor]
@@ -1520,9 +1523,9 @@ sources:
                                     trust and safety analyst German]
     search_terms_dutch_forensic: [forensisch taalkundige, sprekervergelijking, OSINT analist, criminaliteitsanalist,
                                   hoor- en beslismedewerker]
-    # Linguistik und Sprachdienste auf Niederländisch, "Duitstalig" bringt Stellen, die Deutsch verlangen (23.12.2026)
+    # Linguistik und Sprachdienste auf Niederländisch
     search_terms_dutch_linguistics: [taalkundige, linguïst]
-    search_terms_dutch_language_services: [taaladviseur, Duitstalig]
+    search_terms_dutch_language_services: [taaladviseur]
     search_terms_french_linguistics: [linguiste]
     search_terms_french_humanities: [assistant d'édition]
     search_terms_french_marketing: [chargé de communication, rédacteur web]
@@ -1531,10 +1534,10 @@ sources:
     search_terms_french_language_services: [terminologue, chef de projet localisation]
     search_terms_french_techwriting: [rédacteur technique]
     search_terms_spanish_linguistics: [lingüista]
-    search_terms_spanish_marketing: [técnico de comunicación, redactor de contenidos]
-    search_terms_spanish_editorial: [redactor, corrector de textos]
+    search_terms_spanish_marketing: [técnico de comunicación]
+    search_terms_spanish_editorial: [redactor]
     search_terms_spanish_education: [diseñador instruccional]
-    search_terms_spanish_language_services: [terminólogo, gestor de proyectos de traducción]
+    search_terms_spanish_language_services: [gestor de proyectos de traducción]
     search_terms_spanish_techwriting: [redactor técnico]
     # Kulturgeographie: nur in Berlin mit 50 km Umkreis, englische Begriffe ebenfalls dort (Indeed Deutschland)
     geo_locations:
@@ -1551,8 +1554,7 @@ sources:
     search_terms_geo_degree: [Sozialwissenschaften, Kulturwissenschaften,
                               Soziologie, Referent, Referent Politik, Senatsverwaltung, Evaluation, Projektkoordination, Public Affairs]
     search_terms_english_geo_urban: [urban planner, urban development]
-    search_terms_english_geo_mobility: [mobility analyst]
-    search_terms_english_geo_data: [GIS analyst, geospatial analyst]
+    search_terms_english_geo_data: [GIS analyst]
     search_terms_english_geo_climate: [sustainability manager, climate adaptation]
     search_terms_english_geography: [urban research]
     # Alle Länder, die Indeed über JobSpy anbietet (außer Deutschland, das oben eigens gesucht wird)
