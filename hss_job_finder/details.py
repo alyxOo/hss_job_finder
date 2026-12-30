@@ -530,6 +530,8 @@ def _usable(s: Job, entry: dict | None) -> bool:
         return False  # die Passung wird je Fachgebiet gemerkt, hier ist ein Fachgebiet dazugekommen
     if entry.get("dg", 0) < 2 and MISREAD_DEGREE.search(json.dumps([entry.get("bel"), entry.get("sm")], ensure_ascii=False)):
         return False
+    if entry.get("dg", 0) < 4 and any(len(found) > 1 and found[0] in ("soft", "other", "any") and len(found[1]) >= 180 for found in (entry.get("sm") or {}).values()):
+        return False  # bis 30.12.2026 endete eine lange Aufzählung von Fächern nach 190 Zeichen, "Sprachwissenschaften" dahinter fehlte
     if entry.get("dg", 0) < 3 and entry.get("gm"):
         return False  # bis 28.12.2026 endete der Satz für die Regel über fremde Fächer hinter "bzw." und "Dipl.", Geographie danach zählte nicht
     if "dy" not in entry and _deadline_long_past(entry):
@@ -636,7 +638,7 @@ def _from_ad(s: Job, fetched: str | None, store: dict, today: date) -> None:
         entry["nl"] = 1  # verlangte Muttersprache und Notruf-Leitstelle geprüft (Stand 19.12.2026)
         entry["tl"] = 1  # Lehrkraft an einer Schule in NL oder BE geprüft (Stand 20.12.2026)
         entry["gp"] = 1  # Gehalt ohne abgeschnittene Beträge (Stand 23.12.2026)
-        entry["dg"] = 3  # verlangter Abschluss ohne Datenschutzhinweis, Bachelor reicht, Abkürzungen beenden keinen Satz (Stand 28.12.2026)
+        entry["dg"] = 4  # verlangter Abschluss ohne Datenschutzhinweis, Bachelor reicht, Abkürzungen beenden keinen Satz, lange Fachlisten bis zum Ende (Stand 30.12.2026)
         entry["dy"] = 1  # Jahr der Frist mit den übrigen Daten der Anzeige verglichen (Stand 28.12.2026)
         entry["on"] = 1  # auch die Ausschreibung hinter einer kurzen Meldung gelesen (Stand 28.12.2026)
         entry["ph"] = 1  # Promotion, Muttersprache und unbezahlte Arbeit nur, wo die Anzeige sie nennt (Stand 28.12.2026)

@@ -321,7 +321,7 @@ def after_reading(postings: list[Job], subfields: set[str]) -> list[Job]:
       bleiben auch, wenn jeder Abschluss reicht.
     - Sind Teilbereiche gewählt, bleiben reine Linguistik- und Germanistikstellen nur mit passendem Teilbereich.
     """
-    kept = []
+    kept, other_subject = [], 0
     for s in postings:
         if placeholder_deadline(s.deadline):
             s.deadline = ""
@@ -333,6 +333,7 @@ def after_reading(postings: list[Job], subfields: set[str]) -> list[Job]:
         # Nur Geisteswissenschaften: bleibt nur mit allgemeinem geisteswissenschaftlichem Studium
         # oder Linguistik/Germanistik/DaF als Fach. Ungelesene Anzeigen fallen heraus.
         if job_filter.humanities_only(s) and s.hum_q not in ("general", "fits") and not _open_to_the_degree(s):
+            other_subject += 1
             continue
         if subfields and s.areas and set(s.areas) <= {"linguistics", "german_studies"} \
                 and not subfields & set(s.subfields):
@@ -340,4 +341,6 @@ def after_reading(postings: list[Job], subfields: set[str]) -> list[Job]:
         if "Zeitarbeit" in s.work and PUBLIC_EMPLOYER.search(s.employer or ""):
             s.work = [w for w in s.work if w != "Zeitarbeit"]
         kept.append(s)
+    if other_subject:
+        logging.info("Geisteswissenschaften: %d Stellen ohne passendes Fach in der Anzeige gestrichen", other_subject)
     return kept

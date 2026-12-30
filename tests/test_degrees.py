@@ -150,3 +150,23 @@ def test_end_of_a_procedure_is_no_degree():
     assert degree_match(text)[0] == "any"
     assert degree_match("Mit Abschluss des Dienstvertrages beginnt die Probezeit.") == ("", "")
     assert degree_match("Abschluss des Studiums der Informatik")[0] == "other"
+
+
+HANAU = ("Sie haben ein Hochschulstudium in einer relevanten Fachrichtung wie Museologie, Museumspädagogik oder Kunstpädagogik oder in einer Fachrichtung mit "
+         "fachpädagogischem Schwerpunkt in Fächern wie Kunstgeschichte, Geschichte, Sprachwissenschaften, Kulturwissenschaften, Biologie, Physik, Informatik oder "
+         "einer vergleichbaren Fachrichtung erfolgreich abgeschlossen. Sie verfügen über Praxiserfahrungen im Bereich Museumspädagogik.")
+
+
+def test_long_lists_of_subjects_are_read_to_the_end():
+    """Museen Hanau, 30.12.2026: "Sprachwissenschaften" stand hinter dem 190. Zeichen, deshalb fehlte die Stelle auf der Seite."""
+    kind, evidence = degree_match(HANAU, "ling")
+    assert kind == "own" and "Sprachwissenschaften" in evidence and len(evidence) <= 200
+    assert degree_match(HANAU, "geo")[0] == "near"  # Kulturwissenschaften
+    germanist = HANAU.replace("Sprachwissenschaften, Kulturwissenschaften", "Germanistik")
+    assert degree_match(germanist, "ling")[0] == "near"
+
+
+def test_the_list_ends_where_the_other_requirements_begin():
+    text = ("Abgeschlossenes Studium der Betriebswirtschaft, des Marketings, der Wirtschaftsinformatik, des Handelsmanagements, der Volkswirtschaft, des "
+            "Wirtschaftsrechts oder einer vergleichbaren Fachrichtung sowie mehrjährige Berufserfahrung in einer Agentur für Germanistik und Sprachwissenschaft")
+    assert degree_match(text, "ling")[0] == "other"

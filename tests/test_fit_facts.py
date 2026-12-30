@@ -38,6 +38,15 @@ def test_ads_without_the_degree_verdict_are_read_once_more():
     assert details._usable(school, entry)
 
 
+def test_ads_with_a_subject_list_that_was_cut_off_are_read_once_more():
+    s = job()
+    entry = {"v": details.CACHE_VERSION, "read": True, "hq": "fits", "nl": 1, "tl": 1, "bd": 1, "on": 1, "ph": 1, "dy": 1, "dg": 3}
+    cut_off = {"sm": {"ling": ["soft", "Hochschulstudium in einer Fachrichtung wie " + "Museologie, " * 13]}}
+    assert details._usable(s, {**entry, "sm": {"ling": ["soft", "Studium der Medienwissenschaft"]}})
+    assert not details._usable(s, {**entry, **cut_off})
+    assert details._usable(s, {**entry, **cut_off, "dg": 4})
+
+
 @pytest.mark.parametrize("title, level", [
     ("Senior UX Writer", "senior"), ("Head of Content", "senior"), ("Teamleitung Lektorat (m/w/d)", "senior"),
     ("Leiter:in Kommunikation", "senior"), ("Sr. Technical Writer", "senior"), ("Principal Learning Designer", "senior"),

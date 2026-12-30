@@ -44,6 +44,9 @@ ASKED = re.compile(r"abgeschlossen|erfolgreich|voraus|verfüg|mitbring|\babschlu
 ONLY_HELPS = re.compile(r"\bförderlich\b", I)
 SENTENCE_END = re.compile(r"[!?;•·▪✓✔\n]|(?<!\bB)(?<!\bM)(?<!\bA)(?<!\bz)(?<!\bz\.\sB)(?<!\bu)(?<!\bo)(?<!\bd)(?<!\bDr)(?<!\bdr)(?<!\bbzw)(?<!\bggf)(?<!\binkl)(?<!\bca)(?<!\bAbs)(?<!\bDipl)(?<!\bIng)(?<!\binsb)(?<!\bevtl)(?<!\bbspw)(?<!\bmind)(?<!\bSc)(?<!\be)(?<!\bi)(?<!\bu\.a)(?<!\b\d)\.(?=\s|$)|\s[*–-]\s")
 BEFORE, AFTER = 70, 190
+# Lange Aufzählungen von Fächern gehen darüber hinaus, bis zum Satzende oder bis zu den übrigen Anforderungen (30.12.2026)
+LIST_AFTER = 520
+LIST_ENDS = re.compile(r"erfahrung|kenntnis|fähigkeit|interesse|niveau|\bexperience\b|\bknowledge\b|\bskills?\b|\bfluent|\berfaring|\bervaring|\bexp[ée]rience|\besperienza|\bexperiencia", I)
 
 LING_OWN = re.compile(
     r"\blinguist\w{0,6}|\bling[uü][ií]st\w{0,8}|sprachwissenschaft\w{0,6}|"
@@ -103,6 +106,22 @@ def _window(text: str, m: re.Match) -> tuple[str, str]:
     return before, after[:stop.start()] if stop else after
 
 
+def _whole_list(text: str, m: re.Match, span: str) -> str:
+    """Der Satzteil samt dem Rest einer langen Aufzählung ("in Fächern wie Kunstgeschichte, Geschichte, Sprachwissenschaften")."""
+    after = text[m.end():m.end() + LIST_AFTER]
+    end = min((e.start() for e in (SENTENCE_END.search(after), LIST_ENDS.search(after)) if e), default=len(after))
+    return span if end <= AFTER else f"{span[:-AFTER]}{after[:end]}"
+
+
+def _evidence(listed: str, subject: re.Match | None) -> str:
+    """Höchstens 200 Zeichen. Steht das Fach weiter hinten, bleiben der Anfang und die Umgebung des Fachs."""
+    text = re.sub(r"\s+", " ", listed).strip(" -*:,")
+    if not subject or subject.group(0) in text[:200]:
+        return text[:200]
+    at = text.index(subject.group(0)) if subject.group(0) in text else 200
+    return f"{text[:100].rsplit(' ', 1)[0]} … {text[max(100, at - 40):at + 55].split(' ', 1)[-1]}"[:200]
+
+
 def _sentence_before(text: str, pos: int) -> str:
     """Der Satz bis zum Abschlusswort, auch wenn er länger ist als das Fenster BEFORE."""
     return SENTENCE_END.split(text[max(0, pos - 250):pos])[-1] or ""
@@ -122,9 +141,10 @@ def degree_match(text: str, field: str = "ling") -> tuple[str, str]:
     own, near, soft = FIELDS[field]
     best = ("", "")
     for m, after, span in asked_degrees(text):
-        if own.search(span):
+        listed, subject = _whole_list(text, m, span), None
+        if subject := own.search(listed):
             kind = "own"
-        elif near.search(span):
+        elif subject := near.search(listed):
             kind = "near"
         elif soft.search(span):
             kind = "soft"
@@ -135,7 +155,7 @@ def degree_match(text: str, field: str = "ling") -> tuple[str, str]:
         if kind in ("other", "any") and NOT_NEEDED.search(after):
             continue
         if RANK[kind] > RANK[best[0]]:
-            best = (kind, re.sub(r"\s+", " ", span).strip(" -*:,")[:200])
+            best = (kind, _evidence(listed if subject else span, subject))
             if kind == "own":
                 break
     return best

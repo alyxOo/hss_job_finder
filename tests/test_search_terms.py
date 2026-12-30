@@ -54,6 +54,22 @@ def test_the_review_lists_all_hits_and_whether_they_made_it(tmp_path):
     assert json.loads(gzip.open(tmp_path / "review.jsonl.gz", "rt", encoding="utf-8").readline())["found_by"] == ["x"]
 
 
+def test_the_review_says_why_a_fitting_job_is_missing(tmp_path, monkeypatch, caplog):
+    """Am 30.12.2026 fehlte eine Stelle der Museen Hanau, ohne dass Protokoll oder Durchsicht den Grund nannten."""
+    text = "Ihr Profil: Abgeschlossenes Studium der Archäologie. Wir bieten einen sicheren Arbeitsplatz im Museum und viel Freude an der Arbeit mit Gästen."
+    art = Job(source="Indeed", title="Museumspädagoge (m/w/d)", url="https://a", employer="Museum", place="Hanau", country="Deutschland", description=text)
+    phd = Job(source="Indeed", title="Doktorand/in Linguistik", url="https://b", employer="Uni", place="Bonn", country="Deutschland", description="Promotionsstelle " + text)
+    monkeypatch.setattr(cli, "source_steps", lambda *a, **k: [("Test", lambda: [art, phd])])
+    hits = []
+    with caplog.at_level("INFO"):
+        jobs, _ = cli.run({"areas": ["humanities", "linguistics"], "sources": {}, "exclude_doctoral": True}, set(), {}, None, hits=hits)
+    assert not jobs and "Geisteswissenschaften: 1 Stelle" in caplog.text
+    cli.write_hits(hits, jobs, tmp_path / "hits.jsonl.gz")
+    rows = {r["url"]: r for r in map(json.loads, gzip.open(tmp_path / "hits.jsonl.gz", "rt", encoding="utf-8"))}
+    assert rows["https://a"]["dropped"] == "Fach passt nicht" and "Archäologie" in rows["https://a"]["degree"]
+    assert rows["https://b"]["dropped"].startswith("Promotion")
+
+
 def test_general_words_are_only_searched_at_home(monkeypatch):
     """ "Bildung" oder "Referent" bringen bundesweit tausende Anzeigen, rund um den eigenen Ort lohnen sie sich (search_terms_home)."""
     words = {"search_terms": ["Redakteur"], "search_terms_home": ["Bildung"]}

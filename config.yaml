@@ -170,8 +170,8 @@ sources:
     # 23.12.2026: "OSINT Analyst" fand die OSINT-Stelle des Verfassungsschutzes in Berlin nicht (Beruf Sprachwissenschaftler/in),
     # deshalb nur noch "OSINT". Dazu die Behörden selbst, der Filter nimmt daraus nur Auswertung, Analyse und Sprache.
     search_terms_forensic: [forensische Linguistik, Autorenerkennung, Sprechererkennung, Audioanalyse, Kriminalanalyst,
-                            OSINT, Verfassungsschutz, Landeskriminalamt, Desinformation, Entscheider, Mitarbeiter Auswertung]
-    # Entscheider heißt die Anhörung im Asylverfahren (BAMF, auch in Stuttgart), "für die Auswertung" sucht der BND (30.12.2026)
+                            OSINT, Verfassungsschutz, Landeskriminalamt, Desinformation, Entscheider Asyl, Bundesnachrichtendienst Auswertung]
+    # "Entscheider" führen im Asylverfahren die Anhörungen (BAMF, auch in Stuttgart). Das Wort allein bringt nur Marketing (30.12.2026)
     search_terms_computational_linguistics: [Computerlinguistik, Computerlinguist, NLP]
     search_terms_humanities: [Geisteswissenschaften, Kulturwissenschaften, Museumspädagogik, Volontär, Geisteswissenschaftler, Lektorat, Redaktion Verlag, Korrektorat,
                                          Wissenschaftskommunikation, Kulturmanagement, Volontariat, Kulturvermittlung,
@@ -182,8 +182,7 @@ sources:
     local_areas: [marketing]
     search_terms_marketing: [Content Marketing, Social Media Manager, Marketing Junior, Referent Kommunikation,
                              Öffentlichkeitsarbeit, Texter, Trainee Marketing, Public Relations, Pressereferent,
-                             Copywriter, Kommunikationsmanager, Unternehmenskommunikation, Content Creator, Pressesprecher,
-                             Kommunikationswissenschaft, Medienwissenschaft]
+                             Copywriter, Kommunikationsmanager, Unternehmenskommunikation, Content Creator]
     search_terms_editorial: [Redakteur, Online-Redakteur, Content Redakteur, Volontariat Redaktion, Lektor Verlag, Korrektor,
                              Reporter, Journalist]
     # Sprachdienste: bundesweit, es gibt wenige Stellen. "Lokalisierung" allein liefert Robotik und Sensorik (geprüft 15.12.2026)
@@ -222,7 +221,7 @@ sources:
     geo_locations:
       - where: Berlin
         radius: 50
-    # 30.12.2026 dazu: Standortentwicklung, Verkehrspolitik, Klimaschutz, Stadtteilarbeit, Gemeinwesen und Referent
+    # 30.12.2026 dazu: Standortentwicklung, Verkehrspolitik, Klimaschutz, Referent und Stiftung
     search_terms_geo_urban: [Stadtplanung, Stadtentwicklung, Stadterneuerung, Städtebauförderung, Quartiersmanagement,
                              Standortentwicklung, Quartiersentwicklung, Regionalmanagement, Regionalentwicklung, Regionalplanung, Raumplanung,
                              Bauleitplanung, Bürgerbeteiligung, Wirtschaftsförderung, Stadtforschung, Wohnungsmarkt]
@@ -231,8 +230,7 @@ sources:
     search_terms_geo_data: [Geoinformation, Geodaten, GIS Analyst, Kartographie, Standortanalyse, Geomarketing]
     search_terms_geo_climate: [Klimaschutzmanager, Klimaanpassung, Klimaschutzkoordination, Nachhaltigkeitsmanagement,
                                Wärmeplanung, Umweltbildung, Klimaschutz]
-    search_terms_geo_migration: [Integrationsbeauftragte, Integrationsmanagement, Stadtteilkoordination, Migration Vielfalt,
-                                 Stadtteilarbeit, Gemeinwesen]
+    search_terms_geo_migration: [Integrationsbeauftragte, Integrationsmanagement, Stadtteilkoordination, Migration Vielfalt]
     search_terms_geo_development: [Entwicklungszusammenarbeit, Entwicklungspolitik]
     search_terms_geo_tourism: [Tourismusmanagement, Destinationsmanagement, Stadtmarketing, Citymanagement]
     search_terms_geography: [Geographie, Geograph, Humangeographie, Raumforschung, Demografie]
@@ -1490,11 +1488,11 @@ sources:
     search_terms_techwriting: [Technischer Redakteur, Technical Writer]
     search_terms_annotation: [German Annotator, German Data Annotation, Annotation]
     search_terms_forensic: [forensische Linguistik, OSINT, Kriminalanalyst, Trust and Safety, Verfassungsschutz, Desinformation,
-                            Entscheider]
+                            Entscheider Asyl]
     # Wie bei der Arbeitsagentur: dieser Bereich nur im Umkreis und ortsunabhängig, nicht bundesweit
     local_areas: [marketing]
     search_terms_marketing: [Content Marketing, Social Media Manager, Texter, Copywriter,
-                             Unternehmenskommunikation, Content Creator, Pressesprecher, Kommunikationswissenschaft, Medienwissenschaft]
+                             Unternehmenskommunikation, Content Creator, Kommunikationswissenschaft, Medienwissenschaft]
     search_terms_editorial: [Redakteur, Online Redakteur, Lektorat, Journalist]
     search_terms_language_services: [UX Writer, Leichte Sprache, Conversation Designer, Localization Specialist German,
                                      Translation Project Manager, Lokalisierung]

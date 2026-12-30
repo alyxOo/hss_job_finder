@@ -92,6 +92,7 @@ class Job:
     city_de: str = ""  # deutscher Name des Orts, wenn die Stelle über den Ortsnamen verortet ist (geo.py)
     district: str = ""  # Berlin: "Berlin-<Ortsteil> (<Bezirk>)" oder "Berlin-<Bezirk>" (berlin.py)
     found_by: list[str] = field(default_factory=list)  # Suchbegriffe, die sie gefunden haben: "Arbeitsagentur: Redakteur (Berlin)"
+    dropped: str = ""  # nach dem Lesen gestrichen, mit dem Grund (für die Durchsicht der Treffer)
     # Fachgebiet der Suche, die die Stelle gefunden hat: "geo" (Kulturgeographie) oder leer (alle Fachgebiete).
     # Eine Stelle aus einer Suche für die Kulturgeographie bekommt nur Bereiche dieses Fachgebiets.
     field: str = ""

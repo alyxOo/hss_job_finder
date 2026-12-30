@@ -227,6 +227,15 @@ def card_only(cfg: dict) -> set[str]:
             if e.get("read_ads") is False}
 
 
+def _note_dropped(before: list[Job], after: list[Job], reason: str) -> list[Job]:
+    """Merkt sich an den gestrichenen Stellen den Grund und gibt die übrigen zurück."""
+    kept = {id(s) for s in after}
+    for s in before:
+        if id(s) not in kept:
+            s.dropped = reason
+    return after
+
+
 def run(cfg: dict, only: set[str], state: dict, net: Net, goethe_refresh: bool = False,
          areas: list[str] | None = None, hits: list[Job] | None = None) -> tuple[list[Job], list[str]]:
     """Ein Lauf: Quellen abfragen, filtern, Anzeigen lesen, Ausschlüsse anwenden. hits nimmt alle Treffer vor dem Filter auf."""
@@ -257,13 +266,13 @@ def run(cfg: dict, only: set[str], state: dict, net: Net, goethe_refresh: bool =
         if s.preset_area == "summer_schools" and s.key in state.get("summer_schools", {}):
             state["summer_schools"][s.key].update(context=s.context, place=s.place, country=s.country)
 
-    jobs = drop_outdated(jobs, state, int(cfg.get("max_age_days", MAX_AGE_DAYS)))
+    jobs = _note_dropped(jobs, drop_outdated(jobs, state, int(cfg.get("max_age_days", MAX_AGE_DAYS))), "nicht mehr aktuell")
     for message, drops in exclusions(cfg):
         kept = [s for s in jobs if not drops(s)]
         if len(kept) != len(jobs):
             logging.info(message, len(jobs) - len(kept))
-        jobs = kept
-    return after_reading(jobs, set(cfg.get("subfields") or [])), errors
+        jobs = _note_dropped(jobs, kept, message.replace("%d ", ""))
+    return _note_dropped(jobs, after_reading(jobs, set(cfg.get("subfields") or [])), "Fach passt nicht"), errors
 
 
 MANUAL_DETAILS: dict[str, dict] = {}  # Angaben aus von Hand gelesenen Anzeigentexten, je URL
@@ -399,13 +408,19 @@ def write_review(postings: list[Job], path: Path) -> None:
 
 def write_hits(hits: list[Job], postings: list[Job], path: Path) -> None:
     """Alle Treffer vor dem Filter mit den Suchbegriffen, die sie gefunden haben, ihren Bereichen (leer: vom Filter aussortiert) und
-    ob sie am Ende auf der Seite stehen. Daran sieht man, was ein Suchbegriff bringt und was der Filter zu Unrecht streicht."""
+    ob sie am Ende auf der Seite stehen. Daran sieht man, was ein Suchbegriff bringt und was der Filter zu Unrecht streicht.
+    Nach dem Lesen gestrichene Stellen nennen den Grund (dropped) und das verlangte Studium (degree)."""
     import gzip
-    on_page = {url for s in postings for url in (s.url, *(o["url"] for o in s.others))}
+    addresses = lambda s: (s.url, *(o["url"] for o in s.others))
+    on_page = {url for s in postings for url in addresses(s)}
+    struck = {url: s for s in hits if s.dropped for url in addresses(s)}
     with gzip.open(path, "wt", encoding="utf-8") as f:
         for s in hits:
             row = {"title": s.title, "url": s.url, "source": s.source, "employer": s.employer, "place": s.place, "country": s.country,
                    "areas": s.areas, "on_page": s.url in on_page, "found_by": s.found_by, "context": "" if s.description else s.context[:200]}
+            if s.url in struck and s.url not in on_page:
+                gone = struck[s.url]
+                row |= {"dropped": gone.dropped, "degree": " | ".join(": ".join(found) for found in gone.degree_fit.values() if any(found))}
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
