@@ -22,6 +22,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from ..countries import CODE_TO_NAME
+from ..markup import block_text
 from ..model import Job, normalize_text
 from ..net import Blocked
 
@@ -58,7 +59,7 @@ def search_body(word: str, countries: str | list[str], page: int = 1, period: st
 def _text(raw: str) -> str:
     if not raw:
         return ""
-    return normalize_text(BeautifulSoup(html_lib.unescape(raw), "lxml").get_text("\n"))[:MAX_CHARS]
+    return block_text(BeautifulSoup(html_lib.unescape(raw), "lxml"))[:MAX_CHARS]
 
 
 def _date(ms) -> str:

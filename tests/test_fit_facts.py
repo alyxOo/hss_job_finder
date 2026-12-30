@@ -29,27 +29,6 @@ def test_degree_survives_the_cache_and_hand_lists():
     assert from_list.degree_fit == s.degree_fit
 
 
-def test_ads_without_the_degree_verdict_are_read_once_more():
-    s = job()
-    entry = {"v": details.CACHE_VERSION, "read": True, "hq": "fits", "nl": 1, "tl": 1, "bd": 1, "on": 1}
-    assert not details._usable(s, entry)
-    assert details._usable(s, {**entry, "sm": {}})
-    school = job("LOT Winter School", areas=["summer_schools"])
-    assert details._usable(school, entry)
-
-
-def test_ads_with_a_subject_list_that_was_cut_off_are_read_once_more():
-    s = job()
-    entry = {"v": details.CACHE_VERSION, "read": True, "hq": "fits", "nl": 1, "tl": 1, "bd": 1, "on": 1, "ph": 1, "dy": 1, "dg": 3}
-    cut_off = {"sm": {"ling": ["soft", "Hochschulstudium in einer Fachrichtung wie " + "Museologie, " * 13]}}
-    assert details._usable(s, {**entry, "sm": {"ling": ["soft", "Studium der Medienwissenschaft"]}})
-    assert not details._usable(s, {**entry, **cut_off})
-    assert details._usable(s, {**entry, **cut_off, "dg": 4})
-    for evidence in ("Abgeschlossenes Masterstudium in einem der folgenden Studiengänge", "Studium im Bereich Kulturmanagement, Kultur- oder Medienwissenschaften"):
-        assert not details._usable(s, {**entry, "sm": {"ling": ["other", evidence]}, "dg": 4}), evidence
-        assert details._usable(s, {**entry, "sm": {"ling": ["other", evidence]}, "dg": 5}), evidence
-
-
 @pytest.mark.parametrize("title, level", [
     ("Senior UX Writer", "senior"), ("Head of Content", "senior"), ("Teamleitung Lektorat (m/w/d)", "senior"),
     ("Leiter:in Kommunikation", "senior"), ("Sr. Technical Writer", "senior"), ("Principal Learning Designer", "senior"),
@@ -66,9 +45,31 @@ def test_ads_with_a_subject_list_that_was_cut_off_are_read_once_more():
     ("(Junior-)Redakteur Spanisch/Französisch (m/w/d)", "junior"),
     ("Redakteur (m/w/d)", ""), ("Leitfaden-Redakteur", ""), ("Assistant Professor of German", ""), ("Lead Generation Copywriter", ""),
     ("Lehrkraft für Leiterinnenkurse", ""),
+    # Liste vom 30.12.2026: jede Leitung zählt, nicht nur Team und Abteilung
+    ("Programmbereichsleitung (m/w/d) Fremdsprachen", "senior"), ("Pädagogische Fachbereichsleitung Englisch", "senior"),
+    ("Fachgruppenleiter:in im Bereich Innovative Ländliche Räume", "senior"), ("Redaktionsleitung Kinderbuch", "senior"),
+    ("DaF/DaZ-Kursleitende (m/w/d) für Deutschkurse im offenen Programm", ""), ("Seminarleiter (m/w/d)", ""),
+    ("Sachbearbeiter/-in (m/w/d) Integrationsbegleitung", ""), ("Anleitung und Betreuung von Sprachgruppen", ""),
+    ("Referent*in der Geschäftsführung", ""),
+    ("Erfahrene DaF- oder DaZ-Lehrkraft in Nordhessen gesucht", "mid"), ("Fachverantwortliche/-r Integrationsberatung", "mid"),
 ])
 def test_level_from_the_title(title, level):
     assert highlights.career_level(title) == level
+
+
+@pytest.mark.parametrize("salary, title, group", [
+    ("TV-L E6", "Teamassistenz im Sprachenzentrum", "training"), ("TVöD E9a", "Sachbearbeitung", "training"), ("TVöD-VKA E8", "Koordination", "training"),
+    ("TV-L E9b", "Referent", "degree"), ("TVöD E11", "Referent", "degree"), ("TV-L E10", "Referent", "degree"), ("Entgeltgruppe 9c", "Bildungsreferent*in", "degree"),
+    ("Besoldung A11", "Sachbearbeitung", "degree"),
+    ("TV-L E13", "Referent", ""), ("TVöD E9", "Bildungsreferent*in", ""), ("TV-L E3", "Studentische Aushilfe", ""), ("3.500 €", "Redakteur", ""), ("", "Redakteur", ""),
+    # Ein Volontariat wird wie eine Ausbildung bezahlt, verlangt aber ein Studium. Bei AVR heißt dieselbe Zahl je nach Träger etwas anderes
+    ("TV-L E6", "Volontärin / Volontär (m/w/d) - Pressereferat", ""), ("AVR E8", "Lehrkraft für Deutschkurse", ""),
+])
+def test_pay_group_tells_training_from_degree(salary, title, group):
+    """E 5 bis E 9a sind Gruppen für Ausbildungsberufe, E 9b bis E 12 setzen einen Bachelor voraus (Entgeltordnung)."""
+    from hss_job_finder import requirements as req
+    assert req.pay_level(salary, title) == group
+    assert report._row(job(title, salary=salary))["grade"] == group
 
 
 def test_row_carries_degree_and_level():
@@ -106,16 +107,6 @@ def test_every_area_has_points_on_the_page():
     assert shown <= names | {"Germanistik", "Computerlinguistik", "Hochschulabschluss"}, shown - names
 
 
-def test_ads_with_a_cut_off_salary_are_read_once_more():
-    """Bis zum 23.12.2026 wurde aus "€ 3000" der Betrag "€ 300". Diese wenigen Anzeigen liest das Tool noch einmal."""
-    s = job("Content Manager", areas=["editorial"], country="Niederlande")
-    entry = {"v": details.CACHE_VERSION, "read": True, "hq": "fits", "nl": 1, "tl": 1, "bd": 1, "td": False, "sm": {}, "on": 1}
-    assert not details._usable(s, {**entry, "g": "€ 300"}) and not details._usable(s, {**entry, "g": "€ 940 - € 104"})
-    assert details._usable(s, {**entry, "g": "€ 300", "gp": 1})  # nur einmal
-    for fine in ("€ 3.000", "€ 45", "300 €", "42 € pro UE", "TV-L E13", ""):
-        assert details._usable(s, {**entry, "g": fine}), fine
-
-
 def test_an_ad_behind_a_login_is_gone():
     """Uni Gießen, DaZ in der Praxis: Die Ausschreibungen von 2023 führen auf die Anmeldung der Universität."""
     import requests
@@ -133,11 +124,3 @@ def test_an_ad_behind_a_login_is_gone():
     old.url, fine.url = "https://uni.de/dateien/alt.pdf", "https://uni.de/login-hilfe/lehrkraft"
     details.enrich([old, fine], Net(), {})
     assert old.dead and not fine.dead
-
-
-def test_editorial_ads_from_before_the_technical_check_are_read_once_more():
-    """Ob hinter "Redakteur/in" technische Dokumentation steckt, erkennt das Tool seit dem 28.12.2026."""
-    entry = {"v": details.CACHE_VERSION, "read": True, "hq": "fits", "nl": 1, "tl": 1, "bd": 1, "gp": 1, "sm": {}, "on": 1}
-    editor, teacher = job("Redakteur/in", areas=["editorial"]), job("Lehrkraft DaF", areas=["daf"])
-    assert not details._usable(editor, entry) and details._usable(editor, {**entry, "td": True})
-    assert details._usable(teacher, entry)

@@ -18,11 +18,13 @@ A switch at the top of the page changes the field.
 ## What the page offers
 
 - Ranking by fit: every job gets points for how well it matches what you bring (degree subject named in the ad, degree
-  level, years of experience, languages, distance, work permit). The list shows three groups, best matches first, and
+  level, years of experience, certificates, languages, distance, work permit). The list shows three groups, best matches first, and
   names the reasons for and against each job. The rules are fixed and readable (`page/js/05b-fit.js`), no AI involved
+- What an ad demands beyond the degree is named and quoted: vocational training, traineeship, course permits, examiner's licence and
+  more. If something is missing that cannot be made up for, the job moves to the last group. What an ad merely wishes for does not count
 - What you bring (degree, experience, certificates, languages) is set on the page and decides the order. One tick hides
   the jobs that ask for more
-- Four views: all jobs, jobs added since your last visit, your saved jobs and the ones you dismissed
+- Four views: all jobs, jobs added since your last visit, your saved jobs and the ones you dismissed, with the reason if you give one
 - Filters for place and radius, jobs abroad, area, contract type, home office, good pay and
   entry level. A place can also just move nearby jobs up without hiding the rest
 - Notes on what an ad requires (degree, experience, languages, work permit) and warnings about low pay
@@ -39,12 +41,14 @@ GitHub Actions runs the search twice a day (`.github/workflows/hss_job_finder.ym
    universities, institutes and publishers in Germany, its neighbours and Scandinavia. Lists that only appear in a browser are
    read with the Chrome that GitHub's machines already have,
 2. reads the ads, including the real one behind a short notice, and extracts requirements, pay and deadlines (`details.py`,
-   `requirements.py`, `facts.py`),
+   `facts.py`, `requirements.py`, `qualifications.py`, `experience.py`). Each sentence and list item is judged on its own
+   (`clauses.py`), so a wish does not turn its neighbour into one,
 3. sorts out jobs that do not fit the degree or need a work permit the employer will hardly arrange (`filters/`,
    `rules.py`), and notes which degree an ad asks for (`filters/degrees.py`),
 4. builds the page (`report.py`, `page/`) and publishes it with GitHub Pages.
 
-What has already been read is kept in the `data` branch, so later runs only read new ads.
+What has already been read is kept in the `data` branch, so later runs only read new ads. After a change to what is read, raise
+`CACHE_VERSION` in `details.py`: the next runs read the known ads once more, new ones first.
 
 ## Fetching
 

@@ -218,16 +218,6 @@ def test_geographic_data_is_no_degree_in_geography():
     assert degree_match("Hochschulstudium (Dipl. Ing. (FH) oder Bachelor) der Fachrichtung Raumplanung oder Geographie", "geo")[0] == "own"
 
 
-def test_ads_judged_by_the_old_rule_are_read_again():
-    from hss_job_finder import details
-    s = Job(source="Test", title="Stadtplaner*in (m/w/d)", url="https://x.example/stadtplaner")
-    s.areas = ["geo_urban"]
-    entry = {"v": details.CACHE_VERSION, "read": True, "date": "2026-12-28", "gm": "", "sm": {"geo": ["own", "Studium der Geographie"]}, "on": 1, "ph": 1, "nl": 1, "gp": 1, "dg": 2}
-    assert details._usable(s, entry)
-    assert not details._usable(s, {**entry, "gm": "Studium der Fachrichtung Stadtplanung, Raumplanung bzw"})
-    assert details._usable(s, {**entry, "gm": "Studium der Elektrotechnik", "dg": 3})
-
-
 @pytest.mark.parametrize("title", ["Leitung der Abteilung IV - Mobilität",
                                    "Leitung des Referates ÖPNV-Infrastrukturfinanzierung und -planung - BesGr. B 2 bzw. AT",
                                    "Bereichsleiter:in (m/w/d) für den Forschungsbereich Infrastruktur, Wirtschaft und Finanzen"])

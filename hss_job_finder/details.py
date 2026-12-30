@@ -23,11 +23,8 @@ import re
 
 from . import countries, facts, places, requirements as req
 from . import filters as job_filter
-from . import highlights
-from .filters.degrees import LIST_BELOW
-from .filters.geography import GEO_AREAS
-from .markup import keep_content
-from .model import Job, normalize_text
+from .markup import block_text, keep_content
+from .model import Job, normalize_lines, normalize_text
 from .net import Blocked, Net, decode, is_gone
 from .sources import arbeitsagentur as ba, eures
 
@@ -89,9 +86,9 @@ def _soup_text(soup: BeautifulSoup) -> str:
         for el in soup.find_all(name):
             el.decompose()
     _cut_similar_jobs(soup)
-    text = normalize_text(_main_part(soup).get_text("\n"))
+    text = block_text(_main_part(soup))
     if len(text) < 20 and soup.body is not None:  # CeMAS: <main> ist nur ein leerer Rahmen, der Text steht daneben
-        text = normalize_text(soup.body.get_text("\n"))
+        text = block_text(soup.body)
     return _without_what_follows(text)[:MAX_CHARS]
 
 
@@ -140,6 +137,32 @@ def _name(value) -> str:
     return normalize_text(value) if isinstance(value, str) else ""
 
 
+def _plain(value) -> str:
+    """HTML aus den Seitendaten als Text mit Zeilen, bei manchen Seiten ist es noch einmal als Text kodiert ("&lt;p&gt;")."""
+    raw = html_lib.unescape(value) if isinstance(value, str) else ""
+    return block_text(BeautifulSoup(raw, "lxml")) if "<" in raw else normalize_lines(raw)
+
+
+# schema.org, credentialCategory in den Worten von Google. Der niedrigste genannte Abschluss zählt
+CREDENTIALS = (("bachelor", "Abgeschlossenes Studium (Bachelor)"), ("postgraduate", "Abgeschlossenes Studium (Master)"), ("professional certificate", "Abgeschlossene Berufsausbildung"))
+
+
+def _demands_in_the_data(item: dict, text: str) -> str:
+    """Was die Seitendaten außerhalb der Beschreibung verlangen: eigene Textfelder und die Felder für Abschluss und Erfahrung.
+    Abschluss und Monate zählen nur, wenn der Text selbst nichts dazu sagt."""
+    flat = normalize_text(text)
+    extra = [t for key in ("qualifications", "educationRequirements", "experienceRequirements") if len(t := _plain(item.get(key))) >= 25 and normalize_text(t)[:60] not in flat]
+    everything = "\n\n".join([text, *extra])
+    credential, experience = _first(item.get("educationRequirements")), _first(item.get("experienceRequirements"))
+    if isinstance(credential, dict) and not {"Hochschulabschluss", "Master/Staatsexamen"} & set(req.requirements(everything)):
+        named = str(credential.get("credentialCategory") or "").lower()
+        extra += [f"• {words}" for key, words in CREDENTIALS if key in named][:1]
+    if isinstance(experience, dict) and not req.experience(everything):
+        months = re.sub(r"\D", "", str(experience.get("monthsOfExperience") or ""))
+        extra += [f"• Mindestens {int(months) // 12} Jahre Berufserfahrung"] if months and 12 <= int(months) <= 120 else []
+    return "\n\n".join(extra)
+
+
 def page_facts(item: dict) -> dict:
     """Angaben aus einem JobPosting: employer, place, country (deutscher Name), deadline (ISO), work, remote, text."""
     place = country = ""
@@ -158,11 +181,11 @@ def page_facts(item: dict) -> dict:
     posted = str(item.get("datePosted") or "")[:10]
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", deadline) or (posted and deadline < posted):
         deadline = ""
-    # Die Beschreibung ist HTML, bei manchen Seiten noch einmal als Text kodiert ("&lt;p&gt;")
-    description = item.get("description") if isinstance(item.get("description"), str) else ""
-    text = normalize_text(BeautifulSoup(html_lib.unescape(description), "lxml").get_text("\n"))[:MAX_CHARS] if description else ""
+    text = _plain(item.get("description"))
+    if text and (extra := _demands_in_the_data(item, text)):
+        text = f"{text}\n\n{extra}"
     return {"employer": _name(item.get("hiringOrganization")), "place": place, "country": country, "deadline": deadline,
-            "work": work, "remote": remote, "text": text}
+            "work": work, "remote": remote, "text": text[:MAX_CHARS]}
 
 
 def page_text(posting: Job, html: str) -> str:
@@ -197,7 +220,7 @@ def docx_text(data: bytes) -> str:
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         root = ElementTree.fromstring(archive.read("word/document.xml"))
     paragraphs = ("".join(t.text or "" for t in para.iter(w + "t")) for para in root.iter(w + "p"))
-    return normalize_text("\n".join(x for x in paragraphs if x.strip()))[:MAX_CHARS]
+    return normalize_lines("\n".join(x for x in paragraphs if x.strip()))[:MAX_CHARS]
 
 
 def ba_text(net: Net, url: str, posting: Job | None = None) -> str:
@@ -216,7 +239,7 @@ def ba_text(net: Net, url: str, posting: Job | None = None) -> str:
     contents = data.get("stellenangebotsinhalte") or {}
     if isinstance(contents, dict):
         parts += [str(v) for v in contents.values() if isinstance(v, str)]
-    return normalize_text(" ".join(parts))[:MAX_CHARS]
+    return normalize_lines("\n".join(parts))[:MAX_CHARS]
 
 
 SHORT_NOTICE = 1200  # Zeichen: Kürzere Seiten sind oft nur eine Meldung, die Anzeige selbst liegt als Datei daneben
@@ -331,7 +354,11 @@ def fetch_text(net: Net, posting: Job) -> str:
     return ""
 
 
-CACHE_VERSION = 6  # hochzählen, wenn sich die Schlagworte ändern: gemerkte Ergebnisse werden dann neu gelesen
+# Hochzählen, wenn sich ändert, was aus einer Anzeige gelesen wird: Jede wird dann noch einmal gelesen, neue zuerst, der Rest in den nächsten
+# Läufen. Bis dahin gelten die Angaben ab Stand USABLE_SINCE weiter. Stand 7 (30.12.2026): Ausbildungen, Zulassungen, Programme und verlangte
+# Berufserfahrung ohne Dauer, Pflicht und Wunsch je Listenpunkt, wie fest das Fach verlangt ist.
+CACHE_VERSION = 7
+USABLE_SINCE = 6
 
 
 def _entry_hint(s: Job) -> None:
@@ -350,35 +377,6 @@ def _degree_hint(s: Job) -> None:
 
 
 RECHECK_DAYS = 7  # gelesene Anzeigen so oft erneut abrufen, um gelöschte zu erkennen
-# Stand der Regeln für Honorar und ortsunabhängig. Bis 16.12.2026 galt "selbstständig arbeiten" als Honorar und
-# "bewerben Sie sich ausschließlich online" als ortsunabhängig. Ältere Einträge mit Honorar oder ortsunabhängig
-# werden deshalb sofort neu gelesen, die mit Anstellung und Honorar zuerst.
-# Stand 3: Im Forum Deutsch als Fremdsprache machte der Seitenkopf "Stellenangebote und Honorartätigkeiten" jede
-# Anzeige zur Honorarstelle. Forumsanzeigen mit Honorar werden deshalb noch einmal gelesen.
-# Stand 4: Die Größe eines Trägers ("über 2.500 Freiberufler*innen") und verneinte englische Angaben ("No ... employee
-# benefits are guaranteed") zählen nicht mehr. Anzeigen mit Anstellung und Honorar werden noch einmal gelesen.
-# Stand 5: baito-Anzeigen bekamen "Homeoffice" aus dem Feld "Remote: Vor Ort" und fremde Angaben aus den Listen
-# "Ähnliche Jobs". Sie werden alle noch einmal gelesen (vom Browser-Skript, der Lauf auf GitHub liest baito nicht).
-WORK_RULES = 5
-
-
-def _old_work(entry: dict, url: str = "") -> int | None:
-    """Rang für das Neulesen wegen alter Regeln: 0 Anstellung und Honorar, 1 Honorar oder ortsunabhängig, sonst None."""
-    if not entry or entry.get("wr", 0) >= WORK_RULES or entry.get("dead"):
-        return None
-    wr = entry.get("wr", 0)
-    work = entry.get("wk") or []
-    honorar = "Honorar" in work
-    both = honorar and "Anstellung" in work
-    if both and wr < 4:
-        return 0
-    if "getbaito.com" in url:
-        return 0 if both else 1
-    if wr >= 3:
-        return None
-    if wr == 2:  # nach Stand 2 schon gelesen: nur noch das Forum
-        return 1 if honorar and "deutsch-als-fremdsprache.de" in url else None
-    return 1 if honorar or entry.get("rm") else None
 DEAD = "\x00dead"  # Markierung im Ergebnis von _fetch_parallel
 # Ein Gesuch statt einer Stelle: Eine Lehrkraft bietet Unterricht an (Hueber-Jobbörse, 28.12.2026)
 SELF_OFFER = re.compile(r"\b(?:biete\s+ich|ich\s+biete)\b(?![^.]*\bsuche\b)[^.]{0,80}(?:unterricht|sprachkurse|nachhilfe)|\bgibt\s+(?:\w+-)?unterricht\s+an\s+(?:einzel|gruppen|privat)", re.I)
@@ -480,79 +478,22 @@ def _event_dates(s: Job, event: list[str] | None) -> None:
 
 
 def _current(entry: dict | None) -> bool:
-    """Der gemerkte Eintrag stammt von den jetzigen Schlagwort-Regeln (oder die Anzeige ist gelöscht)."""
-    return bool(entry) and (entry.get("v") == CACHE_VERSION or bool(entry.get("dead")))
-
-
-# Bis 23.12.2026 falsch gelesen: "Abschluss des Bewerbungsverfahrens" als Studium und ein Master trotz "mindestens Bachelorniveau"
-MISREAD_DEGREE = re.compile(r"abschluss\s+(?:des|der|eines)\s+(?:\w+\s+)?\w*(?:verfahren|prozess|vertrag)|mindestens\s+(?:auf\s+)?(?:\w+\s+){0,2}bachelor", re.I)
-UNFINISHED_LIST = re.compile(rf"{LIST_BELOW.pattern}|\b(?:kultur|literatur)-", re.I)
-CUT_OFF_SALARY = re.compile(r"(?:€|£|\$|[A-Z]{3})\s?\d{3}(?![\d.,])")
-
-
-# Diese Portale liefern immer den ganzen Text, dort gibt es keine Meldungen, die nur auf die Ausschreibung verweisen
-FULL_TEXT_HOST = re.compile(r"(?:^|\.)(?:arbeitsagentur\.de|indeed\.com|stepstone\.de|glassdoor\.de|europa\.eu|linkedin\.com)$|^www\.goethe\.de$")
-
-
-PHD_IN_TITLE = re.compile(rf"{req.PHD_TITLE.pattern}|{req.POSTDOC.pattern}", re.I)
-
-
-def _says_nothing(entry: dict) -> bool:
-    """Gelesen, aber die Anzeige nannte weder Voraussetzungen noch Sprachen. Ein Master, der nur aus der Entgeltgruppe folgt, zählt nicht."""
-    evidence = [e for e in (entry.get("bel") or {}).values() if "Entgeltgruppe" not in e]
-    evidence += [found[1] for found in (entry.get("sm") or {}).values() if len(found) > 1 and found[1]]
-    return not evidence and not entry.get("s")
-
-
-def _deadline_long_past(entry: dict) -> bool:
-    """Die gemerkte Frist lag schon beim Lesen über ein halbes Jahr zurück."""
-    try:
-        return (date.fromisoformat(entry["date"]) - date.fromisoformat(entry["dl"])).days > 180
-    except (KeyError, ValueError):
-        return False
+    """Die gemerkten Angaben lassen sich verwenden, auch wenn die Anzeige noch einmal gelesen werden soll (oder die Anzeige ist gelöscht)."""
+    return bool(entry) and (entry.get("v", 0) >= USABLE_SINCE or bool(entry.get("dead")))
 
 
 def _usable(s: Job, entry: dict | None) -> bool:
-    """Gemerkte Angaben reichen aus. Stellen nur für Geisteswissenschaften brauchen dazu die geprüfte Qualifikation."""
+    """Die gemerkten Angaben sind auf dem jetzigen Stand, die Anzeige muss nicht noch einmal gelesen werden."""
     if entry and entry.get("dead"):
         return True  # gelöscht, bis die Nachprüfung etwas anderes sagt
     if not _current(entry) or ("hq" not in entry and job_filter.humanities_only(s)):
+        return False  # Stellen nur für Geisteswissenschaften brauchen die geprüfte Qualifikation
+    if not entry.get("read"):
+        return True  # ließ sich nicht lesen, das wird nicht in jedem Lauf wieder versucht
+    if entry["v"] < CACHE_VERSION:
         return False
-    # Ab 19.12.2026 gemerkt: Urteil über das Fach (Kulturgeographie) und Wirtschafts- oder Designstudium (Marketing).
-    # Ältere Einträge dieser Stellen werden einmal neu gelesen, die übrigen bleiben.
-    if any(a in GEO_AREAS for a in s.areas) and "gm" not in entry:
-        return False
-    if "nl" not in entry and any("Pflicht" in x and not x.startswith("Deutsch") for x in entry.get("s") or []):
-        return False  # verlangte Muttersprache wird erst ab 19.12.2026 erkannt
-    if "tl" not in entry and highlights.SCHOOL_TEACHER_NL.search(s.title):
-        return False  # Lehrkräfte an Schulen in NL und BE werden erst ab 20.12.2026 erkannt
-    if "sm" not in entry and s.areas != ["summer_schools"]:
-        return False  # verlangtes Studium (Passung) und die strengere Master-Regel gibt es erst ab 23.12.2026
-    if entry.get("read") and entry.get("sm") and {job_filter.field_of(a) for a in s.areas} - set(entry["sm"]):
-        return False  # die Passung wird je Fachgebiet gemerkt, hier ist ein Fachgebiet dazugekommen
-    if entry.get("dg", 0) < 2 and MISREAD_DEGREE.search(json.dumps([entry.get("bel"), entry.get("sm")], ensure_ascii=False)):
-        return False
-    # Bis 30.12.2026 endete eine lange Aufzählung von Fächern nach 190 Zeichen ("Sprachwissenschaften" dahinter fehlte), eine Liste unter dem
-    # Satz und "Kultur- oder Medienwissenschaften" zählten nicht
-    subjects = [found[1] for found in (entry.get("sm") or {}).values() if len(found) > 1 and found[0] in ("soft", "other", "any")]
-    if entry.get("dg", 0) < 4 and any(len(x) >= 180 for x in subjects) or entry.get("dg", 0) < 5 and any(UNFINISHED_LIST.search(x) for x in subjects):
-        return False
-    if entry.get("dg", 0) < 3 and entry.get("gm"):
-        return False  # bis 28.12.2026 endete der Satz für die Regel über fremde Fächer hinter "bzw." und "Dipl.", Geographie danach zählte nicht
-    if "dy" not in entry and _deadline_long_past(entry):
-        return False  # Fristen mit dem alten Jahr ("bis 06.01.2026" im Dezember 2026) werden erst ab 28.12.2026 berichtigt
-    asked = "Promotion" in (entry.get("a") or []) or entry.get("n") in ("Promotionsstelle", "Postdoc/Promotion verlangt")
-    if "ph" not in entry and asked and not PHD_IN_TITLE.search(s.title):
-        return False  # bis 28.12.2026 galten auch Wünsche, Angebote und die "Graduate School" einer Universität als verlangte Promotion
-    if "ph" not in entry and ("unbezahlt" in (entry.get("a") or []) or any("Muttersprache" in x for x in entry.get("s") or [])):
-        return False  # bis 28.12.2026 galten "unbezahlter Urlaub" als unbezahlte Stelle und "Deutsch auf Muttersprachniveau und Englisch" als englische Muttersprache
-    if "editorial" in s.areas and "td" not in entry:
-        return False  # technische Dokumentation hinter "Redakteur/in" wird erst ab 28.12.2026 erkannt
-    if "gp" not in entry and CUT_OFF_SALARY.match(entry.get("g") or "") and s.areas != ["summer_schools"]:
-        return False  # bis 23.12.2026 wurde aus "€ 3000" der Betrag "€ 300"
-    if "on" not in entry and entry.get("read") and _says_nothing(entry) and not FULL_TEXT_HOST.search(urlparse(s.url).netloc):
-        return False  # die Ausschreibung hinter einer kurzen Meldung wird erst ab 28.12.2026 gelesen
-    return not ("marketing" in s.areas and "bd" not in entry)
+    # Die Passung wird je Fachgebiet gemerkt. Ist eins dazugekommen, fehlt sie.
+    return not (entry.get("sm") and {job_filter.field_of(a) for a in s.areas} - set(entry["sm"]))
 
 
 # Die Schnittstelle der Arbeitsagentur liefert kurze Daten statt ganzer Seiten und hat die meisten Stellen: dort je Lauf mehr
@@ -563,11 +504,9 @@ def _choose(postings: list[Job], net: Net, store: dict, today: date, max_new: in
     """Welche Anzeigen in diesem Lauf gelesen werden: neue zuerst, dann bekannte zur Nachprüfung.
 
     Gibt die Liste und die Zahl der neuen darin zurück."""
-    def stale(entry: dict, url: str = "") -> bool:
+    def stale(entry: dict) -> bool:
         if entry.get("tried") == today.isoformat():
             return False  # heute schon vergeblich versucht
-        if _old_work(entry, url) is not None:
-            return True
         try:
             return (today - date.fromisoformat(entry.get("date", ""))).days >= RECHECK_DAYS
         except ValueError:
@@ -577,11 +516,13 @@ def _choose(postings: list[Job], net: Net, store: dict, today: date, max_new: in
     readable = [s for s in postings if not s.manual and not s.description and s.url.startswith("http") and "#" not in s.url
                 and urlparse(s.url).netloc not in net.blocked]
     new = [s for s in readable if not _usable(s, store.get(s.key))]
-    # Reihenfolge: erst DaF, dann Linguistik, dann die Stellen nur für Geisteswissenschaften. Seiten wie KULTweet
+    # Reihenfolge: erst Anzeigen, die noch nie gelesen sind, dann die nach alten Regeln gelesenen.
+    # Darin erst DaF, dann Linguistik, dann die Stellen nur für Geisteswissenschaften. Seiten wie KULTweet
     # sperren nach einer festen Zahl von Abrufen. Vorher gingen die vielen Geisteswissenschafts-Kandidaten vor,
     # und die DaF-Anzeigen derselben Seite kamen nie an die Reihe.
     # Kulturgeographie wie Linguistik: ihre Stellen erscheinen erst mit gelesener Anzeige (rules.py)
-    new.sort(key=lambda s: 0 if "daf" in s.areas else 1 if "linguistics" in s.areas or any(a.startswith("geo") or a == "geography" for a in s.areas) else 2)
+    again = {id(s) for s in new if (entry := store.get(s.key)) and _current(entry) and entry.get("read")}
+    new.sort(key=lambda s: (id(s) in again, 0 if "daf" in s.areas else 1 if "linguistics" in s.areas or any(a.startswith("geo") or a == "geography" for a in s.areas) else 2))
     # Je Seite höchstens max_per_host neue Anzeigen pro Lauf, der Rest folgt in den nächsten Läufen
     taken: dict[str, int] = {}
     limited = []
@@ -591,10 +532,10 @@ def _choose(postings: list[Job], net: Net, store: dict, today: date, max_new: in
             taken[host] = taken.get(host, 0) + 1
             limited.append(s)
     # Bekannte Anzeigen nach einer Woche erneut prüfen, damit gelöschte aus dem Bericht verschwinden
-    recheck = [s for s in readable if s.key in store and stale(store[s.key], s.url) and not any(s is x for x in limited)]
-    # Zuerst die Einträge nach alten Regeln, dann die am längsten nicht geprüften. Was zuletzt nicht lesbar war, kommt hinten dran.
-    recheck.sort(key=lambda s: (_rank if (_rank := _old_work(store[s.key], s.url)) is not None else 2,
-                                store[s.key].get("tried", ""), store[s.key].get("date", "")))
+    chosen = {id(s) for s in limited}
+    recheck = [s for s in readable if s.key in store and stale(store[s.key]) and id(s) not in chosen and _usable(s, store[s.key])]
+    # Zuerst die am längsten nicht geprüften. Was zuletzt nicht lesbar war, kommt hinten dran.
+    recheck.sort(key=lambda s: (store[s.key].get("tried", ""), store[s.key].get("date", "")))
     to_fetch = (limited + recheck)[:max_new]
     return to_fetch, len([s for s in to_fetch if any(s is x for x in limited)])
 
@@ -615,7 +556,7 @@ def _from_ad(s: Job, fetched: str | None, store: dict, today: date) -> None:
     text = s.description
     was_read = bool(text)
     if not text and fetched is not None:
-        text = fetched
+        text = s.read_text = fetched
         was_read = bool(text) and text != s.context
     facts.from_text(s, text, was_read)
     had_place, had_country, had_employer = bool(s.place), s.country, bool(s.employer)
@@ -628,7 +569,7 @@ def _from_ad(s: Job, fetched: str | None, store: dict, today: date) -> None:
     # Tag deshalb nicht (Eckert Schulen, 27.12.2026)
     over = s.still_listed and page.get("deadline", "") < today.isoformat()
     s.deadline = s.deadline or ("" if over else page.get("deadline", ""))
-    places.complete(s, text if was_read else "")
+    places.complete(s, normalize_text(text) if was_read else "")
     event = EVENT_DATES.search(text or "") if s.preset_area == "summer_schools" else None
     event = [_iso(*event.groups()[:3]), _iso(*event.groups()[3:])] if event else None
     _event_dates(s, event)
@@ -638,15 +579,6 @@ def _from_ad(s: Job, fetched: str | None, store: dict, today: date) -> None:
     # und sie ist im nächsten Lauf wieder dran.
     if was_read or s.key not in store:
         entry = facts.to_cache(s, text, was_read, CACHE_VERSION, today.isoformat())
-        entry["wr"] = WORK_RULES
-        entry["bd"] = 1  # Wirtschafts- oder Designstudium geprüft (Stand 19.12.2026)
-        entry["nl"] = 1  # verlangte Muttersprache und Notruf-Leitstelle geprüft (Stand 19.12.2026)
-        entry["tl"] = 1  # Lehrkraft an einer Schule in NL oder BE geprüft (Stand 20.12.2026)
-        entry["gp"] = 1  # Gehalt ohne abgeschnittene Beträge (Stand 23.12.2026)
-        entry["dg"] = 5  # verlangter Abschluss ohne Datenschutzhinweis, Bachelor reicht, Abkürzungen beenden keinen Satz, lange Fachlisten bis zum Ende (Stand 30.12.2026)
-        entry["dy"] = 1  # Jahr der Frist mit den übrigen Daten der Anzeige verglichen (Stand 28.12.2026)
-        entry["on"] = 1  # auch die Ausschreibung hinter einer kurzen Meldung gelesen (Stand 28.12.2026)
-        entry["ph"] = 1  # Promotion, Muttersprache und unbezahlte Arbeit nur, wo die Anzeige sie nennt (Stand 28.12.2026)
         if not had_place and s.place:
             entry["pl"] = s.place
         if s.country != had_country:

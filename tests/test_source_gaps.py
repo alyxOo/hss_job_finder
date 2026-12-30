@@ -236,22 +236,6 @@ def test_a_deadline_from_the_source_survives(monkeypatch):
     assert again.deadline == "2027-01-10"
 
 
-def test_older_facts_count_until_the_ad_is_read_again(monkeypatch):
-    """Kommt eine neue Angabe dazu (Studium, 23.12.2026), werden Anzeigen neu gelesen, höchstens 200 je Seite und Lauf.
-    142 Stellen der Technischen Redaktion verschwanden so lange, bis sie an der Reihe waren."""
-    from hss_job_finder import details
-    from datetime import date
-    s = Job(source="Arbeitsagentur", title="Technischer Redakteur (m/w/d)", url="https://www.arbeitsagentur.de/jobsuche/jobdetail/1", country="Deutschland")
-    s.areas = ["techwriting"]
-    old = {"v": details.CACHE_VERSION, "read": True, "date": date.today().isoformat(), "a": ["Hochschulabschluss"], "s": [], "g": "", "wr": details.WORK_RULES,
-           "bd": 1, "nl": 1, "tl": 1, "hq": ""}
-    monkeypatch.setattr(details, "_fetch_parallel", lambda net, postings, threads, minutes: {})
-    state = {"details": {s.key: dict(old)}}
-    details.enrich([s], net_module.Net(pause=0), state, max_new=0)
-    assert s.ad_read and s.requirements == ["Hochschulabschluss"]
-    assert "sm" not in state["details"][s.key]  # bleibt vorgemerkt, um neu gelesen zu werden
-
-
 def test_place_and_employer_of_a_source_fill_the_gaps():
     """23.12.2026: Bei telc, vhs stuttgart und Klett Sprachen fehlte der Ort. "Stuttgart zuerst" fand die Stellen nicht."""
     cfg = {"employer": "telc", "place": "Bad Homburg", "place_unless": "Marokko"}
@@ -329,7 +313,7 @@ def test_check_pages_reads_entries_of_the_config_like_a_run():
     assert lines[3] == "  Kurztext: Berlin"
     assert lines[4] == "- Koch (m/w/d) | Berlin |  | https://a.example/job/2"
     assert lines[5] == "Anzeige gelesen, 22 Zeichen: Studium der Linguistik (https://a.example/job/1)"
-    assert lines[6] == "  daraus: Frist keine, verlangt nichts, Studium own (Lektorin Linguistik (m/w/d) Studium der Linguistik)"
+    assert lines[6] == "  daraus: Frist keine, verlangt nichts, Studium own (Studium der Linguistik)"
     assert lines[7:] == ["== Verlag B", "nicht abrufbar: HTTPError: 404", "== Verlag C", "liest nur das lokale Skript"]
 
 
@@ -736,14 +720,3 @@ def test_place_behind_the_gender_note(title, place):
     s = Job(source="Probe", title=title, country="Deutschland", url="u")
     index.annotate([s])
     assert s.place == place
-
-
-def test_misread_degrees_are_read_again_once():
-    from hss_job_finder import details
-    job = Job(source="BAMF", title="Entscheiderinnen bzw. Entscheider", url="https://interamt.de/x", areas=["forensic"])
-    old = {"v": details.CACHE_VERSION, "read": True, "sm": {"ling": ["other", "Sechs Monate nach Abschluss des Bewerbungsverfahrens werden die Daten"]}}
-    assert not details._usable(job, old)
-    bachelor = {"v": details.CACHE_VERSION, "read": True, "n": "Master", "sm": {"ling": ["any", "x"]}, "bel": {"Hochschulabschluss": "auf mindestens Bachelorniveau"}}
-    assert not details._usable(job, bachelor)
-    assert not details._usable(job, {**bachelor, "dg": 1})  # Stand 1 trennte Sätze noch nach "1. Staatsexamen"
-    assert details._usable(job, {**old, "dg": 2}) and details._usable(job, {**bachelor, "dg": 2})

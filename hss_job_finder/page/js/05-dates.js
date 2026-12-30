@@ -48,7 +48,7 @@ function reqItems(d) {
   const items = [], lacks = fitOf(d).lacks
   const add = (text, kind, proof = "") => { if (!items.some(x => x[0] === text)) items.push([text, kind, proof]) }
   // Die Textstelle der Anzeige, aus der das Schlagwort stammt, steht als Hinweis am Schlagwort
-  d.requirements.forEach(x => add(x, lacks.includes(x) ? "warn" : "", (d.evidence || {})[x] ? "Anzeige: „…" + d.evidence[x] + "…“" : ""))
+  d.requirements.forEach(x => add(x, lacks.includes(x) ? "warn" : "", (d.evidence || {})[x] ? `Anzeige: ${quoted(d.evidence[x])}` : ""))
   d.languages.filter(x => x.includes("Pflicht")).forEach(x => {
     const name = x.split(" ")[0]
     add(x.replace(", Pflicht", "").replace(" (Pflicht)", "").replace("Pflicht", "").replace(/\s+\)/, ")").trim(), lacks.includes(name) ? "warn" : "")

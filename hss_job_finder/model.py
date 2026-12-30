@@ -21,6 +21,15 @@ def normalize_text(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+LINE_BULLET = re.compile("^[-–—*·•▪■●○◦‣➢➤►▶→✓✔✅❖¿\uf0b7\uf0a7]\\s+(?=\\S)")
+
+
+def normalize_lines(text: str) -> str:
+    """Wie normalize_text, aber Zeilen und Listenpunkte bleiben. Jeder Listenpunkt beginnt mit "• "."""
+    lines = [LINE_BULLET.sub("• ", normalize_text(line)) for line in (text or "").splitlines()]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
 EMPLOYER_LABEL = re.compile(r"^(?:(?:premium|neu|top)\s+)*arbeitgeber:\s*", re.I)
 
 
@@ -44,6 +53,7 @@ class Job:
     manual: bool = False  # aus einer Handliste (von Hand geprüft oder vom Browser-Skript schon gefiltert): kein Themenfilter
     always_show: bool = False  # z. B. "Seite geändert", ohne Filter
     description: str = ""      # voller Anzeigentext, falls vorhanden (für Anforderungen und Sprachen)
+    read_text: str = ""        # in diesem Lauf gelesener Anzeigentext, nur für die Durchsicht (--review), wird nicht gemerkt
     ad_language: str = ""  # "de" oder "en", wenn bekannt
     preset_area: str = ""   # Quelle gehört fest zu einem Bereich: "daf" (Goethe, DAAD), "linguistik" (LINGUIST List)
     # Vom Filter gesetzt
@@ -74,7 +84,7 @@ class Job:
     work: list[str] = field(default_factory=list)  # laut Anzeige: Homeoffice, Gleitzeit, befristet, unbefristet, Anstellung, Honorar, Zeitarbeit
     geo_mis: str = ""              # Textstelle, an der nur ein für Kulturgeographie fremdes Fach verlangt wird
     fit_deg: str = ""              # Textstelle mit einem Studium, das ein Abschluss in Kulturgeographie erfüllt
-    # Verlangtes Studium je Fachgebiet: {"ling": ["own", Textstelle]}, Arten siehe filters/degrees.py
+    # Verlangtes Studium je Fachgebiet: {"ling": ["soft", Textstelle, "similar"]}, Arten und Verbindlichkeit siehe filters/degrees.py
     degree_fit: dict[str, list[str]] = field(default_factory=dict)
     biz_req: str = ""              # Textstelle, an der nur ein Wirtschafts- oder Designfach verlangt wird (Marketing)
     tech_req: str = ""             # Textstelle, an der ein Technikfach verlangt wird (Technische Redaktion)

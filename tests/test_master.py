@@ -58,6 +58,27 @@ def test_master_is_not_required(text):
     assert MASTER not in req.requirements(text)
 
 
+@pytest.mark.parametrize("text", [
+    # Durchsicht am 30.12.2026: Der Satz nennt weiter vorn den Bachelor, ein Staatsexamen nur als Beispiel oder verneint es
+    "**Ihr Profil:**\n* Einen Bachelor/Master/Magister in DaF/DaZ oder die Lehrbefähigung (1. und 2. Staatsexamen) für das Fach Deutsch.\n* Begeisterung",
+    "¿ Abgeschlossenes Studium und/oder Lehramtsprüfung in Deutsch, DaF/DaZ, Pädagogik, Sprachen oder eine vergleichbare, in Österreich anerkannte Qualifikation (z. B. Master of Education) ¿ Teamfähigkeit",
+    "* Quereinstieg ist möglich (kein Staatsexamen notwendig)\n* Volle Bezahlung aller AG-Stunden",
+    "· Abgeschlossenes Hochschulstudium (z.B. Germanistik, Staatsexamen Deutsch, Lehramt für Schulen, Pädagogik) · Zulassung als Lehrkraft",
+    "* VŠ vzděláním (diplom z oboru výhodou), případně SŠ vzděláním s odpovídající praxí ve výuce,",
+])
+def test_master_is_not_asked_when_the_whole_sentence_is_read(text):
+    assert MASTER not in req.requirements(text)
+
+
+@pytest.mark.parametrize("text", [
+    "* Bachelorabschluss\n* Abgeschlossenes Masterstudium der Linguistik",
+    "* Abgeschlossenes Hochschulstudium (Master, Diplom oder Magister) der Germanistik",
+    "* A recognized professional teaching qualification, such as a Master's in Education, PGCE, PGDE or equivalent, is required.",
+])
+def test_master_in_its_own_sentence_still_counts(text):
+    assert MASTER in req.requirements(text)
+
+
 def test_required_heading_after_a_preferred_heading_counts_again():
     text = "**Preferred Qualifications** * Experience in Canva **Minimum Qualifications** * Master's degree in German"
     assert MASTER in req.requirements(text)
@@ -69,6 +90,10 @@ def test_required_heading_after_a_preferred_heading_counts_again():
     ("TV-L E11", "Abgeschlossenes Hochschulstudium.", False),
     ("TV-L E9b", "Abgeschlossenes Hochschulstudium.", False),
     ("4.500 € pro Monat", "Abgeschlossenes Hochschulstudium.", False),
+    ("Besoldung A14", "Abgeschlossenes Hochschulstudium.", True),
+    ("Besoldung A13", "Abgeschlossenes Hochschulstudium.", True),
+    ("Besoldung A13", "Laufbahn des gehobenen Dienstes, abgeschlossenes Hochschulstudium.", False),
+    ("Besoldung A11", "Abgeschlossenes Hochschulstudium.", False),
 ])
 def test_pay_group_13_means_master(salary, text, asked):
     s = Job(source="t", title="Koordination Öffentlichkeitsarbeit", url="https://a.de/1", salary=salary)
@@ -79,3 +104,42 @@ def test_pay_group_13_means_master(salary, text, asked):
 def test_french_internship_for_master_students_needs_enrollment():
     found = req.requirements("Vous préparez un Master (M1 ou M2) et vous cherchez un stage de 6 mois.")
     assert "Einschreibung nötig" in found and MASTER not in found
+
+
+@pytest.mark.parametrize("text", [
+    "* Msc degree in Technical Writing, Translation, English/Linguistics, or related field.",
+    "* MSc or more advanced degree in a technical field",
+    "* Formation Bac +4/5 en communication, journalisme ou relations publiques",
+    "* erfolgreich abgeschlossenes Hochschulstudium (Diplom, Magister, Master oder vergleichbar - ausgenommen mit einem Bachelorgrad), vorzugsweise in den Geisteswissenschaften",
+])
+def test_master_in_other_words(text):
+    assert MASTER in req.requirements(text)
+
+
+@pytest.mark.parametrize("text", [
+    "* BSc/MSc in Communication Science",
+    "* Formation Bac+3 à Bac+5 en communication",
+    "* Formation Bac+3/4 en marketing",
+])
+def test_bachelor_is_enough_in_other_words(text):
+    assert MASTER not in req.requirements(text)
+
+
+def master_of(title, text, salary=""):
+    s = Job(source="Seiten", title=title, url="https://example.org/1", salary=salary, areas=["humanities"])
+    facts.from_text(s, text, True)
+    return MASTER in s.requirements
+
+
+def test_senior_civil_service_needs_a_master():
+    """Höherer Dienst und vierte Qualifikationsebene (Bayern) setzen einen Master voraus, wenn die Anzeige keinen Bachelor nennt."""
+    assert master_of("Pressereferent (m/w/d) der 4. Qualifikationsebene", "Abgeschlossenes Hochschulstudium im Medienbereich.")
+    assert master_of("Referent", "Sie erfüllen die laufbahnrechtlichen Voraussetzungen für den höheren nichttechnischen Verwaltungsdienst.")
+    assert master_of("Leitung", "Laufbahngruppe 2, 2. Einstiegsamt des allgemeinen nichttechnischen Verwaltungsdienstes")
+    assert not master_of("Sachbearbeitung", "Laufbahngruppe 2, erstes Einstiegsamt. Abgeschlossenes Bachelorstudium der Kulturwissenschaften.")
+    assert not master_of("Referent", "Hochschulstudium. Der Aufstieg in den höheren Dienst ist mit einem Bachelor nicht möglich.")
+
+
+def test_teaching_posts_at_universities_need_a_master():
+    assert req.level("Lehrkraft für besondere Aufgaben (m/w/d) Englische Linguistik", "Abgeschlossenes Hochschulstudium", ["Hochschulabschluss"]) == "Master"
+    assert req.level("Lehrkraft (m/w/d) für besondere Aufgaben für Deutsch als Fremdsprache", "", []) == "Master"

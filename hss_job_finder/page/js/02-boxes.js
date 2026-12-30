@@ -13,7 +13,7 @@ function buildBoxes() {
   $("f-area").innerHTML = ALL_AREAS.map(a =>
     `<label class="check ${AREA_CLASS[a] || ""}"><input type="checkbox" data-area value="${esc(a)}"> <span class="t">${esc(a)}</span> <span class="n"></span></label>`).join("")
   $("f-enough").innerHTML = [
-    box("enough", "", "nur Stellen, für die das reicht", "", "Blendet Stellen aus, die mehr verlangen: einen höheren Abschluss, ein anderes Studium, eine andere Sprache, deutlich mehr Berufsjahre, eine Einschreibung, eine Arbeitserlaubnis vor Ort oder einen Nachweis, der oben nicht markiert ist."),
+    box("enough", "", "nur Stellen, für die das reicht", "", "Blendet Stellen aus, die mehr verlangen: einen höheren Abschluss, ein anderes Studium, eine Ausbildung, eine andere Sprache, mehr Berufserfahrung, eine Einschreibung, eine Arbeitserlaubnis vor Ort oder einen Nachweis, der oben nicht markiert ist."),
     box("entry", "", "nur für Berufseinsteiger", jobs.filter(d => d.hints.includes("Einstieg möglich")).length, "Nur Stellen, deren Anzeige Berufseinsteiger oder Quereinsteiger anspricht oder keine Erfahrung verlangt."),
   ].join("")
   const has = w => jobs.filter(d => d.work.includes(w)).length

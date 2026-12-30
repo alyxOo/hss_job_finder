@@ -765,7 +765,7 @@ def test_internship_named_in_ad_text(text, found):
 @pytest.mark.parametrize("text, expected", [
     ("**What we're looking for**\n\n* 5+ years of experience in content marketing", "5 Jahre Erfahrung"),
     ("Lösungen unseren Produkten\n* Mindestens 5 Jahre Berufserfahrung im PR-Bereich", "5 Jahre Erfahrung"),
-    ("**Was wir erwarten**\n\n**Must-Have:**\n\n* 1 bis 3 Jahre praktische Erfahrung", "3 Jahre Erfahrung"),
+    ("**Was wir erwarten**\n\n**Must-Have:**\n\n* 1 bis 3 Jahre praktische Erfahrung", "1 Jahr Erfahrung"),  # bei einer Spanne zählt die kleinere Zahl
     ("Wir sind ein etablierter Bildungsträger mit über 6 Jahren Erfahrung in der Erwachsenenbildung.", ""),
     ("Our company has 8 years of experience in digital marketing.", ""),
 ])
@@ -994,7 +994,7 @@ def test_is_a_doctorate_really_required(text, needed):
 
 @pytest.mark.parametrize("title, text, expected", [
     # LINGUIST List nennt unter jeder Anzeige die "Netherlands Graduate School of Linguistics" als Förderer, die Leuphana ihre "Graduate School"
-    ("Lehrkraft für besondere Aufgaben (unbefristet) im Bereich Didaktik der deutschen Sprache", "supported by Netherlands Graduate School of Linguistics", ""),
+    ("Lehrkraft für besondere Aufgaben (unbefristet) im Bereich Didaktik der deutschen Sprache", "supported by Netherlands Graduate School of Linguistics", "Master"),
     ("Lektor*in Ost-/Südostasien", "Abgeschlossenes Masterstudium. Die Leuphana Graduate School ist deutschlandweit einmalig.", "Master"),
     ("Verwaltungsangestellte*r (m/w/d) am Graduiertenkolleg Fixing Futures", "", ""),
     ("wissenschaftliche*r Koordinator*in (w/m/d)", "Administrative Betreuung des Graduiertenkollegs, Abschluss: Bachelor", "Bachelor"),
@@ -1028,17 +1028,6 @@ def test_text_behind_the_ad_does_not_count():
                                        ("Closing date: 5-January-2027", "2027-01-05"), ("Bewerbungsfrist: 15-01-2027", "2027-01-15")])
 def test_deadline_with_the_month_between_hyphens(text, day):
     assert req.deadline(text) == day
-
-
-def test_ads_read_with_the_old_rules_for_doctorates_are_read_again():
-    from hss_job_finder import details
-    old = {"v": details.CACHE_VERSION, "read": True, "date": "2026-12-28", "a": ["Promotion", "Master/Staatsexamen"], "n": "Master", "bel": {"Promotion": "x"}, "s": [], "sm": {"ling": ["own", "x"]},
-           "wr": 9, "nl": 1, "tl": 1, "bd": 1, "gp": 1, "dg": 2, "on": 1, "td": "", "hq": ""}
-    s = Job(source="Universität Regensburg", title="Lehrkraft für besondere Aufgaben für Deutsch als Fremdsprache", url="https://x.example/1", areas=["daf"])
-    assert not details._usable(s, old) and details._usable(s, {**old, "ph": 1})
-    assert details._usable(s, {**old, "a": ["Master/Staatsexamen"]}) and not details._usable(s, {**old, "a": [], "n": "Promotionsstelle"})
-    # Nennt schon der Titel die Promotion, ändert ein neues Lesen nichts
-    assert details._usable(Job(source="x", title="PhD Position in Phonology", url="u", areas=["linguistics"]), old)
 
 
 @pytest.mark.parametrize("text, expected", [

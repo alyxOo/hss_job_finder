@@ -61,7 +61,7 @@ def test_an_ad_that_could_not_be_checked_is_not_taken_for_checked():
     ads = [Job(source="Goethe-Institut Italien", title=f"Lehrkraft DaF {n}", url=f"{INS}it/de/ueb/kar/{n}.html") for n in range(3)]
     for ad in ads:
         ad.areas = ["daf"]
-    known = {"v": details.CACHE_VERSION, "read": True, "hq": "fits", "nl": 1, "tl": 1, "bd": 1, "gp": 1, "dg": 2, "sm": {}, "wr": details.WORK_RULES}
+    known = {"v": details.CACHE_VERSION, "read": True, "hq": "fits", "sm": {}}
     state = {"details": {ad.key: {**known, "date": long_ago} for ad in ads}}
 
     class Net:

@@ -153,7 +153,7 @@ def try_sources(names: str, net: Net, cfg: dict, in_browser: bool = False) -> It
                 text = details.fetch_text(net, s)
                 yield f"Anzeige gelesen, {len(text)} Zeichen: {normalize_text(text)[:300]} ({s.url})"
                 facts.from_text(s, text, bool(text))
-                kind, evidence = next(iter(s.degree_fit.values()), ("", ""))
+                kind, evidence = next(iter(s.degree_fit.values()), ("", ""))[:2]
                 yield (f"  daraus: Frist {s.deadline or 'keine'}, verlangt {', '.join(s.requirements) or 'nichts'}, "
                        f"Studium {kind or 'nicht genannt'}{f' ({evidence})' if evidence else ''}")
             except Exception as e:  # noqa: BLE001

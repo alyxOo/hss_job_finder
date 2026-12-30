@@ -41,7 +41,7 @@ document.addEventListener("click", e => {
   if (act) {
     if (act.dataset.act === "reset") return resetAll()
     if (act.dataset.act === "poor") { showPoor = !showPoor; store.set(POOR_KEY, showPoor ? "1" : "0"); return render(false) }
-    if (act.dataset.act === "restore") { hidden.clear(); view = "all"; saveState(); return render() }
+    if (act.dataset.act === "restore") { jobs.filter(isHidden).forEach(bringBack); hidden.clear(); view = "all"; saveState(); return render() }
     return
   }
   // Ein zweiter Klick auf die gewählte Ansicht führt zurück zur ganzen Liste
@@ -57,7 +57,7 @@ document.addEventListener("click", e => {
   const hide = e.target.closest("[data-hide]")
   if (hide) {
     const d = visible[+hide.dataset.hide]
-    if (isHidden(d)) urlsOf(d).forEach(u => hidden.delete(u)); else hidden.add(d.url)
+    if (isHidden(d)) bringBack(d); else sortOut(d, +hide.dataset.hide)
     if (view === "hidden" && !jobs.some(isHidden)) view = "all"
     saveState()
     return render(false)

@@ -12,7 +12,11 @@ function drawProfile() {
     + segment("exp", "Erfahrung", [[0, "keine", "Einstiegsstellen stehen oben, verlangte Berufsjahre ziehen ab"], [2, "1–2 Jahre", "Verlangte Erfahrung bis zwei Jahre passt"], [3, "ab 3", "Verlangte Erfahrung bis fünf Jahre passt"]])
     + chips("Nachweise", [
       ...(FIELD === "geo" ? [] : [chip("daf", "", P.daf, "DaF/DaZ-Zertifikat", "Zertifikat oder Studium für Deutsch als Fremd- oder Zweitsprache"),
-        chip("bamf", "", P.bamf, "BAMF-Zulassung", "Zulassung als Lehrkraft in Integrationskursen")]),
+        chip("bamf", "", P.bamf, "BAMF-Zulassung", "Zulassung als Lehrkraft in Integrationskursen"),
+        chip("bsk", "", P.bsk, "Berufssprachkurse", "Zulassung für Berufssprachkurse (ZQ BSK) oder die auf 12 Monate befristete Genehmigung des BAMF"),
+        chip("alpha", "", P.alpha, "Alphabetisierung", "Zulassung für Alphabetisierungskurse (ZQ Alpha)"),
+        chip("exam", "", P.exam, "Prüferlizenz", "Gültige Lizenz als Prüferin oder Prüfer, etwa von telc, ÖSD oder dem Goethe-Institut"),
+        chip("volo", "", P.volo, "Volontariat", "Abgeschlossenes Volontariat oder journalistische Ausbildung")]),
       chip("enrolled", "", P.enrolled, "immatrikuliert", "An einer Hochschule eingeschrieben. Sonst stehen Werkstudentenstellen und Pflichtpraktika unten.")])
     + chips("Sprachen", LANGUAGES.map(l => chip("langs", l, spoken().includes(l), l, `${l} sprichst du: Stellen, die ${l} verlangen oder auf ${l} ausgeschrieben sind, passen`)))
   profileLine()

@@ -402,7 +402,7 @@ def write_review(postings: list[Job], path: Path) -> None:
                    "country": s.country, "areas": s.areas, "need": highlights.page_languages(s), "languages": s.languages,
                    "requirements": s.requirements, "salary": s.salary, "work": s.work, "start": s.start,
                    "term_end": s.term_end, "deadline": s.deadline, "ad_language": s.ad_language, "read": s.ad_read,
-                   "context": s.context[:600], "text": (s.description or "")[:4000], "found_by": s.found_by}
+                   "context": s.context[:600], "text": (s.description or s.read_text)[:4000], "found_by": s.found_by}
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
@@ -420,7 +420,7 @@ def write_hits(hits: list[Job], postings: list[Job], path: Path) -> None:
                    "areas": s.areas, "on_page": s.url in on_page, "found_by": s.found_by, "context": "" if s.description else s.context[:200]}
             if s.url in struck and s.url not in on_page:
                 gone = struck[s.url]
-                row |= {"dropped": gone.dropped, "degree": " | ".join(": ".join(found) for found in gone.degree_fit.values() if any(found))}
+                row |= {"dropped": gone.dropped, "degree": " | ".join(": ".join(found[:2]) for found in gone.degree_fit.values() if any(found))}
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 

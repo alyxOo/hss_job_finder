@@ -11,8 +11,9 @@ from __future__ import annotations
 
 from datetime import date
 
-from . import filters as job_filter, places, requirements as req
-from .filters.degrees import degree_match
+from . import filters as job_filter, places, qualifications, requirements as req
+from .experience import experience_found, title_asks
+from .filters.degrees import degree_asked
 from .filters.geography import GEO_AREAS, fitting_degree, geo_degree_mismatch
 from . import highlights
 from .model import Job, normalize_text
@@ -39,31 +40,50 @@ def _start_and_term(s: Job, start: str, until: str, months: int) -> None:
         s.work.append("befristet")
 
 
+def _in_one_piece(s: Job, text: str) -> str:
+    """Der Anzeigentext ohne Zeilen. Daten, Beträge und Anschriften gehen über Zeilen hinweg ("Bewerbungsfrist:" und darunter der Tag).
+    Anzeigen von Indeed bleiben, wie sie kommen."""
+    return text if s.description else normalize_text(text)
+
+
 def _deadline(s: Job, text: str) -> str:
     """Bewerbungsfrist laut Anzeige. Liegt sie Monate vor der Frist in der Trefferliste, stammt sie aus einer früheren
     Ausschreibung, und die der Trefferliste gilt (Landeshauptstadt Düsseldorf, 28.12.2026)."""
-    named, listed = req.deadline(text or s.context), req.deadline(s.context)
+    named, listed = req.deadline(_in_one_piece(s, text) or s.context), req.deadline(s.context)
     if named and listed and (date.fromisoformat(listed) - date.fromisoformat(named)).days > 180:
         return listed
     return named or listed
 
 
 def from_text(s: Job, text: str, was_read: bool) -> None:
-    """Alle Angaben aus Titel und Anzeigentext neu bestimmen. text ist der Anzeigentext oder leer."""
+    """Alle Angaben aus Titel und Anzeigentext neu bestimmen. text ist der Anzeigentext mit seinen Zeilen oder leer."""
+    # Was verlangt wird, steht in Zeilen und Listenpunkten (asked_text), alles andere wird im Text ohne Zeilen gesucht (source_text)
+    lines, text = text or s.context, _in_one_piece(s, text)
+    asked_text = "\n\n".join(x for x in (s.title, lines) if x)
     body = text or s.context
     source_text = " ".join(x for x in (s.title, body) if x)
-    s.requirements = req.requirements(source_text)
+    s.requirements = req.requirements(asked_text)
     # Lehrkraft an einer niederländischen oder belgischen Schule: Lehrbefähigung nötig (bevoegdheid)
     if (highlights.SCHOOL_TEACHER_NL.search(s.title) and highlights.SCHOOL_WORDS_NL.search(source_text)
             and not highlights.DAF_WORD.search(s.title) and "Lehramt/Lehrbefähigung" not in s.requirements):
         s.requirements.append("Lehramt/Lehrbefähigung")
-    s.evidence = req.findings(source_text)
+    s.evidence = req.findings(asked_text)
     if "Master/Staatsexamen" not in s.requirements and req.master_by_pay_group(s.salary or req.salary(body), source_text):
         s.requirements = ["Master/Staatsexamen"] + [r for r in s.requirements if r != "Hochschulabschluss"]
-        s.evidence["Master/Staatsexamen"] = f"{s.salary or req.salary(body)}: Diese Entgeltgruppe setzt einen Master voraus."
+        paid = req.HIGH_PAY_GROUP.search(s.salary or req.salary(body))
+        s.evidence["Master/Staatsexamen"] = f"{s.salary or req.salary(body)}: Diese Entgeltgruppe setzt einen Master voraus." if paid else (
+            "Höherer Dienst: Diese Laufbahn setzt einen Master voraus, wie Entgeltgruppe 13.")
+    # Ausbildung, Volontariat, Zulassungen, Programme (qualifications.py) und die Textstelle zur verlangten Erfahrung
+    extra = qualifications.asked(lines, s.title, "daf" in s.areas)
+    s.requirements += [name for name in extra if name not in s.requirements]
+    asked_experience, proof = experience_found(asked_text)
+    if not asked_experience and title_asks(s.title):
+        asked_experience, proof = "Berufserfahrung", s.title
+        s.requirements.append(asked_experience)
+    s.evidence = {**extra, **s.evidence, **({asked_experience: proof} if asked_experience else {})}
     s.work = req.merge_work(s.work, req.work_forms(source_text))  # was die Quelle als Feld liefert, bleibt
     _start_and_term(s, req.start_date(source_text), *req.fixed_term(source_text))
-    s.languages = req.languages(source_text)
+    s.languages = req.languages(asked_text)
     s.ad_language = req.text_language(text) or s.ad_language
     s.ad_read = was_read
     s.level = req.level(s.title, body, s.requirements)
@@ -80,7 +100,7 @@ def from_text(s: Job, text: str, was_read: bool) -> None:
     s.tech_req = job_filter.technical_degree_required(f"{s.title}\n{body}") if "techwriting" in s.areas or s.tech_doc else ""
     s.biz_req = job_filter.business_degree_required(body) if "marketing" in s.areas else ""
     # Verlangtes Studium, gemessen am Abschluss des Fachgebiets: die Seite ordnet die Stellen danach (Passung)
-    s.degree_fit = {f: list(degree_match(source_text, f)) for f in dict.fromkeys(job_filter.field_of(a) for a in s.areas)}
+    s.degree_fit = {f: list(degree_asked(asked_text, f)) for f in dict.fromkeys(job_filter.field_of(a) for a in s.areas)}
     # Kulturgeographie: das Urteil über das verlangte Fach wird gemerkt, damit es auch in Läufen ohne Anzeigentext gilt
     geo = any(a in GEO_AREAS for a in s.areas)
     s.geo_mis = geo_degree_mismatch(text, s.context) if geo else ""

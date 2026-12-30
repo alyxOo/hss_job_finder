@@ -57,7 +57,7 @@ def test_related_geography_area_needs_a_fitting_degree_next_to_other_areas_too()
 def test_ads_are_read_again_when_a_field_is_new():
     """Die Passung zum Studium wird je Fachgebiet gemerkt. Kommt ein Fachgebiet dazu, wird die Anzeige noch einmal gelesen."""
     s = Job(source="Arbeitsagentur", title="Bildungsreferent*in", url="u", place="Berlin")
-    entry = {"v": details.CACHE_VERSION, "read": True, "date": "2026-12-23", "hq": "", "gm": "", "nl": 1, "bd": 1, "gp": 1,
+    entry = {"v": details.CACHE_VERSION, "read": True, "date": "2026-12-23", "hq": "", "gm": "",
              "sm": {"geo": ["near", "Studium der Sozialwissenschaften"]}}
     s.areas = ["geo_degree"]
     assert details._usable(s, entry)

@@ -129,7 +129,7 @@ def page_languages(s: Job) -> list[str]:
     auf Deutsch, die Landessprache ist keine Voraussetzung (im Lauf fallen sie deshalb nie wegen der Sprache heraus).
     Ohne erkannte Sprache gilt bei Stellen in Deutschland, Österreich und Liechtenstein Deutsch."""
     if "daf" in s.areas:
-        return ["Deutsch"]
+        return ["Deutsch"] + (["Schweizerdeutsch"] if req.LANGUAGE_PATTERNS["Schweizerdeutsch"].search(s.title) else [])
     # ohne gelesenen Anzeigentext: Sprache von Titel und Kurztext
     language = s.ad_language or req.text_language(f"{s.title}. {s.context}") or (
         "de" if GERMAN_TITLE.search(s.title) or s.source.startswith("Arbeitsagentur") else "")
@@ -142,14 +142,15 @@ def page_languages(s: Job) -> list[str]:
 
 # Stufe laut Titel: Leitung und Seniorstellen verlangen Berufserfahrung, auch wenn die Anzeige keine Jahre nennt.
 # Eine Kurs-, Gruppen- oder Seminarleitung unterrichtet und führt niemanden, sie zählt nicht als Leitung.
-TEACHING_LEAD = re.compile(r"\b[\w-]*(?:kurs|gruppen|seminar|workshop|übungs|spiel|sprach\w*)[- ]?leit(?:er|ung)\w*", re.I)
+TEACHING_LEAD = re.compile(r"\b(?!(?:fach|arbeits|projekt|nachwuchs|forschungs)gruppen)[\w-]*(?:kurs|gruppen|seminar|workshop|übungs|spiel|sprach\w*)[- ]?leit(?:er|ung|end)\w*", re.I)
 SENIOR_TITLE = re.compile(r"\bsenior\b|\bsr\b\.?|\blead\b(?!\s+gen)|\bhead\s+of\b|\bdirector\b|\bprincipal\b|\bchief\b|\bvice\s+president\b|\bvp\b|"
-                          r"\b(?:\w+[- ]?)?leiter(?:/?-?in|:in|\*in|_in)?\b|\b(?:team|abteilungs|fach|projekt|bereichs|referats|sach)?leitung\b|"
+                          # jede Leitung, aber nicht Begleitung, Anleitung, Einleitung, Weiterleitung ...
+                          r"\b(?:\w+[- ]?)?leiter(?:/?-?in|:in|\*in|_in)?\b|(?<!\w)(?:\w+(?<!beg)(?<!an)(?<!ein)(?<!weiter)(?<!über)(?<!\bzu)(?<!\bab)(?<!\bum)(?<!\bher))?leitung\b|"
                           r"\bteamlead\b|\bchefredakt\w*|\bdirecteur|\bdirectrice|\bresponsable\b|\bjefe\b|\bgerente\b", re.I)
 INTERN_TITLE = re.compile(r"praktik(?:um|a|ant)\w*|\bintern(?:ship)?\b|\bstagiaires?\b|\bstage\b|\bprácticas\b|\bbecari[oa]\b|\btirocinio\b|\best[áa]gio\b", re.I)
 JUNIOR_TITLE = re.compile(r"\bjunior\b|\bjr\b\.?|\btrainee\w*|volont[äa]r\w*|volontariat|assistenz\b|\bassistant\b(?!\s+(?:prof|director|manager|head|lecturer|principal))|"
                           r"berufseinst\w*|\beinsteiger\w*|quereinst\w*|absolvent\w*|entry[- ]level|\bgraduate\b", re.I)
-MID_TITLE = re.compile(r"\bmid[- ]?level\b|\bintermediate\b|\bexperienced\b|\bberufserfahren\w*|\bIII?\b", re.I)
+MID_TITLE = re.compile(r"\bmid[- ]?level\b|\bintermediate\b|\bexperienced\b|\b(?:berufs)?erfahrene?[rn]?\b|\w*verantwortliche?[rn]?\b|\bIII?\b", re.I)
 
 
 def career_level(title: str) -> str:
@@ -165,7 +166,7 @@ def career_level(title: str) -> str:
 
 
 # Studentenjobs setzen eine Einschreibung voraus
-STUDENT_JOB = re.compile(r"werkstudent\w*|werkstudium|pflicht\W{0,3}praktik\w*|praxissemester|working\s+student|student\s+(?:assistant|worker|employee|job)\b|"
+STUDENT_JOB = re.compile(r"werkstudent\w*|\bstud\.\s+(?:aushilf|hilfskr|mitarbeit)\w*|werkstudium|pflicht\W{0,3}praktik\w*|praxissemester|working\s+student|student\s+(?:assistant|worker|employee|job)\b|"
                          r"studentische\w*(?:[:*_/]\w*)?\s+(?:hilfskr\w*|mitarbeit\w*|aushilf\w*|beschäftig\w*)|\bhilfskraft\b|\bhiwi\b|\bstudienassistent(?:\*?in|:in|innen)?\b|"
                          r"\b(?:(?:neben)?jobs?|praktikum|praktika|praxisjahr)\s+für\s+(?:studierende|student)\w*|jobstudent|studentenjob|studentermedhjælper|bijbaan\s+student|student\s+bijbaan", re.I)
 ENROLLMENT = "Einschreibung nötig"

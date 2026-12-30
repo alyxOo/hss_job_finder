@@ -10,6 +10,8 @@ degree_match(text, field) liefert die Art und die Textstelle, auf die sie sich s
   "any"    verlangt einen Abschluss, aber kein bestimmtes Fach
   ""       nennt keinen Abschluss
 
+degree_asked nennt dazu, wie fest das Fach verlangt wird: "" nur dieses, "similar" auch etwas Vergleichbares, "wish" nur gewünscht.
+
 Geprüft an den Anzeigen des Laufs vom 22.12.2026.
 """
 from __future__ import annotations
@@ -23,7 +25,7 @@ DEGREE_WORD = re.compile(
     r"\b\w{0,24}studium\b(?!\s+generale)|\b\w{0,12}studienabschl[uü]ss\w{0,3}\b|\b(?:fach)?hochschulabschl[uü]ss\w{0,3}\b|"
     r"\buniversitätsabschl[uü]ss\w{0,3}\b|\bhochschul(?:aus)?bildung\b|\b(?:uni|fh)[-/ ](?:fh-)?abschluss\b|\bakademische\w{0,2}\s+(?:abschluss|ausbildung|grad|hintergrund)\b|"
     # nicht "sechs Monate nach Abschluss des Bewerbungsverfahrens" aus dem Datenschutzhinweis
-    r"\babschluss\b(?!\s+(?:des|der|eines|dieses|ihres)\s+(?:\w+\s+)?\w*(?:verfahren|prozess|vertr[aä]g|gespräch|projekt|phase|arbeiten|auswahl))|\bbachelor\w{0,12}(?:['’´]s)?|\bmaster(?:abschluss|studium|grad|diploma|['’´]s)\b|\bmaster(?=\s+(?:in\s+[A-ZÄÖÜ]|[12]\b|en\s))|\bmagister\b|\bdiplom\b|\bstudiengangs?\b|\bstudienrichtung\b|"
+    r"\babschluss\b(?!\s+(?:des|der|eines|dieses|ihres)\s+(?:\w+\s+)?\w*(?:verfahren|prozess|vertr[aä]g|gespräch|projekt|phase|arbeiten|auswahl))(?!\s*,\s+(?:[\w-]+,?\s+){1,5}?von\s+\w*(?:vertr[aä]g|vereinbarung))|\bbachelor\w{0,12}(?:['’´]s)?|\bmaster(?:abschluss|studium|grad|diploma|['’´]s)\b|\bmaster(?=\s+(?:in\s+[A-ZÄÖÜ]|[12]\b|en\s))|\bmagister\b|\bdiplom\b|\bstudiengangs?\b|\bstudienrichtung\b|"
     r"\bdegrees?\b(?!\s+(?:of\s+(?!arts\b|science\b|bachelor|master)|celsius))|\bundergraduate\b|\bgraduated?\s+(?:in|of)\b|\b(?:BA|BSc|MA|MSc)\b(?=\s+(?:in|degree|or)\b)|"
     r"\bdiploma\s+(?:in|di)\b|\bqualification\s+in\b|"
     r"\bdipl[ôo]m(?:e|é|ée|és|ées)\b|(?<!driving )\blicence\b(?=\s+(?:en|de|professionnelle|\d|ou|,|d['’]))|\bbac\s?\+\s?\d|\bformation\s+(?:sup[ée]rieure|universitaire|en|de\s+niveau)\b|\b[ée]tudes\s+(?:sup[ée]rieures|en|de)\b|"
@@ -38,11 +40,13 @@ NOT_ASKED = re.compile(r"(?:\bauf\s+(?:ein|das|ihr|dein|ihre|deine)\w{0,2}|\bwä
 NOT_NEEDED = re.compile(r"\bkein(?:e)?\s+(?:muss|voraussetzung|bedingung)\b|\bnicht\s+(?:zwingend\s+)?(?:erforderlich|notwendig|nötig|vorausgesetzt)\b|\bnot\s+(?:strictly\s+)?(?:required|necessary)\b", I)
 # Die Einrichtung beschreibt sich selbst: "5.500 Studierende in 30 Bachelor- und Masterstudiengängen"
 SELF_DESCRIPTION = re.compile(r"\bstudierende\w{0,2}\b[^.]{0,40}\b(?:bachelor|master|studieng[aä]ng)|\b(?:\d+|zahlreiche\w?|mehrere\w?|unser\w{0,2}|verschiedene\w?)\s+(?:\w{3,20}-?(?:\s+und|,)\s+)?\w{0,20}(?:studieng[aä]nge\w?|bachelor-?\s+und\s+master)|"
-                              r"\bstudents\b[^.]{0,40}\b(?:bachelor|master|degree)\b[\w\s'’-]{0,30}\bprogram", I)
+                              r"\bstudents\b[^.]{0,40}\b(?:bachelor|master|degree)\b[\w\s'’-]{0,30}\bprogram|\bstudium\s+und\s+lehre\b|\blive-studium\b|\bbietet\s+(?:[\w-]+\s+){0,6}?[\w-]*studium\w*|\b(?:bildungs|studien|lehr)angebot\b|\babschlüsse\s+(?:der|des|an\s+der)\s+\w+\s+sind\b", I)
 ASKED = re.compile(r"abgeschlossen|erfolgreich|voraus|verfüg|mitbring|\babschluss\b|\bcompleted\b|\brequired\b|\bholds?\b", I)
 # "Als förderlich werden die Fachrichtungen Rechtswissenschaften (u.a. Diplom-Juristinnen ...) angesehen": kein verlangtes Fach
 ONLY_HELPS = re.compile(r"\bförderlich\b", I)
-SENTENCE_END = re.compile(r"[!?;•·▪✓✔\n]|(?<!\bB)(?<!\bM)(?<!\bA)(?<!\bz)(?<!\bz\.\sB)(?<!\bu)(?<!\bo)(?<!\bd)(?<!\bDr)(?<!\bdr)(?<!\bbzw)(?<!\bggf)(?<!\binkl)(?<!\bca)(?<!\bAbs)(?<!\bDipl)(?<!\bIng)(?<!\binsb)(?<!\bevtl)(?<!\bbspw)(?<!\bmind)(?<!\bSc)(?<!\be)(?<!\bi)(?<!\bu\.a)(?<!\b\d)\.(?=\s|$)|\s[*–-]\s")
+SENTENCE_END = re.compile(r"[!?;•·▪✓✔\n]|(?<!\bB)(?<!\bM)(?<!\bA)(?<!\bz)(?<!\bz\.\sB)(?<!\bu)(?<!\bo)(?<!\bd)(?<!\bDr)(?<!\bdr)(?<!\bbzw)(?<!\bggf)(?<!\binkl)(?<!\bca)(?<!\bAbs)(?<!\bDipl)(?<!\bIng)(?<!\binsb)(?<!\bevtl)(?<!\bbspw)(?<!\bmind)(?<!\bSc)(?<!\be)(?<!\bi)(?<!\bu\.a)(?<!\b\d)\.(?=\s|$)|\s[*–-]\s|"
+                          # ein neues Verb: "ein medizinisches Studium abgeschlossen und verfügst optimalerweise über ein Volontariat"
+                          r"\bund\s+(?=(?:verfügst|verfügen|bringst|bringen|(?:hast|haben)\s+(?:bereits|idealerweise|optimalerweise|erste))\b)")
 BEFORE, AFTER = 70, 190
 # Lange Aufzählungen von Fächern gehen darüber hinaus, bis zum Satzende oder bis zu den übrigen Anforderungen (30.12.2026)
 LIST_AFTER = 520
@@ -66,8 +70,11 @@ LING_NEAR = re.compile(
     # "Kultur- oder Medienwissenschaften" (30.12.2026)
     r"\b(?:kultur|literatur)-\s?(?:,|und|oder|/|bzw\.?|&)[\w\s,/&.-]{0,50}wissenschaft\w{0,3}|"
     r"\bgeesteswetenschap\w{0,4}|\bletteren\b|\btalen\b|\bduits\b|\bsprachen\b(?!\s*:)", I)
+# Pädagogik allgemein. Sozial-, Heil- oder Religionspädagogik sind eigene Berufe
+SPECIAL_PEDAGOGY = r"(?:sozial|religions|heil|sonder|kindheits|elementar|früh|wirtschafts|gemeinde)-?pädagog\w*"
+PEDAGOGY = rf"(?!{SPECIAL_PEDAGOGY})\b\w*(?<!sozial)(?<!sozial-)(?<!religions)(?<!heil)(?<!sonder)(?<!kindheits)(?<!elementar)(?<!früh)(?<!wirtschafts)(?<!gemeinde)pädagog\w{{0,5}}"
 LING_SOFT = re.compile(
-    r"kommunikation\w{0,16}|\bmedien\w{0,16}|journalis\w{0,5}|publizist\w{0,3}|\bcommunicati\w{0,4}|\bmedia\b|\benglish\b|\beducation\b|(?:\b|\w)pädagog\w{0,5}|\bpédagog\w{0,5}|"
+    r"kommunikation\w{0,16}|\bmedien\w{0,16}|journalis\w{0,5}|publizist\w{0,3}|\bcommunicati\w{0,4}|\bmedia\b|\benglish\b|\beducation\b|" + PEDAGOGY + r"|\bpédagog\w{0,5}|"
     r"erziehungswissenschaft\w{0,4}|bildungswissenschaft\w{0,4}|erwachsenenbildung|\bdidakti\w{0,3}|instructional\s+design|sozialwissenschaft\w{0,4}|social\s+sciences?|"
     r"technische\w{0,2}\s+(?:redaktion|kommunikation|dokumentation)|technical\s+(?:writing|communication)|creative\s+writing|\bpublishing\b|\bverlagsw\w{0,8}|buchwissenschaft\w{0,4}|"
     r"bibliothek\w{0,14}|\bperiodismo\b|comunicaci[óo]n|journalisme|giornalismo|comunicazione|communicatie|journalistiek|comunica[çc][ãa]o|jornalismo", I)
@@ -81,16 +88,18 @@ GEO_NEAR = re.compile(
     r"umweltwissenschaft\w{0,4}|environmental\s+(?:science|studies)|nachhaltigkeit\w{0,14}|sustainability|tourismus\w{0,12}|verkehrsplan\w{0,4}|mobilitäts\w{0,14}|\bhumanities\b", I)
 GEO_SOFT = re.compile(
     r"volkswirtschaft\w{0,6}|verwaltungswissenschaft\w{0,4}|public\s+(?:policy|administration)|kommunikation\w{0,16}|landschafts\w{0,14}|\bumwelt\w{0,14}|architektur|geoinformat\w{0,4}|"
-    r"kartogra\w{0,5}|wirtschaftswissenschaft\w{0,4}|\bwirtschafts-|pädagog\w{0,5}|\bjournalis\w{0,4}|\beconomics\b", I)
+    r"kartogra\w{0,5}|wirtschaftswissenschaft\w{0,4}|\bwirtschafts-|" + PEDAGOGY + r"|\bjournalis\w{0,4}|\beconomics\b", I)
 # Fremde Fächer, auch vor dem Abschlusswort ("betriebswirtschaftliches Studium", "engineering degree")
 OTHER = re.compile(
     r"betriebswirt\w{0,10}|\bbwl\b|\bvwl\b|wirtschaft\w{0,18}|kaufmänn\w{0,4}|\bmarketing\b|\bvertrieb\b|\binformati(?:k|cs|on)\w{0,10}|\bcomputer\b|software|\btechni\w{0,8}|\bmint\b|"
     r"ingenieur\w{0,14}|engineer\w{0,4}|\bscience\b|naturwissenschaft\w{0,6}|\bbiolog\w{0,3}|chemi\w{0,5}|physi\w{0,3}|mathemat\w{0,4}|medi[zc]in\w{0,4}|medical|pharma\w{0,5}|\blife\s+science|"
     r"\bjura\b|\bjurist\w{0,5}|rechtswissenschaft\w{0,4}|\blaw\b|\bdroit\b|\bderecho\b|\bbusiness\b|\bfinance\b|\baccounting\b|\bdesign\b|gestaltung|\bgrafik\w{0,6}|maschinenbau|elektrotechnik|bauwesen|"
-    r"psycholog\w{0,3}|sozialarbeit|soziale\w?\s+arbeit|\bsport\w{0,12}|\bmusik\w{0,12}|\bkunst\w{0,12}|\bhistory\b|\bgeschichte\b|architekt\w{0,3}", I)
+    r"psycholog\w{0,3}|sozialarbeit|soziale\w?\s+arbeit|" + SPECIAL_PEDAGOGY + r"|\bsport\w{0,12}|\bmusik\w{0,12}|\bkunst\w{0,12}|\bhistory\b|\bgeschichte\b|architekt\w{0,3}", I)
 # Der Abschluss ist an ein Fach gebunden ("Studium der ...", "degree in ..."), das in keiner Liste steht
 BOUND = re.compile(r"^\W{0,3}(?:\([^)]{0,60}\)\s*)?(?:[12]\s+(?:ou\s+(?:master\s+)?[12]\s+)?)?(?:in|im|der|des|of|en|em|fachrichtung|im\s+bereich|mit\s+(?:schwerpunkt|fachbezug))\s+(?!any\b|a\s+relevant|a\s+related|one\s+of|"
-                   r"eine[rmn]?\s+(?:relevanten|geeigneten|vergleichbaren|einschlägigen|beliebigen)|allen?\b|verschieden)\w", I)
+                   r"eine[rmn]?\s+(?:für\s+die\s+[\w-]+\s+)?(?:relevanten|geeigneten|vergleichbaren|einschlägigen|beliebigen)|allen?\b|verschieden|"
+                   # "hbo- of wo-werk- en denkniveau", "bachelordiploma en 3 jaar ervaring": Niederländisch "of" heißt "oder" und "en" heißt "und"
+                   r"denk|\d|een\b|[wm]o\b|hbo\b|mbo\b|gelijkwaardig|vergelijkbaar|minimaal|minstens|ervaring|relevante\s+ervaring|je\b|jouw)\w", I)
 FIELDS = {"ling": (LING_OWN, LING_NEAR, LING_SOFT), "geo": (GEO_OWN, GEO_NEAR, GEO_SOFT)}
 RANK = {"own": 5, "near": 4, "soft": 3, "other": 2, "any": 1, "": 0}
 
@@ -156,10 +165,34 @@ def asked_degrees(text: str):
             yield m, after, span
 
 
-def degree_match(text: str, field: str = "ling") -> tuple[str, str]:
-    """Art des verlangten Abschlusses ("own", "near", "soft", "other", "any", "") und die Textstelle dazu."""
+# Das Fach ist nur gewünscht: "Studium, idealerweise in Germanistik", "Idealerweise ein Studium im Bereich Marketing"
+ONLY_WISHED = re.compile(r"\b(?:idealerweise|am\s+besten|im\s+idealfall|vorzugs?weise|bevorzugt|möglichst|gerne|optimalerweise|bestenfalls|wünschenswert|preferably|ideally|preferred|idéalement|de\s+préférence|"
+                         r"preferibil?mente|preferiblemente|bij\s+voorkeur)\b", I)
+# Auch etwas Vergleichbares genügt, oder die Fächer stehen nur als Beispiele da
+SOMETHING_SIMILAR = re.compile(
+    r"\babitur\s*(?:/|oder)|\boder\s+(?:haben|hast|verfügen|verfügst)\b|vergleichbar|ähnlich|gleichwertig|\bverwandt|angrenzend|\bo\.\s?ä\b|\bz\.\s?b\b|beispielsweise|zum\s+beispiel|\betwa\b|\bbspw\b|\bu\.\s?a\.|\boder\s+(?:eine?r?\s+)?andere|"
+    r"\b(?:related|similar|equivalent|comparable)\b|\brelevant\s+(?:field|discipline|degree|subject)|\bsuch\s+as\b|\be\.\s?g\b|équivalent|similaire|\bconnexe|\bsimilares\b|\baf[íi]n(?:es)?\b|\baffin[ei]\b|\bequipollent|"
+    r"vergelijkba|gelijkwaardig|soortgelijk|bijvoorbeeld|\bzoals\b|par\s+exemple|por\s+ejemplo|ad\s+esempio", I)
+
+
+WISHED_BEHIND = re.compile(r"mooi\s+meegenomen|geen\s+vereiste|\best\s+un\s+(?:plus|atout)|\bserai(?:t|ent)\s+(?:un\s+(?:plus|atout)|appréci)|\bvon\s+vorteil\b|\bwünschenswert\b|\bkein\s+muss\b|\bis\s+(?:an?\s+)?(?:plus|advantage|preferred)", I)
+
+
+def _firmness(before: str, after: str, listed: str, subject: re.Pattern) -> str:
+    """Wie fest das Fach verlangt wird: "" nur dieses, "similar" auch Vergleichbares, "wish" nur gewünscht."""
+    m = subject.search(after)
+    # "(idealerweise Master)" gehört zum Abschluss, nicht zum Fach
+    between = re.sub(r"\([^()]{0,25}\)", " ", after[:m.start()]) if m else ""
+    if ONLY_WISHED.search(between) or ONLY_WISHED.search(before[-45:]) or WISHED_BEHIND.search(after):
+        return "wish"
+    return "similar" if SOMETHING_SIMILAR.search(listed) else ""
+
+
+def degree_asked(text: str, field: str = "ling") -> tuple[str, str, str]:
+    """Art des verlangten Abschlusses ("own", "near", "soft", "other", "any", ""), die Textstelle dazu und bei "soft" und "other", wie fest das Fach
+    verlangt wird."""
     own, near, soft = FIELDS[field]
-    best = ("", "")
+    best = ("", "", "")
     for m, after, span in asked_degrees(text):
         listed, subject = _whole_list(text, m, span), None
         if subject := own.search(listed):
@@ -175,7 +208,14 @@ def degree_match(text: str, field: str = "ling") -> tuple[str, str]:
         if kind in ("other", "any") and NOT_NEEDED.search(after):
             continue
         if RANK[kind] > RANK[best[0]]:
-            best = (kind, _evidence(listed if subject else span, subject))
+            before = span[:len(span) - len(after) - len(m.group(0))]
+            firm = _firmness(before, after, listed, soft if kind == "soft" else OTHER) if kind in ("soft", "other") else ""
+            best = (kind, _evidence(listed if subject else span, subject), firm)
             if kind == "own":
                 break
     return best
+
+
+def degree_match(text: str, field: str = "ling") -> tuple[str, str]:
+    """Art des verlangten Abschlusses und die Textstelle dazu."""
+    return degree_asked(text, field)[:2]

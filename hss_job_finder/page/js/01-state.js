@@ -75,9 +75,10 @@ const FILTER_KEY = FIELD === "geo" ? "hss_job_finder-filter-geo" : "hss_job_find
 const saved = load(FILTER_KEY, {})
 let F = upgrade(saved)
 // "Das bringe ich mit" bestimmt die Reihenfolge (05b-fit.js) und steht nie im Link.
-// deg: ba | ma. exp: Jahre Erfahrung, die man vorweisen kann (0, 2, 3 = ab 3).
+// deg: ba | ma. exp: Jahre Erfahrung, die man vorweisen kann (0, 2, 3 = ab 3). bsk, alpha, exam, volo: Zulassung für Berufssprach- und
+// Alphabetisierungskurse, Prüferlizenz und Volontariat (PROOFS in 05b-fit.js).
 const PROFILE_KEY = FIELD === "geo" ? "hss_job_finder-profile-geo" : "hss_job_finder-profile"
-const PROFILE_DEFAULT = { deg: "ba", exp: 0, daf: true, bamf: false, enrolled: false, langs: ["Deutsch", "Englisch"] }
+const PROFILE_DEFAULT = { deg: "ba", exp: 0, daf: true, bamf: false, bsk: false, alpha: false, exam: false, volo: false, enrolled: false, langs: ["Deutsch", "Englisch"] }
 const savedProfile = load(PROFILE_KEY, {})
 let P = { ...PROFILE_DEFAULT }
 for (const k of Object.keys(P)) if (savedProfile[k] != null) P[k] = savedProfile[k]

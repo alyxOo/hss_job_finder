@@ -475,27 +475,6 @@ def test_job_posting_deadline_must_be_a_real_date(valid, posted, deadline):
     assert details.page_facts({"@type": "JobPosting", "validThrough": valid, "datePosted": posted})["deadline"] == deadline
 
 
-def test_old_work_facts_are_read_again_first():
-    # Bis 16.12.2026 galt "selbstständig arbeiten" als Honorar und "bewerben Sie sich ausschließlich online" als
-    # ortsunabhängig. Gemerkte Anzeigen mit Honorar oder ortsunabhängig werden deshalb sofort neu gelesen, die
-    # mit Anstellung und Honorar zuerst. Neu gelesene tragen den Stand der Regeln und sind danach normal dran.
-    from datetime import date
-    from hss_job_finder import details
-    today = date(2026, 12, 16)
-    jobs = {name: Job(source="X", title=name, url=f"https://a.de/{name}") for name in
-            ("normal", "honorar", "beides", "remote", "neu_gelesen", "alt")}
-    store = {jobs["normal"].key: {"v": details.CACHE_VERSION, "read": True, "on": 1, "sm": {}, "date": "2026-12-15", "wk": ["unbefristet"]},
-             jobs["honorar"].key: {"v": details.CACHE_VERSION, "read": True, "on": 1, "sm": {}, "date": "2026-12-15", "wk": ["Honorar"]},
-             jobs["beides"].key: {"v": details.CACHE_VERSION, "read": True, "on": 1, "sm": {}, "date": "2026-12-15", "wk": ["Anstellung", "Honorar"]},
-             jobs["remote"].key: {"v": details.CACHE_VERSION, "read": True, "on": 1, "sm": {}, "date": "2026-12-15", "wk": [], "rm": True},
-             jobs["neu_gelesen"].key: {"v": details.CACHE_VERSION, "read": True, "on": 1, "sm": {}, "date": "2026-12-15", "wk": ["Honorar"],
-                                       "wr": details.WORK_RULES},
-             jobs["alt"].key: {"v": details.CACHE_VERSION, "read": True, "on": 1, "sm": {}, "date": "2026-12-01", "wk": []}}
-    class N: blocked = set()
-    picked, new = details._choose(list(jobs.values()), N(), store, today, max_new=10, max_per_host=10)
-    assert [s.title for s in picked] == ["beides", "honorar", "remote", "alt"] and new == 0
-
-
 def test_daily_run_does_not_read_ads_from_the_browser_list():
     # Stellen aus der Handliste (browser.yaml) hat das Browser-Skript schon gelesen. Der tägliche Lauf ruft sie nicht
     # selbst ab, auch nicht bei Seiten, die nur das Skript lesen darf (Glassdoor, service.bund.de).
@@ -506,34 +485,6 @@ def test_daily_run_does_not_read_ads_from_the_browser_list():
     class N: blocked = set()
     picked, new = details._choose([s], N(), {}, date(2026, 12, 16), max_new=10, max_per_host=10)
     assert picked == [] and new == 0
-
-
-def test_forum_ads_with_fee_are_read_again():
-    # Regelstand 3: Forumsanzeigen mit Honorar aus dem Seitenkopf werden noch einmal gelesen, andere nicht
-    from datetime import date
-    from hss_job_finder import details
-    forum = Job(source="Forum Deutsch als Fremdsprache", title="Festanstellung DaF",
-                url="https://www.deutsch-als-fremdsprache.de/austausch/forum/read.php?6,1")
-    other = Job(source="X", title="Honorarlehrkraft", url="https://a.de/1")
-    store = {forum.key: {"v": details.CACHE_VERSION, "read": True, "on": 1, "sm": {}, "date": "2026-12-16", "wk": ["Anstellung", "Honorar"], "wr": 2},
-             other.key: {"v": details.CACHE_VERSION, "read": True, "on": 1, "sm": {}, "date": "2026-12-16", "wk": ["Honorar"], "wr": 2}}
-    class N: blocked = set()
-    picked, _ = details._choose([forum, other], N(), store, date(2026, 12, 16), max_new=10, max_per_host=10)
-    assert picked == [forum]
-
-
-def test_ads_with_both_contract_forms_are_read_again_after_rule_four():
-    # Regelstand 4: Trägergröße ("über 2.500 Freiberufler*innen") und verneinte englische Angaben zählen nicht mehr.
-    # Gelesene Anzeigen mit Anstellung und Honorar kommen deshalb noch einmal dran, andere nicht.
-    from datetime import date
-    from hss_job_finder import details
-    both = Job(source="BA", title="Lehrkraft DaF", url="https://www.arbeitsagentur.de/jobsuche/jobdetail/1")
-    fee = Job(source="BA", title="Honorarlehrkraft", url="https://www.arbeitsagentur.de/jobsuche/jobdetail/2")
-    store = {both.key: {"v": details.CACHE_VERSION, "read": True, "sm": {}, "date": "2026-12-16", "wk": ["Anstellung", "Honorar"], "wr": 3},
-             fee.key: {"v": details.CACHE_VERSION, "read": True, "sm": {}, "date": "2026-12-16", "wk": ["Honorar"], "wr": 3}}
-    class N: blocked = set()
-    picked, _ = details._choose([both, fee], N(), store, date(2026, 12, 16), max_new=10, max_per_host=10)
-    assert picked == [both]
 
 
 def test_long_job_posting_text_wins_over_page_with_similar_jobs():
@@ -549,20 +500,6 @@ def test_long_job_posting_text_wins_over_page_with_similar_jobs():
     s = Job(source="baito, Deutsch als Fremdsprache", title="Deutschlehrer (m/w/d)", url="https://www.getbaito.com/de/job/1")
     text = details.page_text(s, page)
     assert "Klassen 9 bis 13" in text and "Honorarkraft" not in text and "Ähnliche Jobs" not in text
-
-
-def test_baito_ads_are_read_again_after_rule_five():
-    # Regelstand 5: baito-Anzeigen bekamen "Homeoffice" aus dem Feld "Remote: Vor Ort" und fremde Angaben aus
-    # "Ähnliche Jobs". Sie werden noch einmal gelesen (das macht das Browser-Skript), andere Anzeigen nicht.
-    from datetime import date
-    from hss_job_finder import details
-    baito = Job(source="baito, Deutsch als Fremdsprache", title="Deutschlehrer", url="https://www.getbaito.com/de/job/1")
-    other = Job(source="BA", title="Lehrkraft DaF", url="https://www.arbeitsagentur.de/jobsuche/jobdetail/1")
-    store = {baito.key: {"v": details.CACHE_VERSION, "read": True, "sm": {}, "date": "2026-12-16", "wk": ["Homeoffice"], "wr": 4},
-             other.key: {"v": details.CACHE_VERSION, "read": True, "sm": {}, "date": "2026-12-16", "wk": ["Anstellung", "Honorar"], "wr": 4}}
-    class N: blocked = set()
-    picked, _ = details._choose([baito, other], N(), store, date(2026, 12, 16), max_new=10, max_per_host=10)
-    assert picked == [baito]
 
 
 def test_similar_jobs_sections_are_cut_from_page_text():
@@ -658,30 +595,6 @@ def test_geo_pages_mark_their_jobs(monkeypatch):
     found = pages.watch(net, {"url": "https://example.org/jobs", "name": "Beispiel", "link_contains": "/jobs/",
                               "field": "geo", "place": "Berlin"}, {})
     assert found and all(s.field == "geo" and s.place == "Berlin" for s in found)
-
-
-def test_old_entries_of_geo_and_marketing_jobs_are_read_again():
-    """Ab 19.12.2026 werden das Fachurteil (Kulturgeographie) und das Design-/Wirtschaftsstudium (Marketing) gemerkt.
-    Ältere Einträge dieser Stellen gelten als nicht ausreichend, andere bleiben gültig."""
-    from hss_job_finder import details
-    old = {"v": details.CACHE_VERSION, "read": True, "wr": details.WORK_RULES, "sm": {}, "on": 1}
-    geo = Job(source="x", title="Stadtplaner*in", url="u"); geo.areas = ["geo_urban"]
-    mk = Job(source="x", title="Content Creator", url="u"); mk.areas = ["marketing"]
-    daf = Job(source="x", title="DaF-Lehrkraft", url="u"); daf.areas = ["daf"]
-    assert not details._usable(geo, old) and not details._usable(mk, old)
-    assert details._usable(daf, old)
-    assert details._usable(geo, {**old, "gm": ""}) and details._usable(mk, {**old, "bd": 1})
-
-
-def test_old_entries_with_a_required_foreign_language_are_read_again():
-    """Ab 19.12.2026 wird eine verlangte Muttersprache erkannt. Ältere Einträge mit einer Pflichtsprache außer
-    Deutsch werden einmal neu gelesen."""
-    from hss_job_finder import details
-    old = {"v": details.CACHE_VERSION, "read": True, "wr": details.WORK_RULES, "sm": {}}
-    s = Job(source="x", title="Copy Editor", url="u"); s.areas = ["media"]
-    assert not details._usable(s, {**old, "s": ["Spanisch (Pflicht)"]})
-    assert details._usable(s, {**old, "s": ["Deutsch (Pflicht)", "Englisch (von Vorteil)"]})
-    assert details._usable(s, {**old, "s": ["Spanisch (Pflicht)"], "nl": 1})
 
 
 def test_curated_list_loads():

@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import re
 
+from .clauses import SOFT, proof, sentence_around
+from .experience import experience
+
 I = re.IGNORECASE
 
 GERMAN_NATIVE = (
@@ -26,7 +29,7 @@ REQUIREMENTS: list[tuple[str, re.Pattern]] = [
         r"\bmasters?\s+(?:degree|level)\b|\bmasters?\s+(?:in|en)\s+(?!the\b|a\b|an\b|this\b|your\b|our\b)|\bmaster\s+[12]\b|"
         r"\bmaster\s+of\s+(?:arts|science|education|laws|business|fine|philosophy|public|hospital|engineering|\w+\s+administration)|"
         r"(?<!scrum )(?-i:\bMaster)(?=\s*(?:\(|\)|,|/|;|:|\.(?!\w)|$)|\s+(?:oder|or|ou|bzw|und|im|des|der|mit|vorausgesetzt|erforderlich)\b)|"
-        r"\bm\.\s?a\.|\bm\.\s?sc\.|magister|staatsexamen|(?<!grünes )(?<!grünen )(?<!grüne )\bdiplom\b(?!at)|postgraduate degree|\bbac\s?\+\s?5\b|"
+        r"\bm\.\s?a\.|\bm\.\s?sc\.|\bmsc\s+(?:degree|or|oder|in|abschluss)\b|magister|staatsexamen|(?<!grünes )(?<!grünen )(?<!grüne )\bdiplom\b(?!at)|postgraduate degree|\bbac\s?\+\s?[45]\b|"
         r"\bwissenschaftliche\w{0,2}\s+hochschul(?:aus)?(?:bildung|studium|abschluss)|\bwissenschaftliche\w{0,2}\s+studium\s+(?:an\s+einer|mit|\()", I)),
     ("Hochschulabschluss", re.compile(
         r"bachelor(?!\s+professional)|\bb\.\s?a\.|hochschulabschluss|hochschulstudium|universitätsabschluss|studienabschluss|"
@@ -43,6 +46,7 @@ REQUIREMENTS: list[tuple[str, re.Pattern]] = [
         # Frankreich und Schweiz, Skandinavien (28.12.2026). "Préparation au CAPES" ist der Inhalt von Kursen
         r"titulaires?\s+(?:du|d['’]une?|de\s+l['’])\s?(?:capes|agrégation|dipl[ôo]me\s+d['’]enseignement)|\b(?:professeur|enseignant)\w*\s+(?:agrégé|certifié)\w*|"
         r"qualification\s+(?:reconnue\s+)?(?:dans|pour|en)\s+l['’]enseignement|dipl[ôo]me\s+d['’]enseignement|(?:titre|dipl[ôo]me)\s+pédagogique|"
+        r"(?:abilitazion\w|idoneit[àa])\s+all['’]\s?insegnamento|\bclass[ei]\s+di\s+concorso\b|\bm[áa]ster\s+(?:de(?:l)?|en)\s+(?:formaci[óo]n\s+del\s+)?profesorado|habilitaci[óo]n\s+docente|"
         r"lärarlegitimation|\b(?:legitimerad|behörig)\w?\s+(?:\w+\s+)?lärare|undervisningskompetanse|lærerutdanning|læreruddann\w*|pædagogikum", I)),
     ("DaF/DaZ-Qualifikation", re.compile(
         r"(studium|abschluss|zertifikat|zusatzqualifikation|qualifikation|weiterbildung|ausbildung)\s+"
@@ -74,7 +78,7 @@ REQUIREMENTS: list[tuple[str, re.Pattern]] = [
         r"notrufzentrale|integrierte\s+leitstelle|notrufabfrage", I)),
     ("unbezahlt", re.compile(
         r"\b(?:volunteer|unpaid)\s+(?:\(\s*unpaid\s*\)\s+)?(?:role|position|opportunity|job|internship)\b|"
-        r"\bthis\s+(?:role|position)\s+is\s+(?:unpaid|voluntary)|\bunvergütet\w*\b|"
+        r"\bthis\s+(?:role|position)\s+is\s+(?:unpaid|voluntary)|\bunvergütet\w*\b|\bunentgeltliche\w?\s+(?:stelle|volontariat|praktikum|mitarbeit|tätigkeit)|"
         # "unbezahlter Urlaub" ist ein Angebot
         r"\bunbezahlt\w*\b(?!\s+(?:\w+\s+){0,2}(?:\w*urlaub\w*|freistell\w*|auszeit\w*|(?:freie\w*\s+)?tage\w*|sabbatical\w*|pause\w*))|ehrenamtliche\s+(?:tätigkeit|stelle|mitarbeit)", I)),
     # Die Stelle selbst ist ein Praktikum oder eine Ausbildung im Wechsel mit dem Studium, auch wenn der Titel es nicht sagt
@@ -104,23 +108,15 @@ REQUIREMENTS: list[tuple[str, re.Pattern]] = [
 ]
 # Ein Treffer zählt nicht, wenn sein Umfeld ihn als Wunsch, als erwerbbar oder als eine von mehreren Möglichkeiten nennt.
 WINDOW = 70
-# Satzende, aber nicht der Punkt einer Abkürzung ("ggf. Nachweise über DaF-Qualifikationen")
-_STOP = re.compile(r"(?<!\bggf)(?<!\bbzw)(?<!\bca)(?<!\bevtl)(?<!\binkl)(?<!\bmind)(?<!\bvgl)(?<!\busw)(?<!\bz\.b)(?<!\bu\.a)"
-                   r"(?<!\bo\.ä)(?<!\bdr)(?<!\bprof)(?<!\bm\.a)(?<!\bb\.a)(?<!\bm\.sc)(?<!\bb\.sc)(?<!\bph\.d)(?<!\b[bm])(?<!\b[bm]\.\sa)(?<!\b\d)[.](?=\s|$)|"
-                   r"[;!?•\n](?=\s|$)", I)
-SOFT = re.compile(r"von vorteil|wünschenswert|erwünscht|idealerweise|gerne gesehen|ein plus|vorteilhaft|nicht\s+(zwingend|unbedingt)|"
-                  r"\bggf\.?|gegebenenfalls|falls\s+vorhanden|sofern\s+vorhanden|if\s+applicable|if\s+available|\boptional\b|"
-                  r"kein(e)?\s+(muss|voraussetzung)|bereitschaft|zu\s+erwerben|nachzuholen|bevorzugt\s+mit\b|gerne\s+(?:auch\s+)?mit\b|desirable|preferred|preferably|an advantage|a plus|\bideally\b|"
-                  r"not\s+(required|necessary|essential)|willing(ness)? to|"
-                  r"\bun\s+(?:plus|atout)\b|souhait(?:é|able)\w*|appréci(?:é|able)\w*|\bidéalement\b|de\s+préférence|"
-                  r"\been\s+(?:pré|pluspunt|voordeel)\b|wenselijk|meriterande|önskvärt|auspicabil\w*|preferibil\w*|valorable|mile\s+widzian\w*", I)
 STUDENTS = re.compile(r"studierende|student\w*|immatrikul\w*|eingeschrieben|enrolled|derzeit|currently\s+(pursuing|enrolled|studying)|"
                       r"berufsbegleitend|absolvieren|studienplatz|studiengang|programme?\b|"
                       r"\bpr[ée]par(?:ez|es|ant)\b|étudiant\w*|\bstage\b|\balternance\b", I)
 # Ein Diplom (FH) steht auf der Stufe eines Bachelors. "Master (Universität bzw. Fachhochschule)" verlangt trotzdem den Master.
-BACHELOR_TOO = re.compile(r"bachelor|\bb\.\s?a\.|\bb\.\s?sc\.|diplom\s*\(\s*fh\s*\)|\bfh[- ]diplom|fachhochschul(?:abschluss|diplom)|"
+BACHELOR_TOO = re.compile(r"bachelor|\bb\.\s?a\.|\bb\.\s?sc\.|\bbsc\b|diplom\s*\(\s*fh\s*\)|\bfh[- ]diplom|fachhochschul(?:abschluss|diplom)|"
                           r"(?:bachelor|diplom)\w*\s+(?:einer|an\s+einer|der|von\s+einer)\s+fachhochschul\w*|undergraduate|\bbac\s?\+\s?[23]\b|\blicence\b|"
                           r"\blicencjat\w*|\bbakal[aá][řr]\w*|laurea\s+triennale|\blicenciatur\w*|\blicență\b", I)
+# "Master oder vergleichbar, ausgenommen mit einem Bachelorgrad" (Universität Trier)
+NOT_A_BACHELOR = re.compile(r"(?:ausgenommen|außer|nicht|kein\w?)\s+(?:\w+\s+){0,3}bachelor\w*", I)
 # "auf mindestens Bachelorniveau" (BAMF): Dann verlangt auch ein später genanntes Staatsexamen keinen Master
 BACHELOR_ENOUGH = re.compile(r"mindestens\s+(?:auf\s+)?(?:\w+\s+){0,2}bachelor|\bbachelor\w*\s+(?:oder|or)\s+(?:höher|higher)|"
                              r"(?:at\s+least|minimum(?:\s+of)?)\s+(?:an?\s+)?bachelor", I)
@@ -194,6 +190,18 @@ def _only_wished(text: str, pos: int) -> bool:
 NEXT_SECTION = re.compile(r"\b(?:was\s+|das\s+)?(?:wir\s+bieten|bieten\s+wir)\b|\bunser\s+angebot\b|\b(?:what\s+)?we\s+offer\b", I)
 
 
+# "Qualifikation (z. B. Master of Education)", "kein Staatsexamen notwendig", "diplom z oboru výhodou" (tschechisch: von Vorteil)
+ONE_EXAMPLE = re.compile(r"\((?:z\.\s?b\.|zum\s+beispiel|beispielsweise|bspw\.?|etwa|e\.\s?g\.|p\.\s?ex\.)[^()]*$", I)
+NONE_NEEDED = re.compile(r"\b(?:keine?n?|ohne)\s+(?:\w+\s+){0,2}$", I)
+CZECH_WISH = re.compile(r"^\W*(?:\w+\W+){0,3}výhod", I)
+
+
+def _no_master(sentence: str, start: int, end: int) -> bool:
+    """Der ganze Satz lässt einen Bachelor zu, nennt den Master nur als Beispiel oder verneint ihn."""
+    return bool(BACHELOR_TOO.search(NOT_A_BACHELOR.sub(" ", sentence)) or ONE_EXAMPLE.search(sentence[:start]) or NONE_NEEDED.search(sentence[:start])
+                or CZECH_WISH.search(sentence[end:]))
+
+
 def findings(text: str) -> dict[str, str]:
     """Anforderung -> Textstelle, die sie belegt. Nur Treffer, deren Umfeld sie nicht abschwächt."""
     found: dict[str, str] = {}
@@ -207,36 +215,23 @@ def findings(text: str) -> dict[str, str]:
             if name in ("Promotion", "Lehramt/Lehrbefähigung") and (WISHED_AHEAD.search(text, max(0, m.start() - 2 * WINDOW), m.start())
                                                                    or _only_wished(text, m.start())):
                 continue
-            # Umfeld: derselbe Satz, höchstens WINDOW Zeichen. Wunschwörter gelten nur im selben Satzteil (bis zum Komma).
-            lo, hi = max(0, m.start() - WINDOW), min(len(text), m.end() + WINDOW)
-            lo = max([lo] + [lo + x.end() for x in _STOP.finditer(text[lo:m.start()])])
-            for ends in (_STOP, NEXT_SECTION):
-                stop = ends.search(text[m.end():hi])
-                hi = m.end() + stop.start() if stop else hi
+            # Umfeld: derselbe Satz oder Listenpunkt, höchstens WINDOW Zeichen. Wunschwörter gelten nur im selben Satzteil (bis zum Komma).
+            first, last = sentence_around(text, m.start(), m.end())
+            if name == "Master/Staatsexamen" and _no_master(text[first:last], m.start() - first, m.end() - first):
+                continue
+            lo, hi = max(first, m.start() - WINDOW), min(last, m.end() + WINDOW)
+            stop = NEXT_SECTION.search(text[m.end():hi])
+            hi = m.end() + stop.start() if stop else hi
             clause_lo = max(lo, text.rfind(",", lo, m.start()) + 1)
             comma = text.find(",", m.end(), hi)
             clause = text[clause_lo:comma if comma >= 0 else hi]
-            if any(skip.search(clause if skip is SOFT else text[lo:hi]) for skip in SKIP_WHEN.get(name, ())):
+            around = NOT_A_BACHELOR.sub(" ", text[lo:hi])
+            if any(skip.search(clause if skip is SOFT else around) for skip in SKIP_WHEN.get(name, ())):
                 continue
-            found[name] = re.sub(r"\s+", " ", text[max(0, m.start() - 60):m.end() + 60]).strip()
+            found[name] = proof(text[first:last], m.start() - first, m.end() - first)
             break
     return found
 
-
-NUMBER_WORDS = {"ein": 1, "einem": 1, "einjährig": 1, "zwei": 2, "zweijährig": 2, "drei": 3, "dreijährig": 3,
-          "vier": 4, "fünf": 5, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
-YEARS = re.compile(
-    r"(mindestens|min\.|at least|minimum( of)?)?\s*(\d+|ein|einem|zwei|drei|vier|fünf|one|two|three|four|five)\s*\+?\s*"
-    r"(jahre?n?|jährige\w*|years?)\s*(\w+\s+){0,4}?(\w*erfahrung|experience)", I)
-EXPERIENCE = [
-    ("keine Erfahrung nötig", re.compile(
-        r"(berufs|unterrichts|lehr)?erfahrung\w*\s+(müssen\s+sie\s+)?(nicht|keine)\s+(unbedingt|zwingend)?|"
-        r"keine\s+(unterrichts|berufs)?erfahrung\s+(nötig|notwendig|erforderlich)|ohne\s+(unterrichts)?erfahrung|"
-        r"no\s+(prior\s+|previous\s+)?(teaching\s+)?experience\s+(is\s+)?(required|necessary|needed)|quereinst", I)),
-    ("mehrjährige Erfahrung", re.compile(r"mehrjährig\w*|langjährig\w*|umfangreiche\w*\s+(unterrichts|lehr|berufs)?erfahrung|extensive\s+experience|several years", I)),
-    ("erste Erfahrung", re.compile(r"erste\w*\s+(unterrichts|lehr|berufs)?erfahrung|some\s+(teaching\s+)?experience", I)),
-    ("Unterrichtserfahrung", re.compile(r"unterrichtserfahrung|lehrerfahrung|teaching experience|experience (in |of )?teaching", I)),
-]
 
 # Unterricht für neu Zugewanderte heißt je Bundesland anders und nennt oft weder DaF noch DaZ: Willkommensklasse (Berlin),
 # Vorbereitungsklasse, VKL und VABO (Baden-Württemberg), IVK (Hamburg), Intensivklasse (Hessen), Sprachlernklasse (Niedersachsen).
@@ -307,6 +302,7 @@ LANGUAGES = {
     "Estnisch": r"estnisch\w*|estonian",
     "Isländisch": r"isländisch\w*|icelandic",
     "Katalanisch": r"katalanisch\w*|catalan",
+    "Schweizerdeutsch": r"schweizerdeutsch\w*|schwyzerd[iü]+tsch|swiss[- ]german|tedesco\s+svizzero",
     "Landessprache": r"landessprache|sprache des gastlandes|local language|language of the host country",
 }
 # Sprache des Anzeigentexts, erkannt an häufigen Funktionswörtern. Eine Anzeige auf Spanisch verlangt Spanisch.
@@ -365,20 +361,20 @@ LANGUAGE_PATTERNS = {name: re.compile(r"(?<![\w-])(" + pattern + r")(?:(?![\w-])
 # Ein Satz zählt nur, wenn er von Sprachkenntnissen handelt. Sonst wäre
 # "Lehrkraft für Englische Linguistik" eine Sprachanforderung.
 ABOUT_SKILLS = re.compile(
-    r"muttersprach|native|maternelle|lengua materna|moedertaal|madrelingua|mother tongue|kenntnis|sprachkennt|spricht|sprechen|beherrsch|niveau|\b[abc][12]\b|fließend|verhandlungssicher|"
+    r"muttersprach|native|maternelle|lengua materna|moedertaal|madrelingua|mother tongue|kenntnis|sprachkennt|spricht|sprichst|sprechen|beherrsch|niveau|\b[abc][12]\b|fließend|verhandlungssicher|"
     r"fluent|fluency|proficien|speak|spoken|written|command of|skills?\b|knowledge of|level|"
     r"\bstrong\b|excellent|writing|editing|\blanguages?\b|\bsprachen?\b|"
     # Stichpunkte unter "Language:" ("english (required)") und Nachsätze ("arabic is an advantage")
     r"\((?:required|preferred|essential|erforderlich)\)|\b(?:is|are|would be)\s+(?:an?\s+)?(?:added\s+|strong\s+)?"
     r"(?:advantage|plus|asset|preferred|bonus)", I)
 CEFR_LEVEL = re.compile(r"\b([ABC][12])\b")
-ADVANTAGE = re.compile(r"von vorteil|wünschenswert|erwünscht|wünschen|gerne|hilfreich|ein plus|vorteilhaft|"
+ADVANTAGE = re.compile(r"von vorteil|wünschenswert|erwünscht|wünschen|gerne|hilfreich|\bhilft\b|ein plus|vorteilhaft|"
                      r"desirable|preferred|preferable|advantage|advantageous|\bplus\b|\basset\b|\bbonus\b|nice to have|helpful|"
                      r"beneficial|would be nice|\badditional\b", I)
 NOT_NEEDED = re.compile(r"nicht\s+(zwingend|unbedingt)?\s*(erforderlich|notwendig|nötig|voraussetzung)|"
                           r"not\s+(?:a\s+)?(required|necessary|essential|needed|mandatory)|keine\s+\w*kenntnisse\s+(nötig|erforderlich)", I)
 REQUIRED = re.compile(r"muttersprach\w*|native|mother tongue|maternelle|indispensable|erforderlich|zwingend|voraussetzung|vorausgesetzt|unabdingbar|setzen\s+wir\s+voraus|"
-                     r"benötigt|verlangt|muss|müssen|sehr gute|gute|fließend|verhandlungssicher|"
+                     r"benötigt|verlangt|muss|müssen|sehr gute|gute|fließend|verhandlungssicher|\bdu\s+sprichst\b|"
                      r"required|essential|must|mandatory|fluent|fluency|excellent|good command|proficient|necessary|"
                      r"\bstrong\b|very good|business[- ]level|full professional", I)
 # Muttersprache verlangt ("native or near-native Spanish", "langue maternelle"). "AI-native" ist keine Sprache,
@@ -390,7 +386,7 @@ NATIVE_ALTERNATIVE = re.compile(r"\b(?:or|oder|ou|o)\s+(?:\w+\s+){0,2}?(?:fluent
 
 # Aufzählungen trennen: "•", "-", "*" (Markdown), "✓", "✔" am Zeilen- oder Punktanfang. Stehen die Punkte ohne Zeichen hintereinander
 # ("Erfahrung mit Prüfungen von Vorteil Spanischkenntnisse auf dem Niveau C2"), beginnt hinter "von Vorteil" der nächste
-SENTENCE_END = re.compile(r"(?<=[.!?;•\n])\s+|\s+[-–•✓✔]\s+|(?:^|\s)\*\s+|\s{2,}|[✓✔]|(?<=\bvon Vorteil)\s+(?=[A-ZÄÖÜ])")
+SENTENCE_END = re.compile(r"\n+|(?<=[.!?;•])\s+|\s+[-–•✓✔]\s+|(?:^|\s)\*\s+|\s{2,}|[✓✔]|(?<=\bvon Vorteil)\s+(?=[A-ZÄÖÜ])")
 # "Spanischkenntnisse auf dem Niveau C2": Die Stufe direkt hinter der Sprache macht sie zur Pflicht
 LEVEL_BEHIND = re.compile(r"\s+(?:mindestens\s+)?(?:auf\s+(?:dem\s+)?)?(?:sprach)?(?:niveau\s+)?\(?[abc][12]\b", I)
 
@@ -409,32 +405,6 @@ def _sentences(text: str) -> list[str]:
     return sentences
 
 
-# "Als Unternehmen mit über 20 Jahren Erfahrung" beschreibt die Firma, nicht die Anforderung
-COMPANY_YEARS = re.compile(r"\b(wir|unser\w*|unternehmen\w*|firma|seit|blick\w*|we|our|company|since)\b|"
-                           r"\b(?:mit|with)\s+(?:über|mehr\s+als|over|more\s+than)\s*$", I)
-MAX_YEARS_ASKED = 10
-
-
-def experience(text: str) -> str:
-    for m in YEARS.finditer(text):
-        raw = m.group(3).lower()
-        years = int(raw) if raw.isdigit() else NUMBER_WORDS.get(raw, 0)
-        # Nur derselbe Satz bzw. Stichpunkt zählt: "What we're looking for:\n* 5 years" spricht von der Bewerberin
-        before = text[max(0, m.start() - 40):m.start()]
-        before = re.split(r"[.!?:\n•*●✓]", before)[-1]
-        if not 0 < years <= MAX_YEARS_ASKED or COMPANY_YEARS.search(before):
-            continue
-        return f"{years} Jahr{'e' if years > 1 else ''} Erfahrung"
-    # Fragenliste bei Indeed: "Digital marketing: 2 years (Required)"
-    m = re.search(r":\s*(\d{1,2})\s*\+?\s*years?\s*\(required\)", text, I)
-    if m and 0 < int(m.group(1)) <= MAX_YEARS_ASKED:
-        return f"{int(m.group(1))} Jahr{'e' if int(m.group(1)) > 1 else ''} Erfahrung"
-    for name, pattern in EXPERIENCE:
-        if pattern.search(text):
-            return name
-    return ""
-
-
 def requirements(text: str) -> list[str]:
     if not text:
         return []
@@ -448,13 +418,32 @@ def requirements(text: str) -> list[str]:
     return found
 
 
-HIGH_PAY_GROUP = re.compile(r"\bTV-?(?:L|H|öD)\w*\s*(?:-\w+\s*)?E\s?1[3-5]\b", I)
+HIGH_PAY_GROUP = re.compile(r"\bTV-?(?:L|H|öD)\w*\s*(?:-\w+\s*)?E\s?1[3-5]\b|\bBesoldung\s+A\s?1[3-6]\b", I)
+
+
+# Höherer Dienst und vierte Qualifikationsebene (Bayern): dieselbe Voraussetzung wie E 13
+HIGH_CAREER = re.compile(r"\bhöhere[nr]?\s+(?:\w+\s+){0,3}?(?:\w*verwaltungs)?dienst\w*|\b4\.\s+qualifikationsebene|\blaufbahngruppe\s+2\W{1,4}(?:2\.|zweite[ns]?)\s+einstiegsamt|\b(?:2\.|zweite[ns]?)\s+einstiegsamt\s+(?:der\s+)?laufbahngruppe\s+2\b", I)
 
 
 def master_by_pay_group(salary: str, text: str) -> bool:
-    """Entgeltgruppe E 13 bis E 15 im öffentlichen Dienst: Sie setzt eine wissenschaftliche Hochschulbildung voraus
+    """Entgeltgruppe E 13 bis E 15 und der höhere Dienst: Sie setzen eine wissenschaftliche Hochschulbildung voraus
     (Entgeltordnung TV-L). Nennt die Anzeige trotzdem einen Bachelor, gilt die Anzeige."""
-    return bool(HIGH_PAY_GROUP.search(salary or "")) and not re.search(r"\bbachelor|\bb\.\s?a\.|fachhochschul", text or "", I)
+    high = HIGH_PAY_GROUP.search(salary or "") or HIGH_CAREER.search(text or "")
+    # A 13 gibt es auch als Endamt im gehobenen Dienst
+    return bool(high) and not re.search(r"\bbachelor|\bb\.\s?a\.|fachhochschul|\bgehobene[nrs]?\s+(?:\w+\s+){0,3}?\w*dienst", text or "", I)
+
+
+# Entgeltordnung: E 5 bis E 9a sind Gruppen für Ausbildungsberufe, E 9b bis E 12 setzen einen Bachelor voraus. AVR zählt je nach Träger anders
+TRAINING_GROUP = re.compile(r"\b(?:TV-?L|TV-H|TVöD[\w-]*)\s+E\s?0?(?:[5-8](?!\d)|9a)\b", I)
+DEGREE_GROUP = re.compile(r"\b(?:TV-?L|TV-H|TVöD[\w-]*|Entgeltgruppe)\s+E?\s?0?(?:9[bc]|1[0-2])\b|\bBesoldung\s+A\s?(?:9|1[0-2])\b", I)
+
+
+def pay_level(salary: str, title: str = "") -> str:
+    """Welchen Abschluss die Entgeltgruppe voraussetzt: "training", "degree" oder leer, wenn sie es nicht sagt (auch ab E 13, siehe
+    master_by_pay_group). Ein Volontariat wird wie eine Ausbildung bezahlt und verlangt trotzdem oft ein Studium."""
+    if TRAINING_GROUP.search(salary or "") and not re.search(r"volont|werkstud|studentisch", title, I):
+        return "training"
+    return "degree" if DEGREE_GROUP.search(salary or "") else ""
 
 
 def _native_german(sentence: str) -> bool:
@@ -529,7 +518,9 @@ INTERNSHIP = re.compile(r"praktik|hilfskraft|\bhiwi\b|werkstudent|\bintern(ship)
                        r"undergraduate|volontariat|trainee", I)
 # Mit Genderzeichen: "Wissenschaftliche/r Mitarbeiter/in", "wissenschaftliche*r", "Akademische:r"
 RESEARCH_ASSOCIATE = re.compile(r"(wissenschaftliche|akademische)\w*(?:[/*:_]\w*)?\s+mitarbeit|research (assistant|associate)|"
-                                r"academic research", I)
+                                r"academic research|"
+                                # Lehrkraft für besondere Aufgaben: E 13, setzt einen Master voraus
+                                r"lehrkr\w+(?:\s*\([^)]*\))?\s+für\s+besondere\s+aufgaben|\blfba\b", I)
 
 
 _LECTOR = re.compile(r"\blektor", I)

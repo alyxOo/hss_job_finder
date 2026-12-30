@@ -132,17 +132,6 @@ def test_a_shared_file_in_a_university_cloud_is_the_ad():
     assert details._other_page(html, "https://verband.example/stelle/1") == "https://owncloud.gwdg.example/index.php/s/uBgYZLxqFjoHJrE/download"
 
 
-def test_ads_read_without_any_requirement_are_read_once_more():
-    """Bis zum 28.12.2026 galt eine Meldung ohne Voraussetzungen als gelesen. Sie wird einmal nachgelesen, danach nicht noch einmal."""
-    entry = {"v": details.CACHE_VERSION, "read": True, "date": date.today().isoformat(), "a": ["Master/Staatsexamen"], "s": [], "wr": details.WORK_RULES,
-             "bel": {"Master/Staatsexamen": "TV-L E13: Diese Entgeltgruppe setzt einen Master voraus."}, "sm": {"ling": ["", ""]}, "hq": "", "nl": 1, "tl": 1, "bd": 1, "gp": 1, "dg": 2}
-    s = Job(source="FaDaF", title="Lehrkraft Deutsch als Fremdsprache", url="https://www.fadaf.example/1", areas=["daf"])
-    assert not details._usable(s, entry)
-    assert details._usable(s, {**entry, "on": 1})
-    assert details._usable(s, {**entry, "bel": {"Hochschulabschluss": "abgeschlossenes Studium der Germanistik"}, "a": ["Hochschulabschluss"]})
-    assert details._usable(Job(source="Arbeitsagentur", title=s.title, url="https://www.arbeitsagentur.de/jobsuche/jobdetail/1-S", areas=["daf"]), entry)
-
-
 def test_the_ad_is_the_long_article_not_the_first_one():
     # inlingua Kiel: Vor der Anzeige steht ein Anreißer aus dem Blog, ebenfalls als <article>
     html = ("<html><body><div><article><a href='/blog/1'>Sprachförderung im Unternehmen: Wie der Job-BSK Ihre Mitarbeitenden stärkt</a></article></div>"
@@ -234,14 +223,6 @@ def test_a_deadline_from_last_january_is_a_typo():
 ])
 def test_other_dates_in_the_ad_correct_the_year_of_the_deadline(text, day):
     assert req.deadline(text, date(2026, 12, 28)) == day
-
-
-def test_ads_with_a_deadline_long_past_are_read_once_more():
-    s = Job(source="Test", title="DaF-Lehrkraft (m/w/d)", url="https://x.example/lehrkraft", areas=["daf"])
-    entry = {"v": details.CACHE_VERSION, "read": True, "date": "2026-12-23", "dl": "2026-01-06", "a": ["Hochschulabschluss"], "bel": {"Hochschulabschluss": "Studium"},
-             "sm": {"ling": ["own", "Studium DaF"]}, "on": 1, "ph": 1, "nl": 1, "gp": 1, "dg": 3}
-    assert not details._usable(s, entry) and details._usable(s, {**entry, "dy": 1})
-    assert details._usable(s, {**entry, "dl": "2026-12-20"}) and details._usable(s, {**entry, "dl": ""})
 
 
 def test_a_salary_table_is_not_a_start_date():

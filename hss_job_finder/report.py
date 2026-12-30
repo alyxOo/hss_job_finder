@@ -18,7 +18,7 @@ from urllib.parse import quote
 from .employers import rating as employer_rating
 from .pay import good_pay, warnings as pay_warnings
 from .highlights import career_level, page_languages
-from .requirements import age_text, salary_numbers
+from .requirements import age_text, pay_level, salary_numbers
 from .filters import AREA_NAMES, FIELDS, SUBFIELD_NAMES, field_of
 from .countries import COUNTRIES, code_from_text, country_code, country_of, place_display
 from .model import Job
@@ -116,7 +116,7 @@ def _row(s: Job, rates: dict | None = None) -> dict:
         "others": [{"source": o["source"], "url": o["url"], "place": o.get("place", "")} | ({"geo": o["geo"]} if o.get("geo") else {}) for o in s.others],
         "subfields": [SUBFIELD_NAMES[x] for x in s.subfields if set(s.areas) & LINGUISTIC_AREAS],
         # Für die Passung (js/05b-fit.js): verlangtes Studium je Fachgebiet und Stufe laut Titel
-        "deg": s.degree_fit, "lv": career_level(s.title),
+        "deg": s.degree_fit, "lv": career_level(s.title), "grade": pay_level(s.salary, s.title),
         "pay": numbers,
         # Gehalt einordnen (pay.py) und Bewertung des Arbeitgebers (employers.yaml), seit 19.12.2026
         "goodpay": good_pay(s.salary, numbers, rates), "warn": pay_warnings(s.salary, numbers, f"{s.title}\n{s.context}\n{s.description}", country=country_of(s)),

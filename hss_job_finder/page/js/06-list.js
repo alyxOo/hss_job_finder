@@ -39,7 +39,7 @@ function rowHtml(d, i) {
       <h3><a class="title" href="${esc(d.others.length && near ? near.url : d.url)}" target="_blank" rel="noopener">${mark(d.title)}</a>${isNewForMe(d) ? ' <span class="new" title="seit deinem letzten Besuch dazugekommen">neu</span>' : ""}</h3>
       <div class="meta">${meta}</div>
       <div class="tags">${tags}</div>
-      ${d.warn && d.warn.length ? `<p class="warn" title="${esc(d.warn.join(". "))}">${icon("warning")}${esc(d.warn[0])}</p>` : ""}${mineLine(d)}
+      ${d.warn && d.warn.length ? `<p class="warn" title="${esc(d.warn.join(". "))}">${icon("warning")}${esc(d.warn[0])}</p>` : ""}${mineLine(d)}${back && reasonOf(d) ? `<p class="out-tag">Passt nicht: ${esc(reasonOf(d))}</p>` : ""}
     </div>
     ${factsHtml(d)}
     <div class="job-act">${starButton(d, i)}<button type="button" class="icon-button hide" data-hide="${i}" title="${back ? "Zurückholen" : "Aussortieren"}" aria-label="${back ? "Stelle zurückholen" : "Stelle aussortieren"}">${icon(back ? "arrow-counter-clockwise" : "x")}</button>
@@ -86,9 +86,10 @@ function detailHtml(d) {
   const facts = []
   const fit = fitOf(d), degree = degreeOf(d)[1]
   facts.push(["Passung", `${FIT_NAMES[fit.level]} (${fit.score} von 100)`])
+  if (fit.lacks.length) facts.push(["Fehlt dir", gapsHtml(d)])
   if (fit.plus.length) facts.push(["Dafür", esc(fit.plus.join(", "))])
-  if (fit.minus.length) facts.push(["Dagegen", esc(fit.minus.join(", "))])
-  if (degree) facts.push(["Studium", `<span class="quote">${esc(quoted(degree))}</span>`])
+  if (fit.other.length) facts.push([fit.lacks.length ? "Auch dagegen" : "Dagegen", esc(fit.other.join(", "))])
+  if (degree && !fit.lacks.includes("anderes Studium")) facts.push(["Studium", `<span class="quote">${esc(quoted(degree))}</span>`])
   if (d.extra) facts.push(["Kurztext", mark(d.extra)])
   const otherLanguages = d.languages.filter(x => !x.includes("Pflicht"))
   if (otherLanguages.length) facts.push(["Weitere Sprachen", otherLanguages.map(x =>
@@ -171,7 +172,7 @@ function inOrder(list, byFit) {
   return [...out.filter(d => near.has(d)), ...out.filter(d => !near.has(d))]
 }
 function render(resetPaging = true) {
-  if (resetPaging) shown = PAGE_SIZE
+  if (resetPaging) { shown = PAGE_SIZE; just = null }
   let list = jobs.filter(d => fits(d))
   // Die Liste steht in drei Gruppen nach Passung (05b-fit.js), eine gewählte Sortierung gilt innerhalb jeder Gruppe.
   // "Meine Stellen" und Aussortierte stehen ohne Gruppen.
@@ -188,7 +189,9 @@ function render(resetPaging = true) {
     list = open ? listed : [...groups.good, ...groups.ok]
   } else listed = list = inOrder(list, false)
   visible = list.slice(0, shown)
-  const headHtml = (k, extra) => `<div class="fit-head ${k}"><h2>${FIT_HEADS[k]}</h2><span class="n">${plural(groups[k].length)}</span>${extra}</div>`
+  const lacking = groups.poor.filter(d => fitOf(d).lacks.length).length
+  const why = k => k === "poor" && lacking ? `, bei ${lacking === groups.poor.length && lacking > 1 ? "allen" : num(lacking)} fehlt dir etwas Verlangtes` : ""
+  const headHtml = (k, extra) => `<div class="fit-head ${k}"><h2>${FIT_HEADS[k]}</h2><span class="n">${plural(groups[k].length)}${why(k)}</span>${extra}</div>`
   let level = ""
   const head = d => {
     const k = fitOf(d).level
@@ -201,7 +204,11 @@ function render(resetPaging = true) {
   const empty = view === "mine" ? "Noch nichts gemerkt. Mit dem Stern merkst du dir eine Stelle." : view === "hidden" ? "Nichts aussortiert."
     : ALL_AREAS.length && !ticked().length ? "Kein Bereich ist angehakt."
     : 'Keine Stelle passt zu diesen Filtern. <button type="button" class="text-button" data-act="reset">Filter zurücksetzen</button>'
-  $("rows").innerHTML = list.length + gone.length ? visible.map((d, i) => head(d) + rowHtml(d, i)).join("") + poorRow + gone.map(goneRow).join("") : `<p class="empty">${empty}</p>`
+  $("rows").innerHTML = list.length + gone.length || just ? visible.map((d, i) => {
+    const bar = just && just.place === i ? outBar() : "", top = head(d)
+    return (bar && fitOf(just.d).level !== fitOf(d).level ? bar + top : top + bar) + rowHtml(d, i)
+  }).join("")
+    + (just && just.place >= visible.length ? outBar() : "") + poorRow + gone.map(goneRow).join("") : `<p class="empty">${empty}</p>`
   const left = list.length - shown
   $("more").hidden = left <= 0
   $("more").textContent = `Weitere ${Math.min(PAGE_SIZE, left)} zeigen (noch ${left})`
@@ -233,8 +240,7 @@ function render(resetPaging = true) {
   if (grouped) updateCounts()
   profileLine(); drawViews(); writeLink()
 }
-// Geht die Seite zwischen Handy- und Bildschirmbreite hin und her: Filter auf dem Bildschirm immer offen,
-// auf dem Handy geschlossen (das Schließen beim Laden steht gleich hinter dem Filter in page.html)
+// Wechselt das Fenster zwischen Handy- und Bildschirmbreite, ist der Filter mal eine eigene Ebene und mal eine Leiste (07-panel.js)
 phone.addEventListener("change", () => ui.filterBox.dispatchEvent(new Event("toggle")))
 // Ein Klick außerhalb schließt die aufgeklappte Filterfläche und das Menü "Mehr"
 document.addEventListener("click", e => {

@@ -101,14 +101,6 @@ def test_school_in_ad_text_is_remembered_as_requirement():
     assert "Lehramt/Lehrbefähigung" in s.requirements
 
 
-def test_teacher_entries_from_before_are_read_again():
-    from hss_job_finder import details
-    old = {"v": details.CACHE_VERSION, "read": True, "wr": details.WORK_RULES, "nl": 1, "hq": 1, "sm": {}, "on": 1}
-    s = job("Docent Duits", country="Niederlande")
-    assert not details._usable(s, old)
-    assert details._usable(s, {**old, "tl": 1})
-
-
 def test_classes_for_newcomers_depend_on_the_ad():
     """Willkommens- und Vorbereitungsklassen suchen oft auch Lehrkräfte ohne Lehramt. Hier zählt nur, was die Anzeige verlangt, nicht
     dass eine Schule oder ein Schulamt sucht (23.12.2026)."""
@@ -166,3 +158,20 @@ ZIB = ("Ihr Anforderungsprofil * abgeschlossenes Universitätsstudium aus den Be
 def test_one_of_several_degrees_is_no_requirement(text, needed):
     from hss_job_finder import requirements as req
     assert ("Lehramt/Lehrbefähigung" in req.findings(text)) == needed
+
+
+@pytest.mark.parametrize("text, needed", [
+    # Italien und Spanien, 30.12.2026
+    ("Docente di tedesco in possesso dell’idoneità all’insegnamento per le classi di concorso seguenti: Tedesco (A24)", True),
+    ("Si richiede abilitazione all'insegnamento", True),
+    ("Imprescindible: Máster de Profesorado", True),
+    ("Esperienza nell'insegnamento della lingua tedesca", False),
+])
+def test_teaching_license_in_italy_and_spain(text, needed):
+    from hss_job_finder import requirements as req
+    assert ("Lehramt/Lehrbefähigung" in req.findings(text)) == needed
+
+
+def test_student_help_with_a_short_word_needs_enrollment():
+    from hss_job_finder import highlights
+    assert highlights.ENROLLMENT in highlights.hurdles(job("Stud. Aushilfe (w/m/d) zur Unterstützung im Referat Verbandskommunikation"), {})

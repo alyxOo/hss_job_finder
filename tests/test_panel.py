@@ -103,11 +103,11 @@ def test_only_jobs_i_qualify_for(open_page):
 
 
 def test_a_job_that_asks_for_more_is_never_a_good_fit(open_page):
-    """Eine Dozentenstelle mit Masterpflicht stand am 23.12.2026 mit 70 Punkten unter "Passt gut"."""
+    """Eine Dozentenstelle mit Masterpflicht stand am 23.12.2026 mit 70 Punkten unter "Passt gut". Seit dem 30.12.2026 steht sie ganz unten."""
     s = job("Dozent für Deutsch (m/w/d)", "Hochschulstudium (Master) DaF oder Germanistik. Berufseinsteiger willkommen.", areas=["daf"], country="Deutschland", place="Stuttgart")
     s.geo = (48.78, 9.18)
     page = open_page([s], before=stored(filter={"v": 3, "where": [{**STUTTGART, "km": "first"}]}))
-    assert score(page, s.title)["lacks"] == ["Master/Staatsexamen"] and score(page, s.title)["level"] == "ok"
+    assert score(page, s.title)["lacks"] == ["Master/Staatsexamen"] and score(page, s.title)["level"] == "poor"
     page.locator('#profile input[data-p="deg"][value="ma"]').check(force=True)
     assert score(page, s.title)["level"] == "good"
 

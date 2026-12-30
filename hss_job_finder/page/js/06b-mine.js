@@ -51,6 +51,36 @@ document.addEventListener("change", e => {
   if (tag) tag.outerHTML = mineLine(visible[+row.dataset.i])
 })
 
+// ---------- Aussortieren mit Grund ----------
+// Nach × steht an der Stelle der Anzeige eine Zeile zum Rückgängigmachen und für den Grund. Viele Stellen mit demselben Grund
+// heißen: Dort fehlt eine Regel. why: Adresse -> Grund, Titel und Tag. just: die zuletzt aussortierte Stelle und ihr Platz.
+const REASONS = ["Abschluss", "Fach", "Ausbildung", "Erfahrung", "Programme", "Sprache", "Ort", "Thema"]
+const WHY_KEY = "hss_job_finder-why"
+const why = load(WHY_KEY, {})
+const saveWhy = () => store.set(WHY_KEY, JSON.stringify(why))
+const reasonOf = d => { const key = urlsOf(d).find(u => why[u]); return key ? why[key].r : "" }
+let just = null
+function sortOut(d, place) {
+  hidden.add(d.url); just = { d, place }
+}
+function bringBack(d) {
+  urlsOf(d).forEach(u => { hidden.delete(u); delete why[u] })
+  just = null; saveWhy()
+}
+const outBar = () => `<div class="out-bar" role="status"><p><b>Aussortiert:</b> ${esc(just.d.title)}</p>
+  <button type="button" class="text-button" data-undo>Rückgängig</button>
+  <div class="reasons" role="group" aria-label="Warum passt die Stelle nicht?"><span>Warum passt sie nicht?</span>${REASONS.map(r =>
+    `<button type="button" class="reason" data-why="${r}" aria-pressed="${reasonOf(just.d) === r}">${r}</button>`).join("")}</div></div>`
+document.addEventListener("click", e => {
+  if (!just) return
+  if (e.target.closest("[data-undo]")) { bringBack(just.d); saveState(); return render(false) }
+  const reason = e.target.closest("[data-why]")
+  if (!reason) return
+  if (reasonOf(just.d) === reason.dataset.why) delete why[just.d.url]
+  else why[just.d.url] = { r: reason.dataset.why, t: just.d.title, at: TODAY }
+  saveWhy(); render(false)
+})
+
 // ---------- Neu seit dem letzten Besuch ----------
 // Der rote Punkt zeigt Stellen, die seit dem letzten Tag gefunden wurden, an dem diese Person die Seite geöffnet hat.
 // Beim ersten Besuch gilt, was beim letzten Lauf neu war.
@@ -208,9 +238,9 @@ function restoreText(text) {
 }
 const csvCell = v => /[";\n\r]/.test(String(v ?? "")) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? "")
 function csvText() {
-  const head = ["Passung", "Stelle", "Arbeitgeber", "Ort", "Land", "Bereich", "Gehalt", "Frist", "Beginn", "Gefunden am", "Stand", "Notiz", "Link"]
+  const head = ["Passung", "Stelle", "Arbeitgeber", "Ort", "Land", "Bereich", "Gehalt", "Frist", "Beginn", "Gefunden am", "Stand", "Notiz", "passt nicht wegen", "Link"]
   const rows = listed.map(d => [fitOf(d).score, d.title, d.employer, d.remote ? "Ortsunabhängig" : d.district || d.city || d.place, d.country,
-    d.areas.join(", "), d.salary, d.deadline, d.start, d.since, mineKey(d) ? statusName(mine[mineKey(d)].s) : "", mineKey(d) ? mine[mineKey(d)].n : "", d.url])
+    d.areas.join(", "), d.salary, d.deadline, d.start, d.since, mineKey(d) ? statusName(mine[mineKey(d)].s) : "", mineKey(d) ? mine[mineKey(d)].n : "", reasonOf(d), d.url])
   return [head, ...rows].map(r => r.map(csvCell).join(";")).join("\r\n") + "\r\n"
 }
 document.addEventListener("click", e => {

@@ -102,3 +102,38 @@ def test_filter_and_search_lead_back_to_the_list(open_page):
     page.click("#mine-button")
     page.click("#mine-button")  # ein zweiter Klick führt auch zurück
     assert pressed() == "all"
+
+
+def test_sorting_out_can_be_undone_and_takes_a_reason(open_page):
+    """Warum eine Stelle nicht passt, zeigt, wo die Regeln eine Lücke haben. Die Gründe bleiben im Browser und stehen in der Sicherung."""
+    jobs = [job(f"Lektor {n}", areas=["editorial"], country="Deutschland") for n in "ABC"]
+    page = open_page(jobs)
+    order = lambda: page.locator(".job a.title").all_inner_texts()
+    before = order()
+    page.locator(".job .hide").nth(1).click()
+    bar = page.locator(".out-bar")
+    assert order() == [before[0], before[2]] and before[1] in bar.inner_text()
+    # Die Zeile steht dort, wo die Stelle war
+    assert page.evaluate("[...document.querySelectorAll('#rows > *')].map(e => e.classList[0])") == ["fit-head", "job", "out-bar", "job"]
+    bar.locator("[data-undo]").click()
+    assert order() == before and page.locator(".out-bar").count() == 0
+
+    page.locator(".job .hide").nth(1).click()
+    bar.locator('[data-why="Fach"]').click()
+    assert bar.locator('[data-why="Fach"]').get_attribute("aria-pressed") == "true"
+    assert "Fach" in page.evaluate("backupText()") and "passt nicht wegen" in page.evaluate("csvText()").splitlines()[0]
+    page.reload()
+    assert page.locator(".out-bar").count() == 0
+    page.click("#hidden-button")
+    row = page.locator(".job")
+    assert order() == [before[1]] and "Passt nicht: Fach" in row.inner_text()
+    row.locator(".hide").click()  # zurückgeholt: der Grund gilt nicht mehr
+    assert order() == before and page.evaluate("Object.keys(why).length") == 0
+
+
+def test_the_reason_bar_goes_when_the_list_changes(open_page):
+    page = open_page([job(f"Lektor {n}", areas=["editorial"], country="Deutschland") for n in "ABC"])
+    page.locator(".job .hide").first.click()
+    assert page.locator(".out-bar").count() == 1
+    page.fill("#search", "lektor")
+    assert page.locator(".out-bar").count() == 0

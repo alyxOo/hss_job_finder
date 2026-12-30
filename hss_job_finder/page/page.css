@@ -194,7 +194,7 @@ main { padding-block: 1rem 3rem; }
 .sortbar button:hover { background: var(--hover); }
 .sortbar button[aria-pressed="true"] { background: var(--petrol-soft); color: var(--petrol); font-weight: 650; }
 .sortbar button[data-dir]:not([data-dir=""])::after { content: attr(data-dir); font-size: .6rem; }
-.fit-head { display: flex; align-items: baseline; gap: .6rem; padding: 1.1rem 1rem .6rem; }
+.fit-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; padding: 1.1rem 1rem .6rem; }
 .fit-head h2 { font-size: var(--t5); line-height: 1.25; }
 .fit-head .n { color: var(--muted); font-size: var(--t2); }
 .job + .fit-head { border-top: 1px solid var(--rule); }
@@ -249,6 +249,15 @@ p.warn .icon, .mine-tag .icon { margin-right: .3rem; }
 .toggle .icon { font-size: .75rem; transition: transform .15s; }
 .job.open .toggle .icon { transform: rotate(180deg); }
 .more { display: flex; margin: 1rem auto 0; }
+/* Zeile an der Stelle einer aussortierten Anzeige */
+.out-bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1rem; padding: .7rem 1rem .8rem 3.2rem; border-top: 1px solid var(--rule-soft); background: var(--tint); font-size: var(--t2); }
+.out-bar p { min-width: 0; overflow-wrap: anywhere; }
+.reasons { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; flex-basis: 100%; color: var(--muted); }
+.reasons > span { margin-right: .3rem; }
+.reason { padding: .1rem .55rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--sheet); color: var(--ink); }
+.reason:hover { border-color: var(--petrol); }
+.reason[aria-pressed="true"] { border-color: var(--petrol); background: var(--petrol); color: #fff; }
+.out-tag { color: var(--muted); font-size: var(--t2); }
 
 /* ---------- Details einer Stelle ---------- */
 .detail { grid-column: 2 / -1; display: grid; gap: .9rem; margin-top: .85rem; padding: .9rem 0 .3rem; border-top: 1px solid var(--rule); cursor: auto; }
@@ -262,6 +271,11 @@ p.warn .icon, .mine-tag .icon { margin-right: .3rem; }
 .facts { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: .3rem 1rem; max-width: 64rem; font-size: var(--t2); }
 .facts dt { color: var(--muted); }
 .quote { font-family: var(--serif); }
+/* Was einem fehlt, je eine Zeile: Name, Textstelle, Hinweis */
+.gap { display: block; }
+.gap + .gap { margin-top: .3rem; }
+.gap b { color: var(--carmine); font-weight: 650; }
+.gap .small { display: block; }
 .tag { display: inline-block; margin: 0 .3rem .15rem 0; padding: 0 .45rem; border: 1px solid var(--rule); border-radius: 4px; font-size: var(--t1); }
 .tag.off { color: var(--muted); text-decoration: line-through; }
 .gone { display: grid; gap: .3rem; cursor: auto; }
@@ -360,6 +374,7 @@ footer h2 { margin-bottom: .9rem; color: var(--ink); font-size: var(--t5); }
   .sortbar::-webkit-scrollbar { display: none; }
   .sortbar button { height: 2.1rem; }
   .fit-head { padding: 1rem .85rem .6rem; }
+  .out-bar { padding: .7rem .85rem .8rem; }
   /* Titel über die ganze Breite, die Balken stehen vor seiner ersten Zeile. Unten links Frist und Gehalt, rechts Stern und × */
   .job { position: relative; grid-template-columns: minmax(0, 1fr) auto; column-gap: .5rem; padding: .95rem .85rem .7rem; }
   .fit { position: absolute; left: .85rem; top: 1.02rem; margin: 0; }

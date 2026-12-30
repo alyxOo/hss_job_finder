@@ -1,6 +1,6 @@
 """Welches Studium eine Anzeige verlangt, gemessen am eigenen Abschluss (filters/degrees.py)."""
 import pytest
-from hss_job_finder.filters.degrees import degree_match
+from hss_job_finder.filters.degrees import degree_asked, degree_match
 
 
 @pytest.mark.parametrize("text, kind", [
@@ -170,3 +170,78 @@ def test_the_list_ends_where_the_other_requirements_begin():
     text = ("Abgeschlossenes Studium der Betriebswirtschaft, des Marketings, der Wirtschaftsinformatik, des Handelsmanagements, der Volkswirtschaft, des "
             "Wirtschaftsrechts oder einer vergleichbaren Fachrichtung sowie mehrjährige Berufserfahrung in einer Agentur für Germanistik und Sprachwissenschaft")
     assert degree_match(text, "ling")[0] == "other"
+
+
+@pytest.mark.parametrize("text, kind, firm", [
+    # nur diese Fächer
+    ("* Einschlägiger Hochschulabschluss in einem kommunikationswissenschaftlichen Bereich", "soft", ""),
+    ("* Formation supérieure Bac+3 en communication, vous justifiez idéalement d'une première expérience", "soft", ""),
+    ("* Sie verfügen über ein abgeschlossenes Hochschulstudium in Biologie, idealerweise auf Lehramt", "other", ""),
+    ("* Du hast ein abgeschlossenes Studium der Medizin oder einer naturwissenschaftlichen Fachrichtung, idealerweise mit Promotion", "other", ""),
+    # auch etwas Vergleichbares oder das Fach nur als Beispiel
+    ("* Abgeschlossenes Studium im Bereich Marketing, Kommunikation, Medienmanagement oder eine vergleichbare Qualifikation", "soft", "similar"),
+    ("* Bachelor's degree in Marketing, Business, or a related field", "other", "similar"),
+    ("* Du hast ein abgeschlossenes Studium (z. B. Marketing, Medien oder BWL)", "soft", "similar"),
+    ("* Titulación universitaria en Marketing, Publicidad, Comunicación, Periodismo, ADE o disciplinas afines", "soft", "similar"),
+    ("* Hbo-opleiding in marketing, communicatie of een vergelijkbare richting", "soft", "similar"),
+    # das Fach ist nur gewünscht
+    ("* Abgeschlossenes Studium, idealerweise in Kommunikationswissenschaften, PR, Marketing oder einem vergleichbaren Bereich", "soft", "wish"),
+    ("* Hochschulabschluss, vorzugsweise in den Bereichen Verwaltungswissenschaften oder Betriebswirtschaft", "other", "wish"),
+    ("* Idealerweise ein Studium im Bereich Marketing, Medien, Kommunikation, Design", "soft", "wish"),
+    ("* Master's degree, preferably in Business or Marketing", "other", "wish"),
+    ("* Hbo werk- en denkniveau, bij voorkeur in marketing, communicatie of commerciële economie", "soft", "wish"),
+    ("* Een opleiding in journalistiek, communicatie of marketing is mooi meegenomen, maar geen vereiste", "soft", "wish"),
+    ("* Une formation en sciences de l'éducation, ingénierie pédagogique ou communication est un plus", "soft", "wish"),
+    ("* Ein abgeschlossenes Hochschulstudium, am besten in Politik-, Wirtschafts- oder Kommunikationswissenschaften", "soft", "wish"),
+    # Es geht auch ohne Studium
+    ("* Abitur / abgeschlossene Ausbildung in einem Medienberuf / Studium im Bereich Medien", "soft", "similar"),
+    ("* Sie haben ein Studium im Bereich Kommunikation/Medien abgeschlossen oder haben einschlägige redaktionelle Erfahrung", "soft", "similar"),
+    # Das Volontariat dahinter ist ein anderer Punkt
+    ("* Du hast ein medizinisches Studium abgeschlossen und verfügst optimalerweise über ein abgeschlossenes journalistisches Volontariat", "other", ""),
+])
+def test_how_firmly_a_subject_is_asked(text, kind, firm):
+    found = degree_asked(text, "ling")
+    assert (found[0], found[2]) == (kind, firm)
+    assert degree_match(text, "ling") == found[:2]
+
+
+@pytest.mark.parametrize("text", [
+    "(Fach-)Hochschulstudium der Religionspädagogik oder Sozialpädagogik",
+    "Studium der Sozialen Arbeit, Sozialpädagogik oder Heilpädagogik",
+])
+def test_social_pedagogy_is_a_foreign_subject(text):
+    assert degree_match(text, "ling")[0] == "other"
+
+
+@pytest.mark.parametrize("text", [
+    "Je hebt hbo- of wo-werk- en denkniveau",
+    "Je beschikt over een bachelordiploma (of gelijkwaardig) en 3 jaar relevante ervaring",
+])
+def test_dutch_and_is_no_subject(text):
+    assert degree_match(text, "ling")[0] == "any"
+
+
+def test_teaching_and_research_is_what_the_university_does():
+    assert degree_match("Wir unterstützen die Universität in Forschung, Studium und Lehre sowie beim Transfer in Wirtschaft und Gesellschaft.", "ling")[0] == ""
+
+
+@pytest.mark.parametrize("text", [
+    "Abgeschlossenes Hochschulstudium in einem für die Tätigkeit relevanten Bereich",
+    "abgeschlossenes Hochschulstudium (Master oder Uni-Diplom) in einer für die Tätigkeiten relevanten Studienrichtung",
+])
+def test_a_relevant_subject_is_no_certain_subject(text):
+    assert degree_match(text, "ling")[0] == "any"
+
+
+def test_what_a_university_offers_is_not_asked():
+    assert degree_match("Das HPI bietet ein deutschlandweit einmaliges ingenieurwissenschaftliches Informatikstudium an.", "ling")[0] == ""
+    assert degree_match("Das Bildungsangebot umfasst derzeit einen Bachelor- sowie zwei Masterstudiengänge im Bereich Psychologie.", "ling")[0] == ""
+
+
+@pytest.mark.parametrize("text", [
+    # International Office der FOM und der Universität zu Lübeck, 30.12.2026
+    "Alle Bachelor- und Master-Abschlüsse der FOM sind sowohl staatlich als auch international anerkannt.",
+    "Abschluss, Evaluation und Pflege von Kooperationsverträgen sowie fachkundige Beratung von Hochschullehrenden",
+])
+def test_degrees_of_the_school_and_contracts_are_not_a_demand(text):
+    assert degree_match(text, "ling") == ("", "")
