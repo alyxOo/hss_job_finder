@@ -24,7 +24,7 @@ ANNOTATION_GERMAN = re.compile(r"\bgerman\b|\bdeutsch\w*|\bdach\b|deutschsprachi
 # Programmier-Aufgaben ("Coding Evaluation") und Entwicklerstellen gehören nicht dazu
 ANNOTATION_NOT = re.compile(r"coding|programm\w*|software|developer|entwickler|engineer(?!.*prompt)|\brust\b|python|java\b|"
                             r"brokerage|export|import|zoll|customs|versicherung|insurance|tarif\w*|freight|fracht|"
-                            r"medical|clinical|"
+                            r"medical|clinical|data\s+scientist|"
                             r"dozent\w*|ki[-\s]?berat\w*", I)  # Kurse über KI statt Arbeit an KI-Daten
 
 

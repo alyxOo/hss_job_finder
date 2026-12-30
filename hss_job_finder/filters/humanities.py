@@ -54,7 +54,7 @@ HUM_STRONG = [
     re.compile(r"geisteswissenschaft|(?<!technische )(?<!technischer )redakteur\w*|(?<!technische )redaktion\w*|\b(?:buch|kinderbuch|schulbuch|fach|musik|zeitungs|zeitschriften)?verlag(?!er)\w*|verlags\w*|\blektor(at|in|en|innen)?\b|"
                r"korrektor\w*|korrektorat|übersetzer\w*|übersetzung\w*|translator|dolmetsch\w*|kulturmanag\w*|"
                r"kulturvermittl\w*|museum\w*|museen|kurator\w*|curator|archivar\w*|bibliothek\w*|librarian|"
-               r"wissenschaftskommunikation|wissenschaftsmanag\w*|bildungsreferent\w*|germanist\w*|romanist\w*|"
+               r"wissenschaftskommunikation|wissenschaftsmanag\w*|(?<!aus)bildungsreferent\w*|germanist\w*|romanist\w*|"
                r"anglist\w*|philolog\w*|literaturwissenschaft\w*|kulturwissenschaft\w*|(?<!technical )\beditor(ial)?\b|"
                r"copy\s?editor|proofread\w*|content\s+(writer|editor)|"
                r"volontariat|volontär\w*|kunstvermittl\w*|provenienz\w*|kulturarbeit|museolog\w*|digital\s+humanities|"
@@ -94,7 +94,7 @@ HUM_OFFTOPIC = re.compile(r"vertrieb\w*|verkauf\w*|\bsales\b|gebäude\w*|hausmei
                           r"übersetz\w*|translat\w*|dolmetsch\w*|interpret(er|ing)\w*|proofread\w*|ausstellungsbau|messebau|"
                           # Durchsicht 30.12.2026: Haus, Wache und Verwaltung im Museum, Rechtspraktika in der Schweiz, Soziale Arbeit
                           r"reinigung\w*|vorarbeiter\w*|sicherheitsmitarbeit\w*|aufsichtspersonal|facility|haustechnik\w*|juristisch\w*|"
-                          r"sozialarbeit\w*|sozialpädagog\w*|büromanagement|pflegeschule|bibliotheksfachkraft|techniker\w*|kauf(?:frau|mann|leute)\w*|designer\w*|mediengestalt\w*", I)
+                          r"sozialarbeit\w*|sozialpädagog\w*|büromanagement|pflegeschule|bibliotheksfachkraft|techniker\w*|kauf(?:frau|mann|leute)\w*|designer\w*|mediengestalt\w*|naturwissenschaft\w*|sozialrecht\w*|abrechnung\w*|payroll", I)
 # Hochschulen nennen das Fach oft nur als Fakultät neben der Stelle: "Koordination der Forschungsgruppe ..." an der Fakultät für
 # Geisteswissenschaften (Uni Hamburg, 28.12.2026)
 HUM_FACULTY = re.compile(r"\b(?:fakultät|fachbereich|fb\s?\d+|faculty|department|institut|seminar)\b[^.;|]{0,40}?\b(?:geisteswissenschaft|sprach(?:en|wiss)|literatur|"

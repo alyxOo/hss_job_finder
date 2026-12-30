@@ -14,7 +14,7 @@ LANGUAGE_DEPARTMENT = (r"(?:fachbereichs|programmbereichs|fachgebiets)leit\w*[^.
 LEARNING_ENGINEER = (r"(?:ing[ée]nieure?|concept(?:eur|rice))s?\s+p[ée]dagogiques?|ing[ée]nierie\s+p[ée]dagogique|"
                      r"ing[ée]nieure?s?\s+(?:pour\s+l['’]enseignement\s+num[ée]rique|en\s+p[ée]dagogie)")
 EDUCATION_TITLE = re.compile(
-    r"(?:jugend)?bildungsreferent\w*|referent\w*\s+(?:\(\S+\)\s+)?(?:für\s+(?:die\s+)?)?(?:berufs|erwachsenen|weiter|fort|"
+    r"(?<!aus)bildungsreferent\w*|referent\w*\s+(?:\(\S+\)\s+)?(?:für\s+(?:die\s+)?)?(?:berufs|erwachsenen|weiter|fort|"
     r"politische[rn]?\s+|jugend|kulturelle[rn]?\s+)?bildung\w*|erwachsenenbildung|weiterbildungs(?:referent|manag|koordinat)\w*|"
     r"(?<!aus)bildungs(?:koordinat|manag|projekt)\w*|dozent\w*\s+(?:\(\S+\)\s+)?(?:in\s+der\s+)?erwachsenenbildung|"
     r"\be-?learning\b|instructional\s+design\w*|" + LEARNING_ENGINEER + r"|learning\s+technologist|educationalist|"
@@ -59,7 +59,7 @@ EDUCATION_NOT = re.compile(r"azubi|\bsenior\b|\bsr\b\.?|\bhead\b|leitung|leiter\
                            r"kundenbetreu\w*|au(?:ß|ss)endienst\w*|umschulung\w*|\bedv\b|\bdatev\b|\blager\w*|\bbahn(?:betrieb|verkehr)?\b|"
                            # Lehrpläne für ein fremdes Fach verlangen dieses Fach
                            r"cyber\w*|\bdr(?:one|ohne)\w*|data\s+science|\blaw\b|legal|nursing|accounting|finance|mathemat\w*|physics|chemistry|"
-                           r"naturwissenschaft\w*|sozialrecht\w*|lab\s+management|power\s+platform|copilot|\bretail\b|\bgrades?\s+\d|labour\s+council", I)
+                           r"naturwissenschaft\w*|sozialrecht\w*|lab\s+management|power\s+platform|copilot|\bretail\b|\bgrades?\s+\d|\beld\b|labour\s+council", I)
 
 
 # Programmplanung an Volkshochschulen, bei Bildungsträgern und in Kulturhäusern, nicht in der Produktion. Ohne

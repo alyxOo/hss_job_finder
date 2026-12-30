@@ -125,7 +125,7 @@ GEO_NOT = re.compile(
     r"qualitäts\w*|geschäftsprozess\w*|"
     r"netzdokumentation|\bcad\b|bauzeichner\w*|"
     # Kontrolle und Auskunft im Nahverkehr (Durchsicht 30.12.2026)
-    r"fahrausweis\w*|sicherheitsmitarbeit\w*|hundeführ\w*|kundenbetreu\w*", I)
+    r"niederlassungsleit\w*|liegenschaftsmanag\w*|fahrausweis\w*|sicherheitsmitarbeit\w*|hundeführ\w*|kundenbetreu\w*", I)
 # Technik- und Baustellen: verlangen meist ein Ingenieur- oder Architekturstudium. Sie bleiben, wenn der Titel
 # zugleich Geographie oder Stadt-, Raum- oder Regionalplanung nennt ("Stadtplaner*in / Architekt*in").
 GEO_TECHNICAL = re.compile(r"ingenieur\w*|engineer\w*|techniker\w*|architekt\w*|architect\w*|vermessung\w*|geomatiker\w*|"

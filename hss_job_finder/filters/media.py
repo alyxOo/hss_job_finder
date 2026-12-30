@@ -57,7 +57,9 @@ MEDIA_NOT = re.compile(r"\bsenior\b|\bhead\s+of|\bglobal\s+head\b|\bvp\b|vice\s+
                        # Durchsicht 30.12.2026: Technik, Druck und Lager mit "Kommunikation" oder "Presse" im Titel
                        r"techniker\w*|technische[nr]?\s+mitarbeit\w*|lagerlogistik|sicherheitssystem\w*|kommunikationslösung\w*|remarketing|"
                        r"op[ée]rateur\w*|anlagenführ\w*|\bnipt\b|\blector\b|quantitative|servicedesk|system\s+architect|"
-                       r"bürokommunikation|kauf(?:frau|mann|leute)\w*|telefonmarketing|call-?\s?center\w*|kommunikationsdesign\w*", I)
+                       r"sommerakademie|b(?:ü|ue)rokommunikation|kauf(?:frau|mann|leute)\w*|telefonmarketing|call-?\s?center\w*|kommunikationsdesign\w*|"
+                       # Frankreich: Vertrieb, "confirmé" heißt mit mehreren Jahren Erfahrung
+                       r"\b(?:assistante?|attachée?|chargée?)\s+commerciale?\b|responsable\s+e-?commerce|\bsetter\b|\bconfirmée?s?\b", I)
 # Andere Berufe mit "Marketing" oder "Social Media" im Titel (Durchsicht 30.12.2026, 1381 Stellen gelesen): Werbebudgets und Wachstum,
 # Produkte, Kundendaten und Vertrieb, Influencer, Messen und Events. Wer daneben Inhalte, Texte oder Pressearbeit nennt, bleibt.
 OTHER_MARKETING = re.compile(

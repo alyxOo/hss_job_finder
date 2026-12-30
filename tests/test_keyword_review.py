@@ -58,8 +58,10 @@ def test_communication_titles_are_marketing(title):
     "Maschinen- und Anlagenführer automatische Pressen (m/w/d)", "Programmamedewerker nipt seo", "Techniker Satellitenkommunikation (m/w/d)",
     "Fachkraft für Lagerlogistik (m/w/d) Kommunikations- und Sicherheitssysteme", "Technischen Mitarbeiter IT-Remarketing (m/w/d)",
     "Produktmanager Kommunikationslösungen (all genders)", "Lector Digital Marketing", "Community Manager (H/F) – Alternance",
+    "Assistant(e) Commercial(e) et Communication – Antiquités & Objets d'Art", "Attaché/e commercial/e et chargé/e de communication",
+    "Responsable E-commerce & Marketing Digital – Multimarques (H/F)", "Setter Instagram / Community Manager confirmé (H/F)",
     # bringen die neuen Suchbegriffe "Kommunikation" und "Medienwissenschaft" mit
-    "Kauffrau/-mann für Bürokommunikation", "Fachkraft für Bürokommunikation (m|w|d) - Teil- Vollzeit", "Kaufmann/-frau für Marketingkommunikation",
+    "Bueroangestellte/r (Buerokommunikation), Teilzeit", "Kauffrau/-mann für Bürokommunikation", "Fachkraft für Bürokommunikation (m|w|d) - Teil- Vollzeit", "Kaufmann/-frau für Marketingkommunikation",
     "Personen m/w/d mit Kenntnissen in Bürokommunikation / Dateneingabe", "Mitarbeiter/in im Telefonmarketing in Voll- oder Teilzeit (m/w/d) (Callcenteragent/in)",
     "PreMaster Programm - Kommunikationsdesign", "DHBW - BWL - Marketing Management (m/w/d) 2027", "System Architect Sichere Kommunikation (m/w/d)"])
 def test_other_professions_are_not_marketing(title):
@@ -74,7 +76,8 @@ def test_editorial_titles_are_found(title):
 
 @pytest.mark.parametrize("title", ["Video Editor (m/w/d)", "Stagiair Promo editor", "Stage Audio Editor - 6 mesi", "Rédacteur zone Afrique et Océan Indien (F/H)",
                                    "Assistant marchés publics/rédacteur - Cellule des marchés F/H", "CLERC RÉDACTEUR DE CONSTATS (H/F)",
-                                   "Rédacteur de réponses aux appels d'offres publics F/H", "Maschinenbautechniker, Techniker - Redaktion (m/w/d)"])
+                                   "Rédacteur de réponses aux appels d'offres publics F/H", "Maschinenbautechniker, Techniker - Redaktion (m/w/d)",
+                                   "33. Sommerakademie für Deutsch sprechende Journalistinnen und Journalisten aus Mittel- und Osteuropa"])
 def test_other_writers_are_not_editorial(title):
     assert "editorial" not in areas(title)
 
@@ -188,6 +191,19 @@ def test_designers_are_not_editors_or_teachers():
         assert "humanities" not in areas(title), title
     assert "education" not in areas("Grafikdesigner (w/m/d) für digitale Lernmedien und E-Learning mit Schwerpunkt KI-Workflows")
     assert "education" in areas("Medienpädagoge / Digital Learning Designer (m/w/d)")
+
+
+def test_education_jobs_for_another_subject_are_not_humanities_either():
+    for title in ("Bildungsreferent*in (m/w/d) Naturwissenschaften/Pädagogik", "Bildungsreferent:in als Experte/in für das Sozialrecht (m/w/d)", "ELD Curriculum Reviewer"):
+        assert not areas(title), title
+
+
+def test_titles_from_the_first_run_with_the_new_terms():
+    assert "annotation" not in areas("Senior Data Scientist (Senior Prozess- und Qualitätsmanager:in) m/w/d – AI Evaluation")
+    assert "humanities" not in areas("Teamleiter (m/w/d) - Abrechnungsprüfung Hilfsmittel", description="Abgeschlossenes Studium der Geisteswissenschaften")
+    assert not areas("Assistenz (m/w/d) Planung und Budget & Ausbildungsreferent")
+    for title in ("Niederlassungsleiter Berlin Standortentwicklung (m/w/d)", "Leiter Liegenschaftsmanagement & Standortentwicklung (m/w/d)"):
+        assert not areas(title, place="Berlin", field="geo"), title
 
 
 def test_gender_forms_do_not_hide_a_title():
