@@ -20,11 +20,11 @@ SENTENCE_STOP = re.compile(r"(?<!\bggf)(?<!\bbzw)(?<!\bca)(?<!\bevtl)(?<!\binkl)
 SOFT = re.compile(r"von vorteil|wünschenswert|erwünscht|idealerweise|gerne gesehen|ein plus|vorteilhaft|nicht\s+(zwingend|unbedingt)|"
                   r"\bggf\.?|gegebenenfalls|falls\s+vorhanden|sofern\s+vorhanden|if\s+applicable|if\s+available|\boptional\b|"
                   r"kein(e)?\s+(muss|voraussetzung)|bereitschaft|zu\s+erwerben|nachzuholen|bevorzugt\s+mit\b|gerne\s+(?:auch\s+)?mit\b|desirable|preferred|preferably|an advantage|a plus|\bideally\b|"
-                  r"not\s+(required|necessary|essential)|willing(ness)? to|"
+                  r"not\s+(required|necessary|essential|mandatory|obligatory|needed)|willing(ness)? to|"
                   r"\bun\s+(?:plus|atout)\b|souhait(?:é|able)\w*|appréci(?:é|able)\w*|\bidéalement\b|de\s+préférence|"
                   r"\been\s+(?:pré|pluspunt|voordeel)\b|wenselijk|meriterande|önskvärt|auspicabil\w*|preferibil\w*|valorable|mile\s+widzian\w*", I)
 # Weitere Wunschwörter. Sie stehen nicht in SOFT, weil sie dort auch die älteren Regeln (Master, Lehramt) abschwächen würden
-WISH = re.compile(rf"{SOFT.pattern}|optimalerweise|bestenfalls|im\s+idealfall|am\s+besten|\bbevorzugt\b|\bmöglichst\b|nach\s+möglichkeit|vorzugsweise|\bgerne?\b|"
+WISH = re.compile(rf"{SOFT.pattern}|\bein\s+(?:\w+\s+)?plus\b|optimalerweise|bestenfalls|im\s+idealfall|am\s+besten|\bbevorzugt\b|\bmöglichst\b|nach\s+möglichkeit|vorzugsweise|\bgerne?\b|"
                   r"willkommen|hilfreich|förderlich|nice[\s-]to[\s-]have|\bbonus\b|wäre\w*\s+(?:schön|toll|super|gut|klasse)|rund(?:en|et)\s+(?:ihr|dein|das)\s+profil|"
                   r"nicht\s+(?:erforderlich|nötig|notwendig|voraussetzung)|\b(?:advantage|asset|appreciated|welcome|beneficial|helpful)\b|\bvantaggio\b|recommand[ée]\w*|serait|\bse\s+valorar[áa]|\bplus\s*$|\bmooi\s+meegenomen|gradit\w+|\bliefst\b|bij\s+voorkeur|\boptimal\s+mit\b|\bidealmente\b|\bpreferi\w+mente\b|\bpossibilmente\b", I)
 
@@ -208,14 +208,16 @@ def wished(part: str, start: int, end: int) -> bool:
     if not late:
         return False
     other = OTHER_DEMAND.search(part, end, late.start())
+    if not other or "," not in part[end:other.start()] and other.group(0).lower() in part[start:end].lower():
+        return True  # "Lehrerfahrung: Du hast bereits Erfahrung in Integrationskursen (bevorzugt)" nennt dieselbe Anforderung zweimal
     # "Erfahrung in A und Kenntnisse in B, C und D wären wünschenswert": Der Wunsch gilt für alles, was "und" verbindet
-    return not other or bool(LINKED.fullmatch(part[end:other.start()])) and not re.search(rf"\b{VERBS}\b", part[:start], I)
+    return bool(LINKED.fullmatch(part[end:other.start()])) and not re.search(rf"\b{VERBS}\b", part[:start], I)
 
 
 # nicht "Marketing- oder Kommunikationsprojekte"
 OR = re.compile(r"(?<!-\s)\boder\b|(?<!-\s)\bbzw\b|\bbeziehungsweise\b|\balternativ\w*|\bor\b|\bou\b|\bo\b(?=\s+[a-z])|\bof\b(?=\s+(?:een|vergelijk))|/", I)
 AND = re.compile(r"\bsowie\b|\bund\b(?!\s*/\s*oder)|\band\b(?!\s*/\s*or)|\bet\b|\binklusive\b|\bzusätzlich\b|\s\+\s|\b(?:combined|together|verbunden|gepaart|kombiniert)\s+(?:with|mit)\b|\bmit\s+(?=(?:abgeschlossene|anschließende|zusätzliche|\w*volontariat))|"
-                 r"\b(?:mit|with|avec|con|met)\s+(?:[\w-]+\s+){0,3}$", I)
+                 r"(?<!\boder\s)(?<!\bor\s)\b(?:mit|with|avec|con|met)\s+(?:[\w-]+\s+){0,3}$", I)
 
 
 def _connector(text: str, last: bool) -> str:
@@ -239,7 +241,8 @@ def instead(part: str, start: int, end: int, other: re.Pattern) -> bool:
         if AN_EXAMPLE_OF_IT.search(part[first_ends:second_starts]):
             return True
         # Zwischen beiden zählt das Bindewort, das direkt vor dem zweiten steht. In einer Aufzählung mit Kommas zählt das nächste dahinter
-        between = part[first_ends:second_starts].rsplit(",", 1)
+        # "Qualifikation (DaF oder Germanistik) Unterrichtserfahrung": Das "oder" in der Klammer verbindet die beiden nicht
+        between = re.sub(r"\([^()]*\)", " ", part[first_ends:second_starts]).rsplit(",", 1)
         word = _connector(between[-1], last=True)
         if not word and len(between) > 1 and len(between[-1].split()) <= 4 and not re.search(VERBS, between[-1], I):
             word = _connector(part[second_ends:second_ends + 90], last=False)

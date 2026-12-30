@@ -28,7 +28,10 @@ _YEARS = (rf"(?<![\w.,])(?P<n>{_NUMBER})\s*(?:\+|plus\b|(?:-|–|/|bis|to|or|ode
 _WORK = r"(?:\b\w*(?<!lebens)(?<!auslands)erfahrung\w*|\b\w*praxis\b|\b(?:unterrichts|lehr|berufs)tätigkeit\b|\b(?:praktische|berufliche)\w?\s+tätigkeit\b|\bexperience\b|\bexpérience\w*|\bexperiencia\w*|\besperienz\w*|\b\w*ervaring\b|\bexperiência\w*)"
 YEARS_FIRST = re.compile(rf"{_YEARS},?\s*(?:[\w'’/().-]+\s+){{0,6}}?(?:d['’])?{_WORK}", I)
 YEARS_AFTER = re.compile(rf"{_WORK}\W+(?:[\w'’/.-]+\W+){{0,5}}?{_YEARS}(?!\s+(?:alt|old|befrist|garanti|warrant|contract))", I)
-YEARS_LISTED = re.compile(r":\s*(?P<n>\d{1,2})\s*\+?\s*years?\s*\(required\)", I)  # Fragenliste bei Indeed: "Digital marketing: 2 years (Required)"
+# Fragenliste bei Indeed: "Digital marketing: 2 years (Required)", "Lehrer: 1 Jahr (Erforderlich)"
+YEARS_LISTED = re.compile(r":\s*(?P<n>\d{1,2})\s*\+?\s*(?:years?|jahre?|ans?|años?|ann[io]|jaar|anos?)\s*\((?:required|erforderlich|requise?|obligatorio|obbligatorio|vereist|obrigatório)\)", I)
+# "Berufserfahrung:" über dieser Liste ist nur ihre Überschrift
+LABEL = re.compile(r"^[\s*_#]*(?:(?:berufs|unterrichts)?erfahrung(?:en)?|(?:work\s+)?experience|expérience|experiencia|esperienza|(?:werk)?ervaring|experiência)[\s*_]*:[\s*_]*$", I | re.M)
 YEARS_AS = re.compile(rf"\b(?:min(?:imum|\.)?(?:\s+of)?|at\s+least|mind(?:estens|\.))\s*{_YEARS}\s+(?:as|als)\s+(?:an?\s+|eine?\s+)?\w", I)  # "Min. 3 years as German Teacher"
 MAX_YEARS_ASKED = 10
 
@@ -36,6 +39,7 @@ NONE_NEEDED = re.compile(
     r"(berufs|unterrichts|lehr)?erfahrung\w*\s+(?:ist\s+|sind\s+|müssen\s+sie\s+)?(?:dafür\s+|hier\s+)?(nicht|keine)\s*(unbedingt|zwingend)?|"
     r"keine\s+(unterrichts|berufs)?erfahrung\s+(nötig|notwendig|erforderlich)|ohne\s+(unterrichts|berufs)?erfahrung|"
     r"\bno\s+(?:[\w-]+\s+){0,4}?experience\s+(?:(?:in|with|of|as)\s+(?:[\w-]+\s+){1,7}?)?(?:is\s+)?(?:required|necessary|needed)|\bwithout\s+(?:any\s+)?(?:prior\s+|previous\s+)?experience|\banche\s+senza\s+esperienza|\bnon\s+(?:serv(?:e|ono)|occorr(?:e|ono)|è\s+(?:richiesta|necessaria))\s+(?:\w+\s+){0,2}esperienza|\bmême\s+sans\s+expérience|"
+    r"\bberufs(?:einsteiger|anfänger)\W?\w*\s+(?:sind\s+)?(?:(?:auch|ebenfalls|ebenso|herzlich|gerne|ausdrücklich)\s+){0,4}willkommen|"
     r"\bsin\s+experiencia\b|\bgeen\s+ervaring\s+(?:nodig|vereist)|quereinst", I)
 MANY_YEARS = re.compile(
     rf"\b(?:mehrjährig|langjährig|umfangreich|umfassend|tiefgreifend)\w*\s+(?:[\w(),/-]+\s+){{0,5}}?{_WORK}|\bmehrere\s+jahre\s+(?:[\w-]+\s+){{0,4}}?{_WORK}|"
@@ -67,14 +71,16 @@ OFFERED = re.compile(r"\bsamm(?:eln|elst|le)\b|\bmöcht(?:en|est)\b|\bweiter(?:z
                      r"\b(?:einstufung|eingruppierung)\b|\bvielfalt\s+(?:in|an|von|unserer)\b|\banerkennung\s+(?:\w+\s+){0,2}\w*erfahrung|"
                      r"\büberzahlung|\bsalary\b|\bcompensation\b|\bdepend\w*|\bcommensurate|\bbased\s+on\s+(?:your\s+)?experience|\blernst?\b|\blearn\b|\bbuild\s+your\b|\byou\s+will\b|\byou['’]ll\b|\bprofitier\w*|"
                      r"\bsalaire|\brémunération|\bselon\s+(?:profil|expérience)|\bsegún\b|\ba\s+seconda\b|\bafhankelijk", I)
-OTHER_WAY = re.compile(rf"{STUDY.pattern}|\bbac\s?\+|\bformation\b|\blaurea\w*|\blicenciatura\b|\btitulación\b|\b\w*opleiding\b|\bausbildung\b|\bvolontariat\b|\bqualification\b|\bdiploma\b|\bstudi(?:um|erende)\b", I)
+OTHER_WAY = re.compile(rf"{STUDY.pattern}|\bbac\s?\+|\bformation\b|\blaurea\w*|\blicenciatura\b|\btitulación\b|\b\w*opleiding\b|\bausbildung\b|\bvolontariat\b|\b\w*qualifi[kc]ation\b|\b(?:fort|weiter)bildung\w*\s+(?:im\s+|in\s+)?(?:da[fz]|deutsch|sprach)|\bdiploma\b|\bstudi(?:um|erende)\b", I)
 
 
 WITH_A_DEGREE = re.compile(r"(?:studium|abschluss|degree)\b[^.;]*\s(?:mit|und|sowie|with|and)\s+(?:[\w-]+\s+){0,2}$", I)
 
 
 # "Sie haben bereits Erfahrungen in ... sammeln können" ist verlangt, "die Chance, Erfahrungen zu sammeln" angeboten
-NEGATED = re.compile(r"\b(?:no|without|keine?n?|ohne)\s+(?:\w+\s+){0,2}$", I)
+# "no prior experience", "ob du bereits Unterrichtserfahrung hast", "How many years", Angaben für den Lebenslauf und der Weg ohne passendes Studium
+NEGATED = re.compile(r"\b(?:no|without|keine?n?|ohne)\s+(?:\w+\s+){0,2}$|\bob\s+(?:du|sie|ihr)\s+(?:\w+\s+){0,3}$|\bhow\s+(?:$|(?:many|much|long)\b[^.]*$)|\b(?:cv|curriculum\s+vitae|résumé|lebenslauf)\b[^.]*$|"
+                     r"\bohne\s+(?:[\w-]+\s+){0,3}\w*studium\b[^.]*$|\bbei\s+(?:einem\s+)?nicht\s[^.]*$", I)
 ALREADY = re.compile(r"\bbereits\b.*\bsammeln\s+können\b", I)
 
 
@@ -103,7 +109,7 @@ def _years(part: str) -> tuple[int, re.Match] | None:
 
 def experience_found(text: str) -> tuple[str, str]:
     """Schlagwort und Textstelle der verlangten Erfahrung, ("", "") ohne Angabe."""
-    sentences = parts(demanded(text))
+    sentences = parts(LABEL.sub("", demanded(text)))
     for part in sentences:
         if hit := _years(part):
             return f"{hit[0]} Jahr{'e' if hit[0] > 1 else ''} Erfahrung", proof(part, hit[1].start(), hit[1].end())

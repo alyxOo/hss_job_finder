@@ -282,6 +282,13 @@ def test_graphics_and_advertising_tools():
     ("Als Berufserfahrene:r unterstützt du deine Kolleg:innen mit deinem langjährigen Know-how und deiner Expertise.", "mehrjährige Erfahrung"),
     ("* Sie haben bereits redaktionelle Erfahrungen bei der Erstellung von Print- und Digitalmaterialien in einem Verlag für Bildungsmedien sammeln können.", "Erfahrung im Arbeitsgebiet"),
     ("Non serve esperienza pregressa nel settore: ti formiamo sul campo!", "keine Erfahrung nötig"),
+    ("* Erfahrung in Integrationskursen nach IntV (Berufseinsteiger sind auch herzlich willkommen)", "keine Erfahrung nötig"),
+    # Fragenliste bei Indeed
+    ("Berufserfahrung:\n\n* Lehrer: 2 Jahre (Erforderlich)\n* Pädagogik: 1 Jahr (Wünschenswert)", "2 Jahre Erfahrung"),
+    ("Expérience:\n\n* Enseignement: 1 an (Requis)", "1 Jahr Erfahrung"),
+    ("* Berufserfahrung\n* Interkulturelle Kompetenz", "Berufserfahrung"),
+    ("einschlägige Qualifikation (DaF/DaZ oder Germanistik) Unterrichtserfahrung im DaF/DaZ-Bereich Freude an der Arbeit mit heterogenen Lerngruppen", "Unterrichtserfahrung"),
+    ("* Einschlägige Qualifikation und praktische Berufserfahrung im Bereich Deutsch als Zweitsprache", "Berufserfahrung"),
     ("* Sie können eine mindestens dreijährige, einschlägige berufliche Praxis vorweisen", "3 Jahre Erfahrung"),
     ("* Sie haben neben einer pädagogischen Grundqualifikation bereits Erfahrung in der Anleitung von Auszubildenden gesammelt", "Erfahrung im Arbeitsgebiet"),
 ])
@@ -321,6 +328,19 @@ def test_experience_asked(text, found):
     "* Erfahrung mit Content-Management-Systemen",
     "Als Berufseinsteiger:in oder Berufserfahrene:r unterstützt du deine Kolleg:innen mit deinem Know-how und deiner Expertise.",
     "Ein eigenständiger Engineering-Dienstleister mit langjähriger Expertise",
+    "Berufserfahrung:\n\n* Lehrer: 1 Jahr (Wünschenswert)\n* Unterrichten: 1 Jahr (Wünschenswert)",
+    # ein anderer Weg, den ein Studium oder ein DaF-Zertifikat eröffnet
+    "* Auch Personen ohne sprachwissenschaftliches Studium, jedoch mit fundierter Unterrichtserfahrung in der Alphabetisierung, sind willkommen",
+    "* bei einem nicht einschlägig sprachverwandten Fach ist zusätzlich mehrjährige Lehrerfahrung im DaF-Bereich notwendig",
+    "* Qualifikation oder Unterrichtserfahrung in Deutsch als Fremdsprache (DaF) oder Deutsch als Zweitsprache (DaZ)",
+    "* mit philologischem Hochschulstudium und mit einer Fortbildung im DaF/DaZ-Bereich mind. 80 UE oder mit nachgewiesener Sprachlehrererfahrung über mind. 200 UE",
+    # Frage, Unterlagen, Wunsch
+    "Schreib uns gerne kurz, welche Klassenstufen für dich infrage kommen und ob du bereits Unterrichtserfahrung hast.",
+    "How many years of language teaching experience do you have?",
+    "Interested candidates are requested to submit their updated CV, mentioning their German language proficiency, teaching experience, and availability.",
+    "* Previous experience teaching children is not mandatory",
+    "* Ein großes Plus: eigene Unterrichtserfahrung in DaF/DaZ und Kenntnis der BAMF-Berufssprachkurse",
+    "* Lehrerfahrung: Du hast bereits Erfahrung in Integrationskursen, Berufssprachkursen oder anderen Deutschkursen (bevorzugt)",
     # über den Träger, das Team, die Schülerschaft oder die Einstufung (30.12.2026)
     "Die tatsächliche Einstufung erfolgt gemäß der Qualifikation und Berufserfahrung",
     "Unser Miteinander ist geprägt von der Vielfalt in Qualifikation, Berufserfahrung und kultureller Herkunft unserer Mitarbeiter/-innen",
