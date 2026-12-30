@@ -4,7 +4,7 @@ import json
 
 import pandas as pd
 
-from hss_job_finder import check_pages, cli, duplicates
+from hss_job_finder import check_pages, cli, duplicates, terms
 from hss_job_finder.model import Job
 from hss_job_finder.sources import arbeitsagentur, indeed
 
@@ -54,13 +54,36 @@ def test_the_review_lists_all_hits_and_whether_they_made_it(tmp_path):
     assert json.loads(gzip.open(tmp_path / "review.jsonl.gz", "rt", encoding="utf-8").readline())["found_by"] == ["x"]
 
 
+def test_general_words_are_only_searched_at_home(monkeypatch):
+    """ "Bildung" oder "Referent" bringen bundesweit tausende Anzeigen, rund um den eigenen Ort lohnen sie sich (search_terms_home)."""
+    words = {"search_terms": ["Redakteur"], "search_terms_home": ["Bildung"]}
+    net = Answers(*map(str, range(100)))  # volle Seite: die bundesweite Suche ist nicht vollständig, die Orte kommen noch einmal dran
+    arbeitsagentur.search(net, {**words, "offer_types": [1], "max_pages": 1, "locations": [{"where": "Stuttgart", "radius": 50}, {"where": "Berlin", "radius": 50}, {}]})
+    places = lambda term: sorted(p.get("wo", "") for p in net.asked if p["was"] == term)
+    assert places("Bildung") == ["Stuttgart"] and places("Redakteur") == ["", "Berlin", "Stuttgart"]
+    asked = []
+    monkeypatch.setattr(indeed, "_jobspy", lambda: lambda **q: asked.append((q["search_term"], q.get("location") or q["country_indeed"])) or pd.DataFrame())
+    indeed.search({**words, "location": "Stuttgart", "more_locations": [{"where": "Berlin"}], "remote": False, "daf": False,
+                   "countries_abroad": ["Austria"], "search_terms_english": [], "terms_by_language": {"de": ["Redakteur"]}})
+    assert [where for term, where in asked if term == "Bildung"] == ["Stuttgart"]
+    assert {where for term, where in asked if term == "Redakteur"} == {"Stuttgart", "Berlin", "Deutschland", "Austria"}
+
+
+def test_the_search_for_the_other_field_leaves_them_out():
+    q = {name: {"search_terms_home": ["Bildung"], "search_terms_geo_urban": ["Stadtplanung"]} for name in ("arbeitsagentur", "indeed")}
+    for name in q:
+        c = terms.geo_terms(name, q, ["geo_urban"])
+        assert c["search_terms_home"] == [] and "Stadtplanung" in c["search_terms"]
+        assert terms.source_terms(name, q, ["education"], [])["search_terms_home"] == ["Bildung"]
+
+
 def test_new_terms_can_be_tried_out(monkeypatch):
     seen = []
-    monkeypatch.setattr(arbeitsagentur, "search", lambda net, c: seen.append(("AA", c["search_terms"], c["locations"])) or [
+    monkeypatch.setattr(arbeitsagentur, "search", lambda net, c: seen.append(("AA", c["search_terms"] + c["search_terms_home"], c["locations"])) or [
         Job(source="Arbeitsagentur", title="Kursleitung Deutsch als Fremdsprache", url="https://a", place="Bonn"),
         Job(source="Arbeitsagentur", title="Kursleitung Yoga", url="https://b", place="Bonn")])
-    monkeypatch.setattr(indeed, "search", lambda c: seen.append(("Indeed", c["search_terms"], c["location"], c["abroad"] and c["countries_abroad"])) or ([], []))
-    cfg = {"areas": ["daf"], "sources": {"arbeitsagentur": {"days": 30}, "indeed": {}}}
+    monkeypatch.setattr(indeed, "search", lambda c: seen.append(("Indeed", c["search_terms"] + c["search_terms_home"], c["location"], c["abroad"] and c["countries_abroad"])) or ([], []))
+    cfg = {"areas": ["daf"], "sources": {"arbeitsagentur": {"days": 30, "search_terms_home": ["Bildung"]}, "indeed": {"search_terms_home": ["Bildung"]}}}
     lines = list(check_pages.try_terms("Kursleitung; Trainer @Berlin; docent Duits @Netherlands", None, cfg))
     assert seen[:4] == [("AA", ["Kursleitung"], [{}]), ("Indeed", ["Kursleitung"], "", False),
                         ("AA", ["Trainer"], [{"where": "Berlin", "radius": 50}]), ("Indeed", ["Trainer"], "Berlin", False)]

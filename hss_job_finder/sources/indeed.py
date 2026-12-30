@@ -133,7 +133,9 @@ def search(cfg: dict) -> tuple[list[Job], list[str]]:
         if cfg.get("nationwide", True) and home != "Deutschland":
             spots.append(("Deutschland", radius, local_terms))
         for where, distance, skipped in spots:
-            for term in cfg.get("search_terms") or GERMAN_TERMS:
+            # Allgemeine Wörter ("Bildung", "Referent") nur am eigenen Ort
+            general = cfg.get("search_terms_home") or [] if where == home else []
+            for term in dict.fromkeys([*(cfg.get("search_terms") or GERMAN_TERMS), *general]):
                 if term in skipped:
                     continue
                 try:

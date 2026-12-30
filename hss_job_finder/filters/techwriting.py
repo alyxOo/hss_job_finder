@@ -14,14 +14,18 @@ TECHWRITING_TITLE = re.compile(
     r"redakt\w*[^.]{0,30}\btechnische\w*\s+dokumentation|technische[rn]?\s+schreiber\w*|"
     r"(?:mitarbeiter|sachbearbeiter|spezialist|experte|referent|fachkraft)\w*\s+(?:\(\S+\)\s+)?(?:in\s+der\s+|für\s+(?:die\s+)?|der\s+)?"
     r"technische\w*\s+(?:dokumentation|kommunikation|redaktion)|information\s+developer|documentation\s+(?:specialist|writer)|"
+    # Durchsicht 30.12.2026: Koordination, Anführungszeichen und Bindestrich vor dem Fach, Schweiz und Frankreich
+    r"(?:mitarbeiter|sachbearbeiter|spezialist|expert|referent|fachkraft|koordinator|assistent)\w*[^.|]{0,25}?\btechnische\w*\W{1,3}(?:dokumentation|redaktion)|"
+    r"technische[rn]?\s+dokumentations(?:fachkraft|spezialist|mitarbeit)\w*|^\W*technische\s+dokumentation\W*$|technik-?\s?redakt\w*|\btech\s+writer|"
+    r"\b(?:stage|stagiaire)\s+documentation\s+technique|"
     r"technische[rn]?\s+kommunikation|r[ée]dact(?:eur|rice)\w*\s+techniques?|redactor\w*(?:/a)?\s+t\S{0,4}cnic\w*|"
     r"r[ée]dact(?:eur|rice)\w*\s+(?:de\s+la\s+|de\s+)?(?:documentation\s+technique|manuels?\b|service\s+bulletin)|"
     # Stellentitel aus dem Raum Stuttgart (StepStone, 19.12.2026): Thales, BITZER
     r"technical\s+publications?\s+(?:engineer|specialist|author|editor)|technical\s+content\s+(?:editor|writer|specialist)", I)
 # Ausbildungen, Studierendenstellen und Ingenieursstellen mit Dokumentationsanteil gehören nicht dazu
-TECHWRITING_NOT = re.compile(r"werkstudent|praktik|praxissemester|abschlussarbeit|thesis|duales?\s+studium|ausbildung\s+zu|"
+TECHWRITING_NOT = re.compile(r"abschlussarbeit|thesis|duales?\s+studium|ausbildung\s+zu|"
                              r"\bsenior\b|\blead\b|head\s+of|team\s+leader|director|redaktionsleit\w*|"
-                             r"auszubildende|azubi|ingenieur|(?<!publication )(?<!publications )engineer\b|techniker|konstrukteur|clinical|clinician|medical|klinisch|pflege", I)
+                             r"auszubildende|azubi|ing[ée]nieur|(?<!publication )(?<!publications )engineer\b|techniker|konstrukteur|clinical|clinician|medical|klinisch|pflege", I)
 TECH_FIELD = re.compile(
     r"maschinenbau\w*|elektrotechnik\w*|ingenieur(?!dienst|büro|gesellschaft|leistung|unternehmen)\w*|mechatronik\w*|\btechniker\w*|verfahrenstechnik|fahrzeugtechnik|"
     r"luft-\s*und\s*raumfahrt\w*|informatik\w*|naturwissenschaft\w*|\bmint\b|elektroniker\w*|mechaniker\w*|\bmeister\w*|"

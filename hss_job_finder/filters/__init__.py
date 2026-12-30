@@ -25,6 +25,7 @@ from .base import (  # noqa: F401
     LANGUAGE_COURSE,
     LINGUISTICS_EVENT,
     NOT_A_JOB,
+    plain_title,
     TEACHER_SERVICE,
     VOLUNTEER,
     VOLUNTEER_STAFF,
@@ -71,6 +72,7 @@ from .linguistics import (  # noqa: F401
     LANGUAGE_SERVICE,
     LING_EXCLUDE,
     LING_WEAK,
+    OTHER_LANGUAGE_PROJECT,
     OTHER_MARKET,
     RESEARCH,
     TEACHING,
@@ -95,6 +97,7 @@ from .media import (  # noqa: F401
     VIDEO_EDITING,
     _media,
     business_degree_required,
+    video_editing,
 )
 from .language_services import (  # noqa: F401
     LANGSERV_NOT,
@@ -149,7 +152,7 @@ def _field(posting: Job, title: str, pattern: list[re.Pattern], name: str, use_c
             return None
         # "Farsi Linguist", "Linguist (Korean)": Sprachdienst für eine bestimmte Sprache, auch wenn die Anzeige
         # ein Linguistikstudium nennt
-        if other_language_pair(title) or (LANGUAGE_NAME_LINGUIST.search(title) and not ai_work and not AI_FOR_LINGUISTS.search(context)):
+        if other_language_pair(title) or OTHER_LANGUAGE_PROJECT.search(title) or (LANGUAGE_NAME_LINGUIST.search(title) and not ai_work and not AI_FOR_LINGUISTS.search(context)):
             return None
         # "Computerlinguist" soll nicht über das Teilwort "linguist" als Linguistik zählen
         title, context = CL_WORD.sub(" ", title), CL_WORD.sub(" ", context)
@@ -159,7 +162,7 @@ def _field(posting: Job, title: str, pattern: list[re.Pattern], name: str, use_c
     in_context = _hits(pattern, context) + weak_context
     if name in ("humanities", "german_studies") and ADMIN_TITLE.search(title):
         return None
-    if name == "humanities" and (HUM_OFFTOPIC.search(title) or VIDEO_EDITING.search(title)):
+    if name == "humanities" and (HUM_OFFTOPIC.search(title) or video_editing(title)):
         return None
     if name == "humanities" and TEACHING.search(title) and not GERMAN_SUBJECT.search(TEACHING_LANGUAGES.sub(" ", title)):
         return None
@@ -192,7 +195,7 @@ def _teaches_another_language(posting: Job, title: str) -> bool:
 
 
 def areas_of(posting: Job) -> dict[str, int]:
-    title = posting.title
+    title = plain_title(posting.title)
     found: dict[str, int] = {}
     daf = _daf(posting, title)
     if daf is not None:

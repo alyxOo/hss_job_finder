@@ -34,7 +34,7 @@ LANGUAGE_SERVICE = re.compile(
     r"\blinguist\w*\s*[-–(/]\s*(translator|interpreter|copy\s?editor)|translator|interpreter|dolmetsch|übersetz|"
     r"linguistic\s+(software\s+)?(tester|testing|qa|validation)|"
     r"video\s?games?\s+linguist|analytic\s+linguist|lead\s+linguist|freelance\s+linguist|\bcat\s+i{1,3}\b|"
-    r"intelligence\s+analyst|language\s+services?|locali[sz]ation", I)
+    r"intelligence\s+analyst|language\s+services?|locali[sz]ation|linguistic\s+(?:services|supervisor)", I)
 # KI- und Datenarbeit für Linguisten (Annotation, Bewertung, Transkription, Prüfung von KI-Texten) zählt als Linguistik,
 # auch mit einer Sprache im Titel. Stellen für Entwicklung und Programmierung sind Computerlinguistik und zählen nicht.
 _LANGUAGE_NAMES = re.search(r"\\b\((arabic\|[^)]*)\)", LANGUAGE_SERVICE.pattern).group(1)
@@ -42,6 +42,8 @@ OTHER_MARKET = re.compile(rf"\b({_LANGUAGE_NAMES}|flemish|nordic|scandinavian|sw
                           r"\b(?:niederländisch|französisch|italienisch|spanisch|portugiesisch|polnisch|tschechisch|russisch|türkisch|"
                           r"arabisch|chinesisch|japanisch|koreanisch|skandinavisch|nordisch|schwedisch|dänisch|norwegisch|finnisch|"
                           r"britisch|amerikanisch|englisch)\w*\s+markt\w*", I)
+# Sigma AI und andere suchen je Sprache: "Spanish Linguistic Projects" verlangt Spanisch als Muttersprache
+OTHER_LANGUAGE_PROJECT = re.compile(rf"\b(?!german)(?:{_LANGUAGE_NAMES})\b\s+linguistic\s+projects?", I)
 LANGUAGE_NAME_LINGUIST = re.compile(rf"\b({_LANGUAGE_NAMES})\b.*\blinguists?\b|\blinguists?\b.*\b({_LANGUAGE_NAMES})\b", I)
 # "ZHCN>EN", "JA -> EN": Sprachpaar einer Übersetzungsstelle
 LANGUAGE_PAIR = re.compile(r"\b([a-z]{2}(?:[-_]?[a-z]{2})?)\s*(?:>|→|->)\s*([a-z]{2}(?:[-_]?[a-z]{2})?)\b", I)
@@ -63,7 +65,7 @@ ASKS_LINGUISTICS = re.compile(r"(degree|background|studies|studium|abschluss|aus
                               r"(\w+\s+){0,3}(linguistics|phonetics|sprachwissenschaft|linguistik)", I)
 # Verwaltungsstellen an einem Institut für Linguistik sind keine Linguistikstellen
 ADMIN_TITLE = re.compile(r"sekretär|sachbearbeit|verwaltungs|office\s+manag|administrat\w*\s+(assistant|officer)|"
-                         r"hausmeister|it-?support|systemadministr", I)
+                         r"hausmeister|it-?support|systemadministr|academic\s+program\w*\s+specialist", I)
 # Forschung und Lehre an Hochschulen. "Promotion" allein ist oft Verkaufsförderung, "Assistant" und "Mitarbeiter" allein Bürojobs.
 # "Akademische/r Mitarbeiter/in" heißt die wissenschaftliche Stelle an Hochschulen in Baden-Württemberg.
 RESEARCH = re.compile(r"wissenschaftlich|akademische\w*(?:[/*:_]\w*)?\s+mitarbeit|research|lecturer|professor|professur|phd|ph\.d|doktorand|promotionsstelle|"

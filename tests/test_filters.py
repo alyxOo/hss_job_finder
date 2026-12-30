@@ -366,10 +366,11 @@ def test_techwriting_titles():
     job = lambda title: Job(source="Arbeitsagentur", title=title, url="u")
     for title in ["Technischer Redakteur (m/w/d)", "Technische:r Redakteur:in (all genders)", "Technical Writer (m/w/d)",
                   "Redakteur (m/w/d) Dokumentation & Medienmanagement", "Mitarbeiter technische Dokumentation (m/w/d)",
-                  "Redakteur (m/w/d) Technische Dokumentation Defence", "Technischer Redakteur (m/w/d) Quereinstieg"]:
+                  "Redakteur (m/w/d) Technische Dokumentation Defence", "Technischer Redakteur (m/w/d) Quereinstieg",
+                  # Praktika und Studentenjobs bleiben, sie zeigen nur den Hinweis auf die Einschreibung
+                  "Werkstudent (m/w/d) Technische Redaktion", "Praxissemester Technische Redaktion"]:
         assert F.score(job(title), [], ("techwriting",)), title
-    for title in ["Werkstudent (m/w/d) Technische Redaktion", "Dokumentationsingenieur (m/w/d) Wehrtechnische Systeme",
-                  "Praxissemester Technische Redaktion", "Clinical Documentation Specialist, Clinician", "Reporter und Lokalredakteur (m/w/d)", "Technischer Zeichner (m/w/d)"]:
+    for title in ["Dokumentationsingenieur (m/w/d) Wehrtechnische Systeme", "Clinical Documentation Specialist, Clinician", "Reporter und Lokalredakteur (m/w/d)", "Technischer Zeichner (m/w/d)"]:
         assert not F.score(job(title), [], ("techwriting",)), title
 
 
@@ -409,6 +410,7 @@ def test_annotation_area():
 def test_marketing_and_editorial():
     cases = {
         "Content Marketing Manager (m/w/d)": {"marketing"},
+        "Werkstudent Social Media": {"marketing"},
         "Social Media Manager (m/w/d) Teilzeit": {"marketing"},
         "Referent:in Presse- und Öffentlichkeitsarbeit": {"marketing"},
         "Texter (m/w/d) Homeoffice": {"marketing"},
@@ -422,7 +424,7 @@ def test_marketing_and_editorial():
         got = set(F.areas_of(Job(source="x", title=title, url="u"))) & {"marketing", "editorial"}
         assert got == want, (title, got)
     for title in ["Head of Marketing (m/w/d)", "Vertriebsmitarbeiter Marketing & Sales", "Marketing Automation Engineer",
-                  "Werkstudent Social Media", "Technischer Redakteur (m/w/d)", "Lektor für Deutsch als Fremdsprache",
+                  "Technischer Redakteur (m/w/d)", "Lektor für Deutsch als Fremdsprache",
                   "Chefredakteur (m/w/d)", "Leitung Unternehmenskommunikation", "Redakteur Materialdaten (m/w/d)",
                   "Redakteur IPL (m/w/d)", "CE-Koordinator / Technische Dokumentation, Redaktion & Compliance (m/w/d)",
                   "wiss. Volontariat Direktion (m/w/d)", "Redakteur (m/w/d) im Bereich technische Dokumentation"]:
@@ -648,7 +650,7 @@ def test_titles_from_occupation_check(title, want):
     ("Beauftragte/ -r (m/ w/ d) für Sprachkurse u. Prüfungen in Vollzeit, befristet", {"daf"}),
     ("Beauftragte*r für Sprachkurse und Prüfungen (m/w/d), Goethe-Institut Zypern", {"daf"}),
     ("Bundesfreiwilligendienst (BFD) im Museum", set()),
-    ("Student Employee (m/w/d) im Bereich Instructional Design", set()),
+    ("Student Employee (m/w/d) im Bereich Instructional Design", {"education"}),
     ("Fremdsprachenassistenz der Gremienorganisation Kennziffer: 26.177-9120", set()),
     ("Fremdsprachenassistent*in im Lehrbereichssekretariat (m/w/d)", set()),
     ("Fremdsprachenassistenz für Deutsch an Schulen in Frankreich", {"daf"}),

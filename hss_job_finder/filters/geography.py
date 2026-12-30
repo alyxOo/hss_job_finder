@@ -51,7 +51,7 @@ GEO_DATA = re.compile(
     r"\bgis\b|geoinformation\w*|geodaten\w*|geoinformatik|räumliche\w*\s+informationssystem\w*|kartograph\w*|kartograf\w*|"
     r"geovisuali\w*|geoanaly\w*|geomarketing|standortanaly\w*|location\s+(?:intelligence|analyst)|geospatial|"
     r"spatial\s+(?:data|analyst|analysis|analytics)|fernerkund\w*|remote\s+sensing|raumbezogene\w*\s+daten|"
-    r"expansion\s*-?\s*manag\w*|standortsuche|site\s+selection", I)
+    r"expansion\s*-?\s*manag\w*|standortplan\w*|standortsuche|site\s+selection", I)
 GEO_CLIMATE = re.compile(
     r"klimaschutz\w*|klimaanpass\w*|klimaleitstelle|klimaresilien\w*|klimafolgen\w*|hitzeschutz\w*|klimawerkstadt|"
     r"klimaneutral\w*\s+(?:kommune|stadt|quartier)|klimakoordin\w*|klimamanag\w*|"
@@ -59,6 +59,8 @@ GEO_CLIMATE = re.compile(
     r"nachhaltigkeitsstrateg\w*|nachhaltige\w*\s+(?:stadt|stadtentwicklung|entwicklung)|"
     r"umweltbildung|bildung\s+für\s+nachhaltige\s+entwicklung|\bbne\b|globales\s+lernen|lokale\s+agenda|"
     r"wärmeplan\w*|energiewende\s+(?:in\s+der\s+)?kommun\w*|umweltpolit\w*|freiraumentwickl\w*|"
+    # Verbände und Stiftungen in Berlin (GoodJobs, Durchsicht 30.12.2026)
+    r"\bclimate\s+(?:days?|week|action)\b|klima-?allianz|(?:kohle|gas)ausstieg|(?:referent|projekt|koordinat)\w*[^.|]{0,40}\b(?:erneuerbare|energiewende)|"
     r"climate\s+(?:adaptation|policy|resilience|change\s+(?:officer|manager|analyst))|"
     r"sustainability\s+(?:manager|officer|consultant|analyst|coordinator|specialist)", I)
 GEO_MIGRATION = re.compile(
@@ -121,7 +123,9 @@ GEO_NOT = re.compile(
     r"abteilungsleit\w*|leitung\s+der\s+abteilung|bereichsleit\w*|besgr\.?\s*b\s*\d|"
     # Qualitäts- und Prozessmanagement in Unternehmen (Dussmann, Lauf vom 18.12.2026): verlangt Technik oder BWL
     r"qualitäts\w*|geschäftsprozess\w*|"
-    r"netzdokumentation|\bcad\b|bauzeichner\w*", I)
+    r"netzdokumentation|\bcad\b|bauzeichner\w*|"
+    # Kontrolle und Auskunft im Nahverkehr (Durchsicht 30.12.2026)
+    r"fahrausweis\w*|sicherheitsmitarbeit\w*|hundeführ\w*|kundenbetreu\w*", I)
 # Technik- und Baustellen: verlangen meist ein Ingenieur- oder Architekturstudium. Sie bleiben, wenn der Titel
 # zugleich Geographie oder Stadt-, Raum- oder Regionalplanung nennt ("Stadtplaner*in / Architekt*in").
 GEO_TECHNICAL = re.compile(r"ingenieur\w*|engineer\w*|techniker\w*|architekt\w*|architect\w*|vermessung\w*|geomatiker\w*|"

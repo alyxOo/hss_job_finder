@@ -51,7 +51,7 @@ ANY_DEGREE = re.compile(
 
 # Stellen für Geisteswissenschaftlerinnen allgemein (Verlag, Redaktion, Kultur, Wissenschaftsbetrieb)
 HUM_STRONG = [
-    re.compile(r"geisteswissenschaft|(?<!technische )(?<!technischer )redakteur\w*|(?<!technische )redaktion\w*|\bverlag\w*|verlags\w*|\blektor(at|in|en|innen)?\b|"
+    re.compile(r"geisteswissenschaft|(?<!technische )(?<!technischer )redakteur\w*|(?<!technische )redaktion\w*|\b(?:buch|kinderbuch|schulbuch|fach|musik|zeitungs|zeitschriften)?verlag(?!er)\w*|verlags\w*|\blektor(at|in|en|innen)?\b|"
                r"korrektor\w*|korrektorat|übersetzer\w*|übersetzung\w*|translator|dolmetsch\w*|kulturmanag\w*|"
                r"kulturvermittl\w*|museum\w*|museen|kurator\w*|curator|archivar\w*|bibliothek\w*|librarian|"
                r"wissenschaftskommunikation|wissenschaftsmanag\w*|bildungsreferent\w*|germanist\w*|romanist\w*|"
@@ -91,14 +91,17 @@ HUM_OFFTOPIC = re.compile(r"vertrieb\w*|verkauf\w*|\bsales\b|gebäude\w*|hausmei
                           r"\bim\s+service\b|marketing\s+manager|\bcrm\b|healthcare|community\s+manag\w*|requisit\w*|"
                           r"ornitholog\w*|zoologisch\w*|botanisch\w*|volljurist\w*|wahlstation|seniorenbeauftrag\w*|caritas|buchhalt\w*|controlling|steuer\w*|"
                           r"software\w*|geschäftsführ\w*|kaufmänn\w*|tagesmutter|tagesvater|kinderbetreu\w*|submit\s+cv\w*|recruitment|"
-                          r"übersetz\w*|translat\w*|dolmetsch\w*|interpret(er|ing)\w*|proofread\w*|ausstellungsbau|messebau", I)
+                          r"übersetz\w*|translat\w*|dolmetsch\w*|interpret(er|ing)\w*|proofread\w*|ausstellungsbau|messebau|"
+                          # Durchsicht 30.12.2026: Haus, Wache und Verwaltung im Museum, Rechtspraktika in der Schweiz, Soziale Arbeit
+                          r"reinigung\w*|vorarbeiter\w*|sicherheitsmitarbeit\w*|aufsichtspersonal|facility|haustechnik\w*|juristisch\w*|"
+                          r"sozialarbeit\w*|sozialpädagog\w*|büromanagement|pflegeschule|bibliotheksfachkraft|techniker\w*|kauf(?:frau|mann|leute)\w*|designer\w*|mediengestalt\w*", I)
 # Hochschulen nennen das Fach oft nur als Fakultät neben der Stelle: "Koordination der Forschungsgruppe ..." an der Fakultät für
 # Geisteswissenschaften (Uni Hamburg, 28.12.2026)
 HUM_FACULTY = re.compile(r"\b(?:fakultät|fachbereich|fb\s?\d+|faculty|department|institut|seminar)\b[^.;|]{0,40}?\b(?:geisteswissenschaft|sprach(?:en|wiss)|literatur|"
                          r"philolog|linguisti|germanisti|romanisti|anglisti|slavisti|slawisti|kulturwissenschaft|humanities|linguistics|languages)|"
                          r"\bphilologisch\S*\s+fakultät|\b(?:deutsches|romanisches|englisches|slavisches|philologisches)\s+seminar\b", I)
 # Technik, Haus und Computerlinguistik an einer solchen Fakultät
-FACULTY_OFFTOPIC = re.compile(r"comput(?:ational|er)|natural\s+language|\bnlp\b|assistenz\b|technik|technisch|labor|hausdienst|hausverwalt|\bit\b|\bit-|informatik|administrator|entwickler|azubi|ausbildung|studienfachberat", I)
+FACULTY_OFFTOPIC = re.compile(r"comput(?:ational|er)|natural\s+language|\bnlp\b|assistenz\b|technik|technisch|labor|hausdienst|hausverwalt|\bit\b|\bit-|informatik|datenmanag|administrator|entwickler|azubi|ausbildung|studienfachberat", I)
 # Die Anzeige verlangt ausdrücklich ein geisteswissenschaftliches Studium (Fach und Abschluss nah beieinander).
 # Berufsbezeichnungen der Arbeitsagentur wie "Germanist/in" und Schulfächer wie "Fächer: Geschichte" reichen nicht.
 HUM_SUBJECT = (r"(geisteswissenschaft\w*|kulturwissenschaft\w*|kunstgeschicht\w*|kunstwissenschaft\w*|"

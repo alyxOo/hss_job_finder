@@ -183,9 +183,9 @@ def try_terms(terms: str, net: Net, cfg: dict) -> Iterator[str]:
         home = "" if abroad else where
         yield f"== {entry}"
         searches = [] if abroad else [("Arbeitsagentur", lambda: arbeitsagentur.search(net, {
-            **q["arbeitsagentur"], "search_terms": [term], "locations": [{"where": home, "radius": 50} if home else {}], "local_terms": [], "field_terms": []}))]
+            **q["arbeitsagentur"], "search_terms": [term], "locations": [{"where": home, "radius": 50} if home else {}], "local_terms": [], "search_terms_home": [], "field_terms": []}))]
         searches.append(("Indeed", lambda: indeed.search({
-            **q["indeed"], "search_terms": [term], "location": home, "radius": 50, "more_locations": [], "nationwide": not home, "local_terms": [],
+            **q["indeed"], "search_terms": [term], "location": home, "radius": 50, "more_locations": [], "nationwide": not home, "local_terms": [], "search_terms_home": [],
             "germany": not abroad, "remote": False, "abroad": bool(abroad), "countries_abroad": abroad, "search_terms_english": [term], "terms_outside_eu": [term],
             "terms_by_language": {}, "daf": False})[0]))
         for portal, find in searches:

@@ -121,7 +121,7 @@ LING_CASES = [  # (title, context, source, preset, erwartet Linguistik)
 ("Hawaiian Pidgin Analytic Linguist", "interpretation, translation, and monitoring services", "Indeed USA", "", False),
 ("Freelance Linguist – Language Services", "Localization Services", "Indeed", "", False),
 ("German Lead Linguist", "A world-class partner to the games industry", "Indeed UK", "", False),
-("Malay and English Linguistic Projects (Remote) | Sigma AI", "Sigma is a leading global", "Indeed Singapore", "", True),
+("Malay and English Linguistic Projects (Remote) | Sigma AI", "Sigma is a leading global", "Indeed Singapore", "", False),  # verlangt Malaiisch
 ("Linguist-Translator- Russian/Ukrainian", "MUST BE A U.S CITIZEN", "Indeed USA", "", False),
 ("Linguist - (Caribbean Spanish)", "Title: Linguist", "Indeed USA", "", False),
 ("Professorship of English Linguistics With a Focus on Language Variation", "computational methods", "LINGUIST List", "linguistics", True),

@@ -9,7 +9,7 @@ I = re.IGNORECASE
 # oder Freiwilligendienste koordinieren, betreuen oder leiten, bleiben.
 VOLUNTEER = re.compile(r"\behrenamtlich\w*|\bim\s+ehrenamt\b|\(ehrenamt\w*\)|\bvolunteer(s|ing)?\b|\bunpaid\b|b[ée]n[ée]vole|"
                        r"εθελοντ\w*|voluntari[oa]\b|\b\w*vrijwillig\w*|"
-                       r"\b(bfd|fsj|föj)\b|bundesfreiwilligendienst|freiwillige[sn]?\s+(soziales|kulturelles|ökologisches)\s+jahr", I)
+                       r"\b(bfd|fsj|föj)\b|bundesfreiwillig(?:e\b|endienst)|freiwillige[sn]?\s+(soziales|kulturelles|ökologisches)\s+jahr", I)
 VOLUNTEER_STAFF = re.compile(r"koordin\w*|referent\w*|leitung|leiter\w*|manag\w*|betreu\w*|beauftragte?\w*|"
                              r"co[oö]rdinat\w*|officer", I)
 
@@ -97,6 +97,16 @@ WORKING_HOLIDAY = re.compile(
 
 # Höchstalter für das Visum. Kanada (Youth Mobility) 35, sonst meist 30. Die Länder legen die Regeln selbst fest.
 WHV_CANADA = re.compile(r"\b(kanada|canada|toronto|vancouver|montr[eé]al)\b", I)
+
+
+# Geschlechterformen im Titel: "Referent:in", "Koordinator/-in", "Mitarbeiter(in)", auf Französisch "Chargé(e)", "Concepteur(trice)"
+GENDER_IN = re.compile(r"(?<=[^\W\d_])(?:[:*_·•]|/-?)(?=in(?:nen)?\b)|(?<=[^\W\d_])\((in(?:nen)?)\)", I)
+GENDER_FRENCH = re.compile(r"(?<=[^\W\d_])(?:[.·•/-]|\()(?:e|fe|ne|trice|rice|ice|euse|ère)\)?(?=[\s,;)/]|$)", I)
+
+
+def plain_title(title: str) -> str:
+    """Titel ohne die Zeichen der Geschlechterformen. "Referent:in Bildung" liest sich dann wie "Referentin Bildung"."""
+    return GENDER_FRENCH.sub("", GENDER_IN.sub(lambda m: m[1] or "", title))
 
 
 def _hits(pattern: list[re.Pattern], text: str) -> int:

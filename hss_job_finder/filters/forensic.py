@@ -22,7 +22,7 @@ FORENSIC_CORE = re.compile(
     r"autorenerkenn\w*|authorship\s+(?:analy\w*|attribution)|auteursherkenn\w*|"
     r"sprechererkenn\w*|sprechervergleich\w*|speaker\s+(?:identification|recognition|comparison|profil\w*)|"
     r"sprekervergelijk\w*|sprekerherkenn\w*|spraakonderzoek|\b(?:spraak|audio)-?\s+en\s+(?:audio|spraak)\w*|tonträgerauswert\w*|\btoelt\b|"
-    r"sprach-\s+und\s+(?:audio|text)analys\w*|text-\s+und\s+sprachanalys\w*|\bsprache\s+und\s+audio\b|sprachsachverständig\w*|"
+    r"\bsprachauswert\w*|sprach-\s+und\s+(?:audio|text)analys\w*|text-\s+und\s+sprachanalys\w*|\bsprache\s+und\s+audio\b|sprachsachverständig\w*|"
     r"stimm(?:en)?vergleich\w*|\bphonetiker\w*|"
     r"\blado\b|language\s+analy\w*\s+(?:for\s+the\s+)?(?:determination|of\s+origin)|taalanalis\w*|taalanalyse|"
     r"sprachanalyti\w*\s+(?:\(\w+\)\s+)?herkunft\w*|herkunftsbestimmung|"
@@ -31,6 +31,7 @@ FORENSIC_CORE = re.compile(
 # Analysestellen, in die Absolventen gehen: nur mit Bezug zu Ermittlung, Sicherheit oder Plattformschutz
 FORENSIC_ANALYST = re.compile(
     r"\b(?:osint|socmint)\b|open[-\s]source\s+(?:intelligence|investigat\w*)|threat\s+(?:assessment|intelligence)\s+analy\w*|"
+    r"behaviou?ral\s+threat\s+assess\w*|(?:influence|information)\s+operations\s+analy\w*|"
     r"trust\s*(?:&|and|und)\s*safety|behaviou?ral\s+analy\w*|kriminalanaly\w*|criminaliteitsanal\w*|crime\s+analy\w*|"
     r"(?:inlichtingen|intelligence)\s*analy\w*|ermittlungsanaly\w*|investigat\w*\s+analy\w*|counter[-\s]?terror\w*\s+analy\w*", I)
 # Intelligence in Wirtschaft und IT, andere Forensik (IT, Buchhaltung, Medizin, Urkunden, Chemie)
@@ -39,7 +40,7 @@ FORENSIC_NOT = re.compile(
     r"cyber\s*security\s+engineer|it[-\s]?forensi\w*|digital\s+forensi\w*|computer\s+forensi\w*|forensic\s+account\w*|"
     r"forensische?\s+(?:psychiatr\w*|psycholog\w*|patholog\w*|medizin\w*|toxikolog\w*|chemi\w*)|forensic\s+(?:toxicolog\w*|"
     r"patholog\w*|psychiatr\w*|nurs\w*|chemist\w*|scientist\s+dna)|urkunden\w*|trust\s+accountant|"
-    r"engineer|developer|entwickler|werkstudent|"
+    r"engineer|developer|entwickler|osint\s+tools?\b|rechtsabteilung|domain\s+analytics|"
     # Abgeordnete nationale Sachverständige der EU sind Beamte eines Mitgliedstaats, keine freie Stelle
     r"seconded\s+national\s+expert|"
     # IT-Sicherheit und Militärtechnik (Live-Stand 18.12.2026: über die Hälfte der Treffer): keine Sprachanalyse
@@ -50,12 +51,12 @@ SECURITY_CONTEXT = re.compile(r"law\s+enforcement|polic\w*|polizei|politie|secur
 
 # Sicherheits- und Asylbehörden. Im Titel stehen dort nur Tätigkeiten, das Fach zeigt erst der Arbeitgeber. EU Careers nennt
 # in der Liste keinen Arbeitgeber: Analystenstellen kommen dort von Europol, Frontex oder der Asylagentur.
-AGENCY = re.compile(r"verfassungsschutz|nachrichtendienst|kriminalamt|bundesverwaltungsamt|\b(?:bka|lka|bnd|bamf|zitis|aivd|mivd|nctv)\b|"
+AGENCY = re.compile(r"verfassungsschutz|innenministerium|(?:senatsverwaltung|senator\w*|ministerium)\s+(?:für\s+inneres|des\s+inner)\w*|nachrichtendienst|kriminalamt|bundesverwaltungsamt|\b(?:bka|lka|bnd|bamf|zitis|aivd|mivd|nctv)\b|"
                     r"polizei|\bpolitie\b|marechaussee|zolldirektion|zollkriminal\w*|\bzoll\b|migration\s+und\s+flüchtlinge|naturalisatiedienst|"
                     r"strafgerichtshof|criminal\s+court|europol|eurojust|frontex|border\s+and\s+coast\s+guard|agency\s+for\s+asylum|^eu\s+careers", I)
 AGENCY_ROLE = re.compile(
     r"operative[rn]?\s+analyse|operational\s+analyst|intelligence\s+(?:specialist|officer)|\b(?:analist|analyst|analystin)\b|"
-    r"\b(?:auswerter\w*|(?:internet|telekommunikations|medien)?auswertung)\b|informationsgewinnung|internet(?:ermittl|recherch)\w*|"
+    r"\b(?:auswerter\w*|(?:internet|telekommunikations|medien)?auswertung)\b|informationsgewinnung|internet(?:ermittl|recherch|sachbearbeit)\w*|"
     # Bundesnachrichtendienst und BAMF: Sprachauswerter, Sprachmittlung. Welche Sprache verlangt ist, prüft rules.py
     r"sprach(?:auswert|analy|expert|mittl|sachverständ)\w*|"
     r"language\s+(?:analyst|assistant|specialist)|audiobewerk\w*|transcri(?:ber|ption)\w*|transkri\w*|"
@@ -88,7 +89,8 @@ def _forensic(title: str, context: str = "", employer: str = "") -> int | None:
         return 6
     if ONLINE_HATE.search(title):
         return 3
-    if AGENCY.search(employer) and AGENCY_ROLE.search(title) and not AGENCY_NOT.search(title):
+    # Das Landesamt nennt sich bei der Arbeitsagentur nur "Landesamt Baden-Württemberg", den Verfassungsschutz zeigt der gewählte Beruf
+    if (AGENCY.search(employer) or re.search("verfassungsschutz", context, I)) and AGENCY_ROLE.search(title) and not AGENCY_NOT.search(title):
         return 3
     if WATCHDOG.search(employer) and WATCHDOG_ROLE.search(title) and not WATCHDOG_NOT.search(title):
         return 3

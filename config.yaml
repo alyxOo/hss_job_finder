@@ -1266,6 +1266,7 @@ sources:
       # GoodJobs: Stellen mit Wirkung (Klima, Soziales, NGOs), neueste in Berlin, Titel in der Überschrift der Karte
       - name: GoodJobs, Berlin
         url: https://goodjobs.eu/jobs?places=Berlin&sort_by_newest=1
+        place: Berlin      # die Karten nennen den Ort nicht, ohne ihn zählten nur 4 von 75 Stellen (30.12.2026)
         link_contains: goodjobs.eu/jobs/
         more_pages: 3
         page_start: 2

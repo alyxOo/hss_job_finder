@@ -7,7 +7,7 @@ from ..model import Job
 from ..requirements import NEWCOMER_CLASS
 from .base import I, _hits
 
-TEACHES = r"\b(?:lehrkr|lehrer|lehrperson|dozent|honorarkr|kursleit|unterricht)\w*"
+TEACHES = r"\b(?:\w*lehrkr|lehrer|lehrperson|dozent|honorarkr|kursleit|unterricht)\w*"
 
 # Treffer, die allein schon eine DaF-Stelle anzeigen
 STRONG = [
@@ -36,14 +36,14 @@ STRONG = [
     re.compile(r"\b(lehrperson\w*|(?:sprach)?kursleit\w*)\b[^.,;]{0,40}\bdeutsch\b", I),
     re.compile(r"\böif\b[^.]{0,30}\bprüf(?:er|ende)\w*|\bprüf(?:er|ende)\w*[^.]{0,30}\böif\b", I),  # Deutschprüfungen des Österreichischen Integrationsfonds
     re.compile(r"\b(sprach|deutsch)vermittlung\b|\bsprachvermittlung\s+deutsch", I),
-    re.compile(r"\b(lehrkr\w*|lehrer\w*|dozent\w*|trainer\w*|tutor\w*|kursleit\w*)\s+(\(\S+\)\s+)?(für\s+|im\s+bereich\s+)?deutsch\b", I),
+    re.compile(r"\b(\w*lehrkr\w*|lehrer\w*|dozent\w*|trainer\w*|tutor\w*|kursleit\w*)\s+(\(\S+\)\s+)?(für\s+|im\s+bereich\s+)?deutsch\b", I),
     re.compile(r"\bsprach(lehrkr|lehrer|dozent|trainer|coach)\w*\s+(\(\S+\)\s+)?(für\s+)?deutsch", I),
     re.compile(r"\b(lehr|sprach|fremdsprachen)assistenz", I),
     re.compile(r"\b(?:teaching\s+assistant|assistant\s+teacher|assistenzlehr\w*|unterrichtsassisten\w*)\b.*\b(deutsch\b|german)", I),
     # Durchsicht 23.12.2026: Sprachkurse ohne "Deutsch" im Titel, das Niveau oder "DE" verrät es ("Sprachdozent für A2 Teilnehmer",
     # "Sprachtrainer | DE & EN"), und Deutsch als Schulfach mit Quereinstieg
     re.compile(r"^(?!.*\b(?:englisch|französisch|spanisch|italienisch|portugiesisch|polnisch|russisch|türkisch|arabisch|niederländisch|japanisch|"
-               r"chinesisch)).*\bsprach(?:dozent|lehrer|lehrkr|trainer)\w*.*\b[ABC][12]\b", I),
+               r"chinesisch)).*\bsprach(?:dozent|lehrer|lehrkr|trainer|coach)\w*.*\b[ABC][12]\b", I),
     re.compile(r"\bSprach(?:trainer|lehrer|dozent|coach)\w*[^.]{0,20}\bDE\b"),
     re.compile(r"\b(?:lehrkr|lehrer)\w*\b[^.|]{0,60}\b(?:unterrichts)?fach\s+deutsch\b(?!e|sprachig)", I),
     re.compile(r"\b(?:honorarkr|dozent|lehrkr|kursleit)\w*\b[^.]{0,40}\bsprachförder(?:ung|kurs|programm|angebot)\w*", I),
@@ -55,10 +55,15 @@ STRONG = [
     re.compile(r"\b(?:bewert|prüf)(?:er|ende)\w*\b[^.]{0,20}\bdeutsch\b", I),
     # "Lektor*innen (deutsch und englisch)" lesen Texte in beiden Sprachen (Tanzbüro Berlin, 28.12.2026)
     re.compile(r"\blektor\w*\b(?![^.(]{0,60}\(\s*deutsch\w*\s*(?:und|&|/|,)\s*englisch)[^.]{0,60}\b(deutsch|germanistik)", I),
-    re.compile(r"\bgerman\s+(language\s+)?(teacher|instructor|lecturer|tutor|trainer|assistant|lektor|teaching|faculty|educator)", I),
+    re.compile(r"\bgerman\s+(language\s+)?(teacher|instructor|lecturer|tutor|trainer|assistant|lektor|teaching|faculty|educator|facilitator|adjunct)", I),
     re.compile(r"\b(teacher|lecturer|instructor|professor|tutor|assistant|head|coordinator|examiner|moderator)\s+(in|of|for|with)\s+(\w+\s*(&|and|/|,)?\s*){0,2}"
                r"german\b(?!\s+(?:international\s+)?(?:schools?|kindergarten|nursery|speaking))", I),
     re.compile(r"\bgerman\s+\w+\s+(teacher|tutor|lecturer|instructor|educator)\b", I),
+    # Durchsicht 30.12.2026: "German B2 Telc Tutor", "Faculty Interest Pool - German", "Language Tutor | German, Spanish"
+    re.compile(r"\bgerman\s+(?:(?:language|online|telc|goethe|[abc][12])\s+){2,3}(?:teacher|tutor|trainer|instructor)\b", I),
+    re.compile(r"\b(?:adjunct|faculty)\b[^.|]{0,60}[-–(]\s*german\b(?!\s+speaking)", I),
+    re.compile(r"\blanguages?\s+(?:tutor|teacher|instructor|lecturer)s?\b[^.]{0,40}\bgerman\b(?!\s+speaking)|\blecturer\b[^.]{0,60}\blanguages?\b[^.]{0,60}\bgerman\b", I),
+    re.compile(r"\bgerman\s+or\s+\w+\s+(?:foreign\s+)?(?:language\s+)?(?:teacher|lecturer|instructor|tutor)\b", I),
     re.compile(r"\b(teacher|tutor|lecturer|instructor)\s*[-–:(]\s*german\b", I),
     re.compile(r"\b(examiner|moderator|assessor)\b[^.]{0,40}\bgerman\b", I),
     # Landessprachen, wie Indeed sie in den jeweiligen Ländern liefert
@@ -77,10 +82,13 @@ STRONG = [
     re.compile(r"\b(mfl|modern (foreign )?languages?)\b[^.]{0,40}\bgerman\b|\bgerman\b[^.]{0,40}\b(mfl|modern (foreign )?languages?)\b", I),
     re.compile(r"\bgerman\s+studies\b", I),
     re.compile(r"\bdeutsche[nr]?\s+sprach(e|kurse?)\b", I),
-    re.compile(r"\b(lehrkr(aft|äfte)|lehrer\w*|dozent\w*|sprachdozent\w*|trainer\w*)\b[^.|]{0,30}\b(für\s+(das\s+fach\s+)?)?deutsch\b(?!e|sprachig)|"
+    re.compile(r"\b(\w*lehrkr(aft|äfte)|lehrer\w*|dozent\w*|sprachdozent\w*|trainer\w*)\b[^.|]{0,30}\b(für\s+(das\s+fach\s+)?)?deutsch\b(?!e|sprachig)|"
                r"berufsbezogene\w*\s+(?:deutsch|sprachförder\w*)|deutsch\s+für\s+den\s+beruf", I),
     re.compile(r"\bgoethe-institut\w*\b.*\b(lehrkr|unterricht|sprachkurs)", I),
     re.compile(r"\bnémet(?:nyelv)?(?:tanár|oktató)\w*", I),
+    # Durchsicht 30.12.2026: Lehrkraft für Integrationskurse ("IK"), Klassen für Geflüchtete an Berufsschulen in Bayern, SprachFit in
+    # Baden-Württemberg, Vorbereitung auf TestDaF. "Integrationslehrer" heißt in Österreich eine Lehrkraft für Inklusion.
+    re.compile(r"(?<!auf )\bdeutsch\s+unterrichten\b|\bintegrationslehrkr\w*|berufsintegrationsklass\w*|\bsprachfit\b|\btestdaf[-\s]?(?:vorbereitung|kurs|prüfer|prüfend)\w*", I),
     # "Language Acquisition" ist an IB-Schulen die Fremdsprache, "Deutsch Intensiv" in der Schweiz der Unterricht für neu Zugezogene (28.12.2026)
     re.compile(r"\bgerman\s+language\s+acquisition\b|\bgerman\s+\(foreign\s+language\)\s+(?:teacher|lecturer)|\bdeutsch[-\s]?intensiv\w*", I),
     re.compile(r"\bpädagogische\w*\s+(?:mitarbeit|fachkr)\w*[^.]{0,50}\bsprachförder\w*|\b(?:honorarkr|dozent|lehrkr|kursleit)\w*[^.]{0,40}\bsprachförder\w*", I),
@@ -93,7 +101,7 @@ TEACHING_ABROAD = [(re.compile(who, I), re.compile(subject, I)) for who, subject
     (r"(?:taal)?(?:docent|trainer|coach)(?:e|en)?|leraar|leraren|lerares", r"duits"),
     (r"prof(?:esseure?)?s?|enseignante?s?|formateurs?|formatrices?|lecteurs?|lectrices?|vacataires?|intervenante?s?|chargée?s?", r"allemand"),
     (r"insegnant[ei]|docent[ei]|professor(?:e|i|essa)|format(?:ore|ori|rice)|lettore|lettrice", r"tedesc[oa]"),
-    (r"profess?or(?:a|es|as)?|formador(?:a|es)?|docentes?|maestr[oa]s?", r"alem[aá]n|alem[aã]o|alemã"),
+    (r"profess?or(?:a|es|as)?|formador(?:a|es)?|docentes?|maestr[oa]s?|instructor(?:a|es|as)?", r"alem[aá]n|alem[aã]o|alemã"),
     (r"nauczyciel\w*|lektor\w*|korepetytor\w*", r"niemieck\w+"),
     (r"učite[lľ]\w*|lektor\w*", r"n[eě]m(?:čin|eck)\w*"),
     (r"(?:nyelv)?(?:tanár|oktató)\w*", r"német"),
@@ -105,7 +113,7 @@ TEACHING_ABROAD = [(re.compile(who, I), re.compile(subject, I)) for who, subject
 ANY_GERMAN = re.compile("|".join(rf"\b(?:{subject.pattern})\b" for _, subject in TEACHING_ABROAD), I)
 LINK_WORDS = set("""and or of language languages en of zakelijk nt2 et ou d de l la langue langues cours fle di e o lingua lingue madrelingua in y del do da
     a para idioma idiomas lengua língua j języka i jazyka nyelv nyelvi és limba limbii jezika za по език езика языка мови native speaker speakers
-    ne trice rice ice ka ca h f m w x s
+    ne trice rice ice ka ca h f m w x s à domicile
     english french spanish italian dutch russian polish portuguese latin chinese japanese arabic esl engels frans spaans italiaans nederlands
     anglais espagnol italien français francais néerlandais russe portugais chinois arabe inglese francese spagnolo italiano inglés francés español
     inglês francês espanhol angielskiego francuskiego hiszpańskiego angličtiny francouzštiny španělštiny""".split())
@@ -137,7 +145,7 @@ def teaches_german(title: str) -> bool:
 # Schwache Treffer: zählen nur bei Quellen, die selbst DaF-nah sind (Goethe, DAAD)
 WEAK = [
     re.compile(r"\b(honorar|vertrags|nachwuchs|orts)lehrkr", I),  # Goethe-Begriffe, anderswo auch für Mathe oder Pflege
-    re.compile(r"\blehrkr(aft|äfte)", I),
+    re.compile(r"lehrkr(aft|äfte)", I),  # auch "Fachlehrkraft"
     # Prüfende bei Sprachprüfungen (Goethe Algerien, Jordanien): zählt nur bei vertrauten Quellen oder mit DaF im Text
     re.compile(r"\bprüfend\w*|\bprüfer(?:in|innen)?\b|\bbewertend\w*", I),
     # "Sprachdozent", "Sprach- und Bewerbungsdozent*in": zählt nur zusammen mit DaF im Anzeigentext
@@ -179,7 +187,7 @@ LANGUAGE_SUPPORT = re.compile(r"sprachförder", I)
 # "Erzieherin bzw. Erzieher als Sprachförderkraft": verlangt die staatliche Anerkennung (Stadt Barsinghausen, 28.12.2026)
 CHILDCARE_TITLE = re.compile(r"^(?!.*(?:lehrer|lehrkr|dozent|deutsch))\W*(?:eine?n?\s+)?(?:staatlich\s+anerkannte\w*\s+)?(?:erzieher|kinderpfleger|heilerziehungspfleger|sozialassistent)\w*", I)
 # Verwaltung, Sozialarbeit und Vertrieb rund um Sprachkurse sind keine DaF-Stellen
-DAF_ADMIN = re.compile(r"sachbearbeit\w*|verwaltungsfachkraft|sozialpädagog\w*|sozialarbeiter\w*|"
+DAF_ADMIN = re.compile(r"sachbearbeit\w*|verwaltungsfachkraft|sozialpädagog(?!ik)\w*|sozialarbeiter\w*|"
                        r"gewinnung\s+von\s+teilnehmenden|teilnehmendengewinnung|vertrieb\w*|"
                        r"sekretariat\w*|gremien\w*|verwaltungs\w*|vorstandsassist\w*|geschäftsführungsassist\w*|teamassist\w*", I)
 # Stellen und Ausbildungen in der Pflege, bei denen ein Deutschkurs dazugehört. Wer dort unterrichtet, wird Dozent oder
@@ -191,6 +199,9 @@ AI_TRAINER = re.compile(r"\bki[-\s]?(?:trainer|tutor)", I)
 STUDY_PROGRAM = re.compile(r"duale[sn]?\s+studium|dualstudier\w*|dual\w*\s+studier\w*|\bstudent\s+bachelor|"
                            r"bachelor\s*(of\s+(arts|science))?\s*[-–(]?\s*(studium|studiengang|student)|bachelorstudi\w*|"
                            r"(für\s+den|im)\s+studiengang\s+\W?bachelor|studienplatz|\bausbildung\s+zu[mr]\b|ausbildungsplatz|^\s*(?:azubi\b|auszubildende)|"
+                           # Frankreich: "alternance" ist die Ausbildung im Betrieb neben dem Studium
+                           r"ausbildungspl[aä]tz\w*|^\s*b\.\s?(?:a|sc|eng)\.\s|^\W*dhbw\s*[-–]|"
+                           r"^(?!.*\bstage\b).*(?:\balternan(?:ce|te?)\b|\bapprentie?\b|\ben\s+apprentissage\b)|"
                            r"undergraduate\s+(internship|research|summer|scholar|students?\b|program(me)?\b(?!\s+advis))", I)
 
 
@@ -205,6 +216,9 @@ OTHER_LANGUAGE_SUBJECT = re.compile(r"\b(?:englisch|französisch|italienisch|spa
                                     r"english|french|spanish|italian|portuguese|polish|russian|turkish|arabic|dutch|swedish|norwegian|danish|finnish|"
                                     r"japanese|chinese|mandarin|korean)(?!\w*(?:sprachig|kenntnis|[- ]speaking))", I)
 PUBLISHING_TITLE = re.compile(r"lektorat|volontär\w*|volontariat|verlag\w*", I)
+# Hauptberuf bei der Arbeitsagentur: Wer ihn wählt, sucht eine Lehrkraft für Deutsch, auch wenn der Titel nur "Dozent:in" sagt
+DAF_MAIN_OCCUPATION = re.compile(r"^Lehrer/in - Deutsch als Fremdsprache")
+TEACHING_ROLE = re.compile(r"lehrkr\w*|\blehrer\w*|\bdozent\w*|trainer\w*|kursleit\w*|seminarleit\w*|\btutor\w*", I)
 
 
 def _daf(posting: Job, title: str) -> int | None:
@@ -232,6 +246,8 @@ def _daf(posting: Job, title: str) -> int | None:
     # bei freien Portalen, wenn der Titel nach Lehre klingt.
     if not relevant and strong_context > 0 and weak > 0:
         relevant = True
+    if posting.source == "Arbeitsagentur" and DAF_MAIN_OCCUPATION.match(posting.context) and TEACHING_ROLE.search(title):
+        relevant = True
     return 3 * strong_title + strong_context + weak if relevant else None
 
 
@@ -240,4 +256,5 @@ CL_WORD = re.compile(r"computerlinguist\w*|computational linguist\w*", I)
 OTHER_LANGUAGE_TEACHING = re.compile(
     r"\b(english|englisch|dutch|niederländisch|japanese|japanisch|spanish|spanisch|french|französisch|italian|italienisch|"
     r"chinese|chinesisch|mandarin|korean|koreanisch|arabic|arabisch|russian|russisch|portuguese|portugiesisch|esl|efl|"
-    r"second\s+language)\b[^.]{0,30}\b(instructor|tutor|teacher|trainer|lehrer\w*|lehrkraft|dozent\w*)", I)
+    r"hausa|swahili|yoruba|igbo|hindi|urdu|persian|farsi|turkish|ukrainian|hebrew|greek|swedish|norwegian|danish|finnish|polish|vietnamese|thai|indonesian|"
+    r"second\s+language)\b[^.]{0,30}\b(instructor|tutor|teacher|trainer|lehrer\w*|lehrkraft|dozent\w*)|\bteso?l\b[^|]{0,60}\bintern\w*", I)

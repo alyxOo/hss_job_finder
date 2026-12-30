@@ -10,13 +10,14 @@ from .annotation import ANNOTATION_GERMAN
 
 # Marketing und Kommunikation: Einstiegs- und Fachstellen, keine Leitung, kein Vertrieb, keine Entwicklung
 MARKETING_TITLE = re.compile(
-    r"marketing|content[-\s]?(?:manager|creator|creation|specialist|spezialist|strateg|marketing|writer|producer|referent)\w*|"
+    r"marketing|content[-\s]?(?:manager|creator|creation|specialist|spezialist|strateg|marketing|writer|producer|referent|coordinator|koordinat|assistan|expert|develop|author)\w*|"
     r"campaign\s+manag\w*|kampagnen\w*|"
-    r"social[-\s]?media|community[-\s]?manag\w*|kommunikation|communications?\b|\bpr\b|public[\s-]+relations?|"
-    r"media\s+relations|presse\w*|"
+    r"social[-\s]?media|community[-\s]?manag\w*|kommunikation|communications?\b|(?-i:\bPR\b)|public[\s-]+relations?|"
+    r"media\s+relations|presse(?!n\b)\w*|"
     r"öffentlichkeitsarbeit|texter\w*|copywrit\w*|kommunikator\w*|\bseo\b|brand\s+(?:manager|specialist)|markenkommunikation|"
     # Französisch, Spanisch, Italienisch
-    r"comunicaci[oó]n|comunicazione|chargée?\s+de\s+(?:communication|relations\s+presse)|relations\s+presse", I)
+    r"comunicaci[oó]n|comunicazione|chargée?\s+de\s+(?:communication|relations\s+presse)|relations\s+presse|"
+    r"relations\s+publiques|r[ée]seaux\s+sociaux|brand\s+content|cr[ée]ation\s+de\s+contenus?", I)
 # Redaktion und Lektorat: Redaktion, Lektorat, Korrektorat, Volontariat, Journalismus
 EDITORIAL_TITLE = re.compile(
     r"redakt(?:eur|euer|ion|ions)\w*|\bredakteur\w*|volontär\w*|volontariat\w*|\blektor(?:at|in|innen|:in|\*in|\b)\w*|"
@@ -26,14 +27,14 @@ EDITORIAL_TITLE = re.compile(
     r"redenschreib\w*|speech\s?writ\w*|"
     # Französisch, Spanisch, Italienisch
     r"r[ée]dact(?:eur|rice)\w*|redactor\w*|redattor\w*|correct(?:eur|rice)\w*|corrector\w*|correttor\w*|"
-    r"journaliste\w*|periodista\w*|giornalista\w*|secrétaire\s+de\s+rédaction", I)
+    r"journaliste\w*|periodista\w*|giornalista\w*|secrétaire\s+de\s+rédaction|assistante?\s+(?:d['’]\s?[ée]dition|[ée]ditoriale?)", I)
 MEDIA_NOT = re.compile(r"\bsenior\b|\bhead\s+of|\bglobal\s+head\b|\bvp\b|vice\s+president|\bchief\b|"
                        r"security\s+officer|dispatch\w*|leitung|leiter\b|leiter(?:in|:in|\*in)|director|direktor|chefredakt\w*|teamlead|team\s+lead|"
                        r"vertrieb\w*|\bsales\b|key\s+account|au(?:ß|ss)endienst|verkäufer|kundenservice|kundendienst|"
                        r"developer|entwickler|engineer|unified\s+communications|"
                        r"lehrkr\w*|lehrer\w*|dozent\w*|"
-                       r"ingenieur|programmier\w*|werkstudent|praktik|azubi|auszubildende|ausbildung\s+zu|duales?\s+studium|"
-                       r"abschlussarbeit|thesis|pflege\w*|medizinische|monteur\w*|elektroni|kommunikationstechn\w*|"
+                       r"ingenieur|programmier\w*|azubi|auszubildende|ausbildung\s+zu|duales?\s+studium|"
+                       r"abschlussarbeit|masterand\w*|thesis|pflege\w*|medizinische|monteur\w*|elektroni|kommunikationstechn\w*|"
                        r"marktkommunikation|telekommunikation|kommunikationsbetriebs\w*|lagezentrum|einsatzassisten\w*|kommunikationsnetz\w*|kommunikationssystem\w*|energiewirtschaft|"
                        r"abrechnung|technische\w*\s+kommunikation|clinical|fellow\w*|\bverkauf\b|anzeigenverkauf|"
                        r"produkttrainer\w*|promoter\w*|customer\s+success|"
@@ -52,7 +53,32 @@ MEDIA_NOT = re.compile(r"\bsenior\b|\bhead\s+of|\bglobal\s+head\b|\bvp\b|vice\s+
                        r"cizích\s+jazyk\w*|"
                        # Durchsicht 27.12.2026: Netztechnik, Unterstützte Kommunikation in der Therapie, Informatik in Luxemburg
                        r"systemadministrat\w*|therapeut\w*|unterstützte[rn]?\s+kommunikation|technologies?\s+de\s+l['’]information|"
-                       r"communications?\s+systems?", I)
+                       r"communications?\s+systems?|"
+                       # Durchsicht 30.12.2026: Technik, Druck und Lager mit "Kommunikation" oder "Presse" im Titel
+                       r"techniker\w*|technische[nr]?\s+mitarbeit\w*|lagerlogistik|sicherheitssystem\w*|kommunikationslösung\w*|remarketing|"
+                       r"op[ée]rateur\w*|anlagenführ\w*|\bnipt\b|\blector\b|quantitative|servicedesk|system\s+architect|"
+                       r"bürokommunikation|kauf(?:frau|mann|leute)\w*|telefonmarketing|call-?\s?center\w*|kommunikationsdesign\w*", I)
+# Andere Berufe mit "Marketing" oder "Social Media" im Titel (Durchsicht 30.12.2026, 1381 Stellen gelesen): Werbebudgets und Wachstum,
+# Produkte, Kundendaten und Vertrieb, Influencer, Messen und Events. Wer daneben Inhalte, Texte oder Pressearbeit nennt, bleibt.
+OTHER_MARKETING = re.compile(
+    r"performance[\s-]*(?:&\s*\w+\s+)?market\w*|performance\s+(?:manager|specialist)|\bpaid\b|media[\s-]*buy\w*|advertising\s+(?:manager|expert|specialist)|"
+    r"\bsea\s+manager|\bsea\s*/|\bgrowth\s+(?:&\s*\w+\s+)?(?:market|manager)\w*|market\w*\s+(?:&\s*)?growth|digital\s+growth|product[\s-]*marketing|produktmarketing\w*|\bchefs?\s+de\s+produits?|\bcrm\b|loyalty|"
+    r"\bfield\b[^|]{0,14}\bmarketing|\bpartner(?:ship)?s?\b[^|]{0,16}\bmarketing|demand\s+gen\w*|lead\s+gen\w*|e-?commerce[\s-]*manager|"
+    r"vendite|segreteria\s+commerciale|influence[rn]?\b|creator\s+management|live\s+shopping|tiktok\s+live|brand\s+face|"
+    r"event\s+marketing|marketing\s+(?:product\s+)?events?|marketing\w*[^|]{0,18}[-–]\s*events?\b|virtual\s+events|marketing\s+intelligence", I)
+# Video, Foto und Grafik als Beruf
+VISUAL_WORK = re.compile(r"video\s?(?:maker|graf|graaf|graph)\w*|vid[ée]ast\w*|\bcutter\w*|video\s+(?:editor|content)|montage\s+vid\w*|"
+                         r"content\s+creat\w*\W+(?:foto|photo|video)|fotograf\w*|photograph\w*|graphist\w*|graphisme|\bgrafico\b|design\s+gr[áa]fico|"
+                         r"diseño\s+gráfico|\bgrafik\b", I)
+PRESS_WORK = r"redakt|\btext\w*|copy|presse(?!n\b)|öffentlichkeitsarbeit|kommunikation|\bcommunications?\b|public\s+relations|(?-i:\bPR\b)"
+NAMES_TEXT_WORK = re.compile(r"\bcontent\b(?!\s*creat)|" + PRESS_WORK, I)
+NAMES_PRESS_WORK = re.compile(PRESS_WORK, I)
+
+
+def other_marketing(title: str) -> bool:
+    """Marketingtitel, hinter dem ein anderer Beruf steckt als Kommunikation und Text."""
+    return bool(OTHER_MARKETING.search(title) and not NAMES_TEXT_WORK.search(title)
+                or VISUAL_WORK.search(title) and not NAMES_PRESS_WORK.search(title))
 
 
 BUSINESS_FIELD = re.compile(
@@ -85,11 +111,19 @@ def business_degree_required(text: str) -> str:
 # "Rédacteur" und "Redactor" heißen auch Sachbearbeitung in Recht und Verwaltung und das Schreiben von Bauunterlagen, "Lektor" und
 # "Redaktion" gibt es für Juristen
 LEGAL_WRITER = re.compile(r"contentieux|juridique|juriste|notarial|cabinet\s+de\b|m[ée]moires?\s+techniques?|diagnostic|\ben\s+chimie\b|arquitect\w*|"
-                          r"volljurist\w*|wahlstation", I)
+                          r"volljurist\w*|wahlstation|"
+                          # Durchsicht 30.12.2026: Außenministerium, Vergabestellen, Gerichtsvollzieher
+                          r"r[ée]dacteur\s+(?:zone\b|«\s*relations)|march[ée]s\s+publics|\bconstats?\b|appels?\s+d['’]offres", I)
 # Video- und Bildbearbeitung ("Video Editor", "Animatic Editor") ist keine Textredaktion
 VIDEO_EDITING = re.compile(r"v[ií]d[eé]o|vedio|film|audiovisu\w*|multimedia(?!-?\s?(?:reporter|redakt|journalis))|animat\w*|photo|foto|cutter|motion|youtube|tiktok|reels|"
                            r"autocad|draft\w*|\bgis\b|\bads?\b|\bugc\b|data\s+editor|\bavid\b|picture|visual|\barte\b|camera|kamera|clips?\b|"
-                           r"střih\w*|montador\w*|monteur\w*\s+vid", I)
+                           r"střih\w*|montador\w*|monteur\w*\s+vid|audio[-\s]?editor|promo[-\s]?editor|post-?produ\w*", I)
+# "Redakteur:in im Video-Ressort", "Videojournalist:in" schreiben und recherchieren
+WRITES_FOR_VIDEO = re.compile(r"redakteur|redaktion|journalist|reporter|volont", I)
+
+
+def video_editing(title: str) -> bool:
+    return bool(VIDEO_EDITING.search(title)) and not WRITES_FOR_VIDEO.search(title)
 
 
 # In der Forschung ist "Kommunikation" oder "Marketing" das Fach und nicht die Aufgabe, außer es geht um die Kommunikation der
@@ -114,7 +148,7 @@ def _media(title: str, employer: str = "") -> dict[str, int]:
     if OTHER_MARKET.search(title) and not ANNOTATION_GERMAN.search(title):
         return {}
     found = {}
-    if MARKETING_TITLE.search(title) and not re.search(r"marketing\s*(?:automation|technolog|cloud|analyst)", title, I) \
+    if MARKETING_TITLE.search(title) and not other_marketing(title) and not re.search(r"marketing\s*(?:automation|technolog|cloud|analyst)", title, I) \
             and not (RESEARCH_STAFF.search(title) and not OWN_COMMUNICATION.search(title)):
         found["marketing"] = 3
     # Technik und Daten ("Redakteur Materialdaten", "IPL", "CE-Koordinator") ist keine Redaktion in diesem Sinn.
@@ -126,7 +160,7 @@ def _media(title: str, employer: str = "") -> dict[str, int]:
         r"programmbereich\w*|kinderbuch\w*|\bbuch\b|bücher", title, I)
     lecturer = LECTOR.search(title) and UNIVERSITY.search(employer) and not PUBLISHING.search(title)
     if EDITORIAL_TITLE.search(title) and not lecturer and not technical and not museum_trainee and not TECHWRITING_TITLE.search(title) \
-            and not VIDEO_EDITING.search(title) and not LEGAL_WRITER.search(title) and not re.search(
+            and not video_editing(title) and not LEGAL_WRITER.search(title) and not re.search(
             r"lektor\w*\b[^.]{0,40}\b(deutsch|daf|daad|sprach\w*|englisch|französisch|spanisch|italienisch|russisch|"
             r"portugiesisch|polnisch|tschechisch|chinesisch|japanisch|koreanisch|arabisch|türkisch|niederländisch|schwedisch)|\b(daad|deutsch|sprach)[- ]?lektor|"
             r"(?:spanisch|italienisch|französisch|englisch|russisch|portugiesisch|polnisch|tschechisch|chinesisch|japanisch|"

@@ -195,14 +195,17 @@ def search(net: Net, cfg: dict) -> list[Job]:
     found: dict[str, Job] = {}
     # Bundesweite Suche zuerst. War sie vollständig (weniger Treffer als die Seitengrenze),
     # enthält sie alle Treffer aus dem Umkreis schon, die Umkreissuche wird dann übersprungen.
+    # Allgemeine Wörter ("Bildung", "Referent") sucht das Tool nur am ersten genannten Ort, dem eigenen
+    home = next((o for o in places if o.get("where")), None)
+    home_terms = [w for w in cfg.get("search_terms_home") or [] if w not in terms]
     places = sorted(places, key=lambda o: bool(o.get("where")))
     local_terms = set(cfg.get("local_terms") or [])
     field_terms = set(cfg.get("field_terms") or [])
     queries = 0
-    for term in terms:
+    for term in [*terms, *home_terms]:
         for kind in offer_types:
             nationwide_complete = False
-            for place in places:
+            for place in places if term not in home_terms else [home] if home else []:
                 if place.get("where") and (nationwide_complete or term in (place.get("skip_terms") or ())):
                     continue
                 complete = False

@@ -11,7 +11,7 @@ from .linguistics import _LANGUAGE_NAMES
 ANNOTATION_TITLE = re.compile(
     r"annotat\w*|label(?:l)?er\b|data\s+label\w*|data\s+rater|ai\s+rater|\brater\b|ai\s+(?:trainer|tutor|content\s+expert\w*|evaluat\w*)|"
     r"ki[-\s]?(?:trainer\w*|tutor\w*|bewert\w*)|(?:content|response|search|ads?)\s+(?:quality\s+)?(?:evaluat\w*|rater|assessor)|"
-    r"internet\s+assessor|(?:speech|voice)\s+data|transcri(?:ber|ption)|transkri\w*|data\s+linguist|linguistic\s+(?:projects?|data|tester|"
+    r"internet\s+assessor|(?:ai|ki)\s+translation\s+quality\s+review\w*|(?:speech|voice)\s+data|transcri(?:ber|ption)|transkri\w*|data\s+linguist|linguistic\s+(?:projects?|data|tester|"
     r"evaluat\w*|quality)|prompt\s+(?:writer|engineer)\w*|llm\s+(?:evaluat|train)\w*|"
     r"datenannotation|textbewert\w*|sprachdaten\w*|language\s+data\w*|"
     r"(?:linguist|language|sprach)\w*[^.]{0,20}\b(?:ai|ki)[-\s]?test\w*|(?:ai|ki)[-\s]?test\w*[^.]{0,20}\b(?:linguist|language|sprach|german|deutsch)\w*", I)
@@ -24,7 +24,7 @@ ANNOTATION_GERMAN = re.compile(r"\bgerman\b|\bdeutsch\w*|\bdach\b|deutschsprachi
 # Programmier-Aufgaben ("Coding Evaluation") und Entwicklerstellen gehören nicht dazu
 ANNOTATION_NOT = re.compile(r"coding|programm\w*|software|developer|entwickler|engineer(?!.*prompt)|\brust\b|python|java\b|"
                             r"brokerage|export|import|zoll|customs|versicherung|insurance|tarif\w*|freight|fracht|"
-                            r"medical|clinical|werkstudent|praktik|"
+                            r"medical|clinical|"
                             r"dozent\w*|ki[-\s]?berat\w*", I)  # Kurse über KI statt Arbeit an KI-Daten
 
 

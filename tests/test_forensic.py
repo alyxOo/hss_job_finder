@@ -15,6 +15,7 @@ def forensic(title, employer="", source="Indeed", context=""):
 @pytest.mark.parametrize("title", [
     "Referent/in (m/w/d) Sprach- und Textanalysen", "Sachverständige/r Textforensik (m/w/d)", "Sachverständige/r Stimmenvergleich",
     "Phonetikerin/Phonetiker (w/m/d) im Fachbereich Sprache und Audio", "Wissenschaftliche/r Mitarbeiter/in Audioforensik",
+    "Sprachauswerterin/Sprachauswerter (w/m/d) Französisch", "Mitarbeiterinnen/Mitarbeiter (w/m/d) für die Sprachauswertung",
     "Medewerker taalanalyse TOELT", "Forensisch linguïst", "Forensisch onderzoeker spraak- en audio-onderzoek"])
 def test_core_roles(title):
     assert forensic(title)
@@ -29,8 +30,6 @@ def test_core_roles(title):
      "Bundesamt für Migration und Flüchtlinge"),
     ("Sachbearbeiter/in Operative Analyse (VeRA BW)", "Polizei Baden-Württemberg"),
     ("Internetauswertung und Recherche (w/m/d)", "Landeskriminalamt Niedersachsen"),
-    ("Sprachauswerterin/Sprachauswerter (w/m/d) Französisch", "Bundesnachrichtendienst"),
-    ("Mitarbeiterinnen/Mitarbeiter (w/m/d) für die Sprachauswertung", "Bundesnachrichtendienst"),
     ("Sachbearbeitung Sprachmittlung (m/w/d)", "Bundesamt für Migration und Flüchtlinge"),
     ("Hoor en beslismedewerker asiel ter apel", "Immigratie- en Naturalisatiedienst"),
     ("Analist contraterrorisme", "AIVD"), ("Audiobewerker", "MIVD"),

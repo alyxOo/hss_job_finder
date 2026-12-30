@@ -184,7 +184,7 @@ def geo_terms(name: str, q: dict, geo_areas: list[str]) -> dict:
     (geo_locations in der config.yaml), nicht bundesweit, nicht im Ausland und nicht ortsunabhängig."""
     c = source_terms(name, q, geo_areas, [])
     places = q.get(name, {}).get("geo_locations") or GEO_LOCATIONS
-    c["local_terms"], c["field_terms"], c["more_locations"] = [], [], []
+    c["local_terms"], c["field_terms"], c["more_locations"], c["search_terms_home"] = [], [], [], []
     if name == "arbeitsagentur":
         c["locations"] = places
     if name == "indeed":

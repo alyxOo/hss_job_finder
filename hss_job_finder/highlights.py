@@ -165,10 +165,12 @@ def career_level(title: str) -> str:
 
 
 # Studentenjobs setzen eine Einschreibung voraus
-STUDENT_JOB = re.compile(r"werkstudent\w*|werkstudium|working\s+student|student\s+(?:assistant|worker|employee|job)\b|"
+STUDENT_JOB = re.compile(r"werkstudent\w*|werkstudium|pflicht\W{0,3}praktik\w*|praxissemester|working\s+student|student\s+(?:assistant|worker|employee|job)\b|"
                          r"studentische\w*(?:[:*_/]\w*)?\s+(?:hilfskr\w*|mitarbeit\w*|aushilf\w*|beschäftig\w*)|\bhilfskraft\b|\bhiwi\b|\bstudienassistent(?:\*?in|:in|innen)?\b|"
-                         r"\b(?:neben)?jobs?\s+für\s+(?:studierende|student)\w*|jobstudent|studentenjob|studentermedhjælper|bijbaan\s+student|student\s+bijbaan", re.I)
+                         r"\b(?:(?:neben)?jobs?|praktikum|praktika|praxisjahr)\s+für\s+(?:studierende|student)\w*|jobstudent|studentenjob|studentermedhjælper|bijbaan\s+student|student\s+bijbaan", re.I)
 ENROLLMENT = "Einschreibung nötig"
+# In Frankreich gibt es ein "stage" nur mit einer Vereinbarung der Hochschule (convention de stage)
+FRENCH_INTERNSHIP = re.compile(r"\bstages?\b|\bstagiaires?\b", re.I)
 
 
 def needs_teaching_license(posting: Job) -> bool:
@@ -213,7 +215,7 @@ def hurdles(posting: Job, cfg: dict) -> list[str]:
     for name in required_languages(posting):
         if name.lower() not in known:
             found.append(f"{name} Pflicht")
-    if ENROLLMENT in posting.requirements or STUDENT_JOB.search(posting.title):
+    if ENROLLMENT in posting.requirements or STUDENT_JOB.search(posting.title) or country_code(posting) == "FR" and FRENCH_INTERNSHIP.search(posting.title):
         found.append(ENROLLMENT)
     for r in posting.requirements:
         m = YEARS.match(r)
