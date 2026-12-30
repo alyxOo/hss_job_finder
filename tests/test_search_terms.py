@@ -59,11 +59,11 @@ def test_new_terms_can_be_tried_out(monkeypatch):
     monkeypatch.setattr(arbeitsagentur, "search", lambda net, c: seen.append(("AA", c["search_terms"], c["locations"])) or [
         Job(source="Arbeitsagentur", title="Kursleitung Deutsch als Fremdsprache", url="https://a", place="Bonn"),
         Job(source="Arbeitsagentur", title="Kursleitung Yoga", url="https://b", place="Bonn")])
-    monkeypatch.setattr(indeed, "search", lambda c: seen.append(("Indeed", c["search_terms"], c["location"], c["countries_abroad"])) or ([], []))
+    monkeypatch.setattr(indeed, "search", lambda c: seen.append(("Indeed", c["search_terms"], c["location"], c["abroad"] and c["countries_abroad"])) or ([], []))
     cfg = {"areas": ["daf"], "sources": {"arbeitsagentur": {"days": 30}, "indeed": {}}}
     lines = list(check_pages.try_terms("Kursleitung; Trainer @Berlin; docent Duits @Netherlands", None, cfg))
-    assert seen[:4] == [("AA", ["Kursleitung"], [{}]), ("Indeed", ["Kursleitung"], "", []),
-                        ("AA", ["Trainer"], [{"where": "Berlin", "radius": 50}]), ("Indeed", ["Trainer"], "Berlin", [])]
+    assert seen[:4] == [("AA", ["Kursleitung"], [{}]), ("Indeed", ["Kursleitung"], "", False),
+                        ("AA", ["Trainer"], [{"where": "Berlin", "radius": 50}]), ("Indeed", ["Trainer"], "Berlin", False)]
     assert seen[4:] == [("Indeed", ["docent Duits"], "", ["Netherlands"])]  # im Ausland nur Indeed
     text = "\n".join(lines)
     assert "== Kursleitung" in text and "Arbeitsagentur: 2 Treffer, 1 passt" in text

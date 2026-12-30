@@ -186,7 +186,7 @@ def try_terms(terms: str, net: Net, cfg: dict) -> Iterator[str]:
             **q["arbeitsagentur"], "search_terms": [term], "locations": [{"where": home, "radius": 50} if home else {}], "local_terms": [], "field_terms": []}))]
         searches.append(("Indeed", lambda: indeed.search({
             **q["indeed"], "search_terms": [term], "location": home, "radius": 50, "more_locations": [], "nationwide": not home, "local_terms": [],
-            "germany": not abroad, "remote": False, "countries_abroad": abroad, "search_terms_english": [term], "terms_outside_eu": [term],
+            "germany": not abroad, "remote": False, "abroad": bool(abroad), "countries_abroad": abroad, "search_terms_english": [term], "terms_outside_eu": [term],
             "terms_by_language": {}, "daf": False})[0]))
         for portal, find in searches:
             try:
