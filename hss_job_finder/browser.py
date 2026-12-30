@@ -463,6 +463,8 @@ class BrowserNet(Net):
         if host in self.blocked:
             raise Blocked(f"{host} hat Abrufe in diesem Lauf gesperrt")
         if not self.allowed(url):
+            if self._robots[host].unknown:
+                raise requests.ConnectionError(f"{host} antwortet nicht, auch nicht auf die Frage nach der robots.txt")
             raise requests.HTTPError(f"robots.txt von {host} schließt {url} aus")
         limited = next((h for h in self.limits if on_hosts(url, (h,))), None)
         if limited and self.read[limited] >= self.limits[limited]:

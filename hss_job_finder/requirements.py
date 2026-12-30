@@ -40,7 +40,7 @@ REQUIREMENTS: list[tuple[str, re.Pattern]] = [
     ("Lehramt/Lehrbefähigung", re.compile(
         r"lehramts?(?:studium|abschluss|befähigung|prüfung)\w*|\(lehramt\)|"
         r"(?:studium|abschluss|staatsexamen|staatsprüfung|examen)\s+(?:für\s+(?:das\s+|ein\s+)?|im\s+|des\s+)?lehramt\w*|"
-        r"lehrbefähigung|\blehrdiplom\w*|(?<!rechts)(?<!bibliotheks)(?<!archiv)referendariat|(?:2\.|zweite[sn]?)\s*staatsexamen|\bqts\b|\bpg[cd]e\b|"
+        r"lehrbefähigung|\blehrberechtigung|\blehrdiplom\w*|(?<!rechts)(?<!bibliotheks)(?<!archiv)referendariat|(?:2\.|zweite[sn]?)\s*staatsexamen|\bqts\b|\bpg[cd]e\b|"
         r"teaching\s+(license|licence|credential)|qualified teacher|"
         # Niederlande: Lehrbefähigung für Schulen (eerste-/tweedegraads bevoegdheid)
         r"(?:eerste|tweede|1e|2e)[\s-]*(?:of\s+(?:eerste|tweede|1e|2e)[\s-]*)?graads?\s*(?:les|onderwijs)?bevoegdheid|"
@@ -162,8 +162,9 @@ REFERENCE = re.compile(r"empfehlungsschreiben|gutachten|referenz\w*|recommendati
 # Hilfe beim Visum ist ein Angebot, keine Voraussetzung. Tes schreibt unter jede Anzeige einen Hinweis auf Visaregeln.
 PERMIT_HELP = re.compile(r"unterstütz\w*|behilflich|hilfe\s+bei|übernahme|übernehmen|assist\w*|support\w*|\bhelp\w*|"
                          r"may\s+apply|check\s+for\s+the\s+latest|not\s+responsible", I)
-# "Egal ob du dich im Lehramtsstudium befindest oder ...", "Masterabschluss bevorzugt"
-NOT_DEMANDED = re.compile(r"\begal,?\s+ob\b|(?:abschluss|studium|degree|examen|\bmaster)\w{0,3}\s+(?:[\w-]+\s+){0,3}bevorzugt\b(?!\s+(?:im|in|mit|aus|der|des)\b)", I)
+# "Egal ob du dich im Lehramtsstudium befindest oder ...", "Masterabschluss bevorzugt", "vorzugsweise in Ausbildung für das Lehrdiplom"
+NOT_DEMANDED = re.compile(r"\begal,?\s+ob\b|(?:abschluss|studium|degree|examen|\bmaster)\w{0,3}\s+(?:[\w-]+\s+){0,3}bevorzugt\b(?!\s+(?:im|in|mit|aus|der|des)\b)|"
+                          r"\bvorzugsweise\s+(?:[\w-]+\s+){0,4}(?:lehrdiplom|lehramt|lehrbefähigung|lehrberechtigung)", I)
 SKIP_WHEN = {
     "Promotion": (SOFT, PHD_CONTEXT, PHD_ALTERNATIVE, PHD_NOT_ASKED, REFERENCE, OFFER),
     "Master/Staatsexamen": (SOFT, STUDENTS, BACHELOR_TOO, OFFER, STATE_EXAM_ALTERNATIVE, NOT_DEMANDED),

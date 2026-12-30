@@ -153,6 +153,8 @@ ZIB = ("Ihr Anforderungsprofil * abgeschlossenes Universitätsstudium aus den Be
     (ZIB.replace(" * ", "\n\n• "), False),  # EURES liefert jeden Punkt als eigene Liste (30.12.2026)
     ("Abgeschlossenes Studium aus den Bereichen:\n\n• Germanistik\n\noder\n\n• Lehramtsstudium Deutsch", False),
     ("Abgeschlossenes Studium aus den Bereichen:\n\n• Germanistik\n\nAußerdem:\n\n• Lehramtsstudium Deutsch", True),
+    ("• abgeschlossenes Hochschulstudium und die Lehrberechtigung für die Sekundarstufe II", True),  # Kanton Thurgau
+    ("• Studium der deutschen Sprachwissenschaft und vorzugsweise in Ausbildung für das Lehrdiplom für Maturitätsschulen", False),  # Kanton Zürich
     # Lernstudio Wattenscheid, für die Nachhilfe auf derselben Seite
     ("Egal ob du dich im Lehramtsstudium bzw. im Studium der Erziehungswissenschaften befindest oder dein Studium gerade abgeschlossen hast", False),
     # Flying Teachers, Unterricht in einer Haftanstalt

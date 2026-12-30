@@ -72,6 +72,8 @@ def _catch_up(s: Job) -> None:
     # Die Textstellen haben keine Zeilen mehr: vor "Lehrerfahrung: Mindestens 2 Jahre" beginnt ein neuer Punkt
     quotes = "\n\n".join(re.sub(r"\s+(?=[A-ZÄÖÜ][\w/-]+:\s)", "\n\n", quote) for quote in dict.fromkeys([*s.evidence.values(), *about_degree]))
     found = qualifications.asked(quotes, s.title, "daf" in s.areas)
+    found |= {name: where for name, where in req.findings(quotes).items() if name == "Lehramt/Lehrbefähigung"}
+    s.level = s.level or req.level(s.title, "", s.requirements)
     asked, proof = _experience(s.title, f"{s.title}\n\n{quotes}")
     known = [name for name in s.requirements if "rfahrung" in name]
     if asked and (not known or known == ["Unterrichtserfahrung"] and asked.endswith(("Jahr Erfahrung", "Jahre Erfahrung", "mehrjährige Erfahrung"))):

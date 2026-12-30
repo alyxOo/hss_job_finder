@@ -14,6 +14,7 @@ NOTHING_ALLOWED = "User-agent: *\nDisallow: /"
 
 class Robots:
     def __init__(self, text: str):
+        self.unknown = text == NOTHING_ALLOWED  # die robots.txt ließ sich nicht abrufen
         groups: dict[str, list[tuple[bool, str]]] = {}
         agents: list[str] = []
         in_rules = False

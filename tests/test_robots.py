@@ -3,7 +3,7 @@ from helpers import *  # noqa: F401,F403
 
 from hss_job_finder import browser
 from hss_job_finder.net import Net
-from hss_job_finder.robots import Robots
+from hss_job_finder.robots import NOTHING_ALLOWED, Robots
 
 HR4YOU = "User-agent: *\nDisallow: /\nAllow: /job/listing/external\nAllow: /job/view\n"  # Uni Bielefeld, TH Köln
 
@@ -54,3 +54,16 @@ def test_the_local_script_keeps_to_the_same_rules():
     chrome._fetch = lambda url: browser.Page(url, 200, {}, HR4YOU.encode())
     assert chrome.allowed("https://uni.example/job/view/1") and not chrome.allowed("https://uni.example/intern")
     assert chrome.allowed("https://ausnahme.example/intern")  # ignore_robots in der config.yaml
+
+
+def test_a_silent_server_is_not_said_to_forbid_reading(monkeypatch):
+    """jobs.polizei.nrw hat keine robots.txt und antwortete am 30.12.2026 kurz nicht. Gemeldet wurde ein Verbot."""
+    chrome = browser.BrowserNet.__new__(browser.BrowserNet)
+    chrome.hosts, chrome.robots_exceptions, chrome._robots, chrome.blocked = ("jobs.example",), (), {}, set()
+    monkeypatch.setattr(chrome, "_robots_text", lambda address: NOTHING_ALLOWED)
+    with pytest.raises(requests.ConnectionError, match="antwortet nicht"):
+        chrome._get("https://jobs.example/liste")
+    chrome._robots = {}
+    monkeypatch.setattr(chrome, "_robots_text", lambda address: "User-agent: *\nDisallow: /liste")
+    with pytest.raises(requests.HTTPError, match="schließt"):
+        chrome._get("https://jobs.example/liste")

@@ -152,3 +152,15 @@ def test_older_facts_learn_from_the_quote_about_the_degree():
     beginner = ad(title="Lehrkraft DaF")
     facts.from_details(beginner, {"requirements": ["keine Erfahrung nötig"], "evidence": {"Hochschulabschluss": "Studium oder Ausbildung. Unterrichtserfahrung in Integrationskursen"}})
     assert beginner.requirements == ["keine Erfahrung nötig"]
+
+
+def test_older_facts_learn_of_a_teaching_licence_and_a_master():
+    """Kantonsschulen auf jobs.ch und KULTweet, 31.12.2026: Die Liste des Skripts war dort noch nach alten Regeln gelesen."""
+    from hss_job_finder import facts
+    school = ad(title="Lehrperson Deutsch")
+    facts.from_details(school, {"requirements": ["Hochschulabschluss"], "level": "Bachelor", "degree_fit": {"ling": [
+        "any", "Sie bringen ein abgeschlossenes Hochschulstudium und die Lehrberechtigung für die Sekundarstufe II mit"]}})
+    assert "Lehramt/Lehrbefähigung" in school.requirements and "Lehrberechtigung" in school.evidence["Lehramt/Lehrbefähigung"]
+    university = ad(title="Lehrkraft für besondere Aufgaben, Deutsch als Fremdsprache (m/w/d) in Teilzeit")
+    facts.from_details(university, {"salary": "TV-L E11"})
+    assert university.level == "Master"
