@@ -9,7 +9,7 @@
 #   max_pages      so viele Seiten einer langen Liste (sonst 15). Das Log nennt Listen, die danach noch weitergehen
 #   employer       wenn name nicht der Arbeitgeber ist, leer ("") bei Seiten mit Stellen verschiedener Arbeitgeber
 #
-# Was neben pages steht (country), gilt für die ganze Gruppe. Weitere Angaben wie bei den Seiten in der config.yaml.
+# Was neben pages steht (country, course_provider), gilt für die ganze Gruppe. Weitere Angaben wie bei den Seiten in der config.yaml.
 # Ob eine Seite noch antwortet, zeigt das Log jedes Laufs ("Quellen: ..."). Eine neue Seite vorher prüfen, siehe README.
 
 # Vom BAMF zugelassene Träger von Integrationskursen: Volkshochschulen, Bildungswerke, Sprachschulen. Aus der Liste der
@@ -17,6 +17,7 @@
 # Stellenseite der Stadt oder des Landkreises.
 kurstraeger:
   country: Deutschland
+  course_provider: true   # wer hier eine "Sprachlehrkraft" ohne weitere Angabe sucht, meint Deutsch
   pages:
     - {name: 3B Begleiten-Bilden-Begegnen, url: 'https://3b-begleiten-bilden-begegnen.jobs.personio.com/', places: [Dillingen]}
     - {name: abi Fulda, url: 'https://abi-fulda.de/jobs/', places: [Fulda]}

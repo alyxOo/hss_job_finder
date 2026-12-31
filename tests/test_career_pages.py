@@ -828,3 +828,33 @@ def test_file_names_become_titles(tmp_path):
     page = ('<main><a href="/f/AMS/1/AMS_DaF_Reutte_12-2026.pdf">TR_Deutsch-als-Fremdsprache</a>'
             '<a href="/f/AMS/2/AMS_LGL_Reutte_11-2026.pdf">Lehrgangsleitung_Deutsch-als-Fremdsprache(DaF)</a><a href="/f/AMS/3/x.pdf">TR_PSA_Chemie+Physik</a></main>')
     assert [s.title for s in _read(tmp_path, entry, page)] == ["Trainer/in Deutsch als Fremdsprache", "Lehrgangsleitung Deutsch als Fremdsprache (DaF)"]
+
+
+# ---------- Kursträger des BAMF: Sprachunterricht ist dort Deutsch (31.12.2026) ----------
+@pytest.mark.parametrize("title, wanted", [
+    ("Sprachdozent (m/w/d)", True), ("Sprachdozenten/-innen für berufsbezogenes Sprachcoaching (m/w/d)", True),   # TERTIA
+    ("qualifizierte muttersprachliche Sprachtrainer/innen auf Honorarbasis", True),                             # inlingua Stuttgart
+    ("Sprachtrainer/in Italienisch", False), ("Sprachlehrer Englisch (m/w/d)", False), ("Dozent (m/w/d) Mathematik", False),
+])
+def test_language_teachers_at_course_providers_teach_german(tmp_path, title, wanted):
+    entry = {"name": "TERTIA", "url": "https://t.example/jobs", "places": ["Köthen"]}
+    page = f'<main><a href="/job/1">{title}</a></main>'
+    assert bool(_read(tmp_path, {**entry, "course_provider": True}, page)) is wanted
+    assert not _read(tmp_path, entry, page)  # an anderen Schulen kann es jede Sprache sein
+
+
+def test_the_list_knows_the_course_providers():
+    entries = {e["name"]: e for e in career_pages.load(cli.EXAMPLE.with_name("career_pages.yaml"))}
+    assert entries["TERTIA Berufsförderung"]["course_provider"] and entries["inlingua Stuttgart"]["course_provider"]
+    assert not entries["Universität Leipzig"].get("course_provider")
+
+
+@pytest.mark.parametrize("link, title", [
+    ('<a href="/uploads/Lehrkraefte-fuer-Deutsch-als-Fremd-_Zweitsprache.pdf">Deutsch als Fremd-/Zweitsprache</a>', "Deutsch als Fremd-/Zweitsprache (Lehrkräfte gesucht)"),  # VHS Gießen
+    ('<a href="/dozentinnen-gesucht-deutsch">Weiterlesen: Deutsch</a>', "Deutsch (Lehrkräfte gesucht)"),                                                                       # VHS Oldenburg
+])
+def test_the_address_says_who_is_wanted(tmp_path, link, title):
+    entry = {"name": "VHS", "url": "https://vhs.example/jobs", "places": ["Lich"], "course_provider": True}
+    assert [s.title for s in _read(tmp_path, entry, f"<main>{link}</main>")] == [title]
+    other = "<main><a href='/dozentinnen-gesucht-malen'>Weiterlesen: Malen</a><a href='/kurse/deutsch'>Deutsch</a></main>"
+    assert not _read(tmp_path, entry, other)

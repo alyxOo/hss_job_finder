@@ -122,3 +122,21 @@ def test_classes_for_newcomers_are_german_as_a_second_language(title):
     "Projektleitung Alphabetisierung und Grundbildung (m/w/d)", "Lehrkraft Vorbereitungskurs Mathematik (m/w/d)", "Dozent (m/w/d) Meistervorbereitung"])
 def test_other_work_around_these_classes_stays_out(title):
     assert "daf" not in areas(title)
+
+
+@pytest.mark.parametrize("title, area", [
+    # Titel von Karriereseiten, die am 31.12.2026 durch den Filter fielen
+    ("Deutsch Trainer (m/w/d)", "daf"), ("Lehrkraft / Dozent (m/w/d) für Integrationssprachkurse (§15 IntV.)", "daf"),
+    ("Berlitz Luxemburg sucht: Sprachtrainer/innen für Luxemburgisch und Deutsch. Ich bewerbe mich!", "daf"),
+    ("Prolingua, ein 1983 gegründetes Sprachenzentrum, sucht für den sofortigen Eintritt erfahrene Ausbilder in DEUTSCH, LUXEMBURGISCH und FRANZÖSISCH", "daf"),
+    ("Wir suchen Dich! Unterstützung für die Sprachförderung im Teamteaching für unsere Azubis", "daf"),
+    ("Sprachspezialist:in Deutsch 100 %", "language_services"),
+    ("Sachbearbeiter*in (m/w/d) für den Bereich Organisation von Sprachfördermaßnahmen und Lernangeboten", "education"),
+])
+def test_titles_of_language_schools_that_were_lost(title, area):
+    assert area in areas(title)
+
+
+@pytest.mark.parametrize("title", ["Ausbilder in Deutschland (m/w/d) CNC", "Sprachtrainer/in Italienisch", "Deutsche Dozenten für Pflege", "Unterstützung für die Buchhaltung"])
+def test_similar_titles_are_no_german_teaching(title):
+    assert "daf" not in areas(title)

@@ -45,7 +45,7 @@ EDUCATION_TITLE = re.compile(
     # Organisation an Sprachschulen, Volkshochschulen und bei Kursträgern (Durchsicht 23.12.2026): gute Einstiegsstellen
     r"(?:sprach)?kurs(?:organisation|koordinat|manag|verwalt|planung|beratung)\w*(?=[^.]*\b(?:sprach|deutsch|integration|daf|vhs|volkshoch|bildung))|"
     r"(?:mitarbeit|assisten|sachbearbeit|verwaltung|koordinat|organisation|beratung|advis|büro)\w*[^.]{0,60}\b(?:sprachschule|sprachinstitut|sprachenzentrum|"
-    r"sprachenschule|integrationskurs\w*|berufssprachkurs\w*|sprachkurs\w*)|"
+    r"sprachenschule|integrationskurs\w*|berufssprachkurs\w*|sprachkurs\w*|sprachförder(?:maßnahme|kurs|programm|angebot)\w*)|"
     r"(?:pädagogische\w*\s+mitarbeit|fachbereichsassist|programmbereichsassist|\bhpm\b)\w*[^.]{0,60}\b(?:sprachen?|deutsch|fremdsprachen)\b|"
     r"prüfungs(?:organisation|koordinat|manag|verwalt|zentrum)\w*[^.]{0,40}\b(?:sprach\w*|deutsch|telc|testdaf|daf|goethe)\b|"
     r"prüfungsverarbeitung|\bkursbüro\w*|" + LANGUAGE_DEPARTMENT, I)

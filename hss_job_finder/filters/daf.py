@@ -18,7 +18,7 @@ STRONG = [
     re.compile(r"(?<![\w/])DaF(?![\w])"),          # nur genau "DaF", nie "DAF"
     re.compile(r"(?<![\w/])DaZ(?![\w])"),
     re.compile(r"german\s+as\s+a\s+(foreign|second)\s+language", I),
-    re.compile(r"integrationskurs", I),
+    re.compile(r"integrations(?:sprach)?kurs", I),
     re.compile(r"berufssprachkurs", I),
     re.compile(r"erstorientierungskurs\w*", I),  # BAMF-Kurse für Neuzugewanderte, Unterricht in einfachem Deutsch
     re.compile(r"(?<![\w/])(?:Job-?)?BSK(?![\w])"),     # Berufssprachkurs, nur in Großbuchstaben
@@ -35,13 +35,17 @@ STRONG = [
     re.compile(r"\bda[fz]\s*/\s*da[fz]\b", I),           # "DAF/DAZ" in Großbuchstaben, nie Lkw
     re.compile(r"fachsprach(?:prüfung|kurs)\w*", I),        # Fachsprachprüfung Medizin/Pflege: Deutsch für Fachkräfte
     re.compile(r"\bdeutsch-?(lehr|dozent|trainer|tutor|kurs|assistent|lektor|förder|unterricht|koordinat)", I),
+    re.compile(r"\bdeutsch\s(?:lehrkr|lehrer|dozent|trainer|tutor)\w*", I),  # "Deutsch Trainer (m/w/d)" (inlingua Oldenburg)
+    re.compile(r"\bausbilder\w*(?:[/:*_]\w+)*\s+(?:in|für)\s+deutsch\b", I),  # so heißen Lehrkräfte bei Prolingua in Luxemburg
+    re.compile(r"\b(?:unterstützung|verstärkung|mitarbeit)\s+(?:für|in|bei)\s+(?:der|die|den)\s+sprachförder(?:ung|unterricht|kurs)\w*", I),
     re.compile(r"\bdeutsch\w*[- ]kursleit\w*", I),  # "Deutsch4U-Kursleitung"
     # Schweiz: "Lehrperson", "Kursleitung im Stundenlohn für Deutsch"
     re.compile(r"\b(lehrperson\w*|(?:sprach)?kursleit\w*)\b[^.,;]{0,40}\bdeutsch\b", I),
     re.compile(r"\böif\b[^.]{0,30}\bprüf(?:er|ende)\w*|\bprüf(?:er|ende)\w*[^.]{0,30}\böif\b", I),  # Deutschprüfungen des Österreichischen Integrationsfonds
     re.compile(r"\b(sprach|deutsch)vermittlung\b|\bsprachvermittlung\s+deutsch", I),
     re.compile(r"\b(\w*lehrkr\w*|lehrer\w*|dozent\w*|trainer\w*|tutor\w*|kursleit\w*)\s+(\(\S+\)\s+)?(für\s+|im\s+bereich\s+)?deutsch\b", I),
-    re.compile(r"\bsprach(lehrkr|lehrer|dozent|trainer|coach)\w*\s+(\(\S+\)\s+)?(für\s+)?deutsch", I),
+    # auch "Sprachtrainer/innen für Luxemburgisch und Deutsch"
+    re.compile(r"\bsprach(?:lehrkr|lehrer|dozent|trainer|coach)\w*(?:[/:*_-]\w+)*\s+(?:\(\S+\)\s+)?(?:für\s+)?(?:\w+(?:\s*[,&/]\s*|\s+und\s+)){0,3}deutsch", I),
     re.compile(r"\b(lehr|sprach|fremdsprachen)assistenz", I),
     re.compile(r"\b(?:teaching\s+assistant|assistant\s+teacher|assistenzlehr\w*|unterrichtsassisten\w*)\b.*\b(deutsch\b|german)", I),
     # Durchsicht 23.12.2026: Sprachkurse ohne "Deutsch" im Titel, das Niveau oder "DE" verrät es ("Sprachdozent für A2 Teilnehmer",

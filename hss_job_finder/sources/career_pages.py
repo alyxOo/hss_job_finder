@@ -238,6 +238,23 @@ def place_of(s: Job, places: list[str]) -> str:
     return places[0] if len(places) == 1 else ""
 
 
+LANGUAGE_TEACHER = re.compile(r"\bsprach(?:dozent|lehrer|lehrkr|lehrperson|trainer|coach)", I)
+# "/uploads/Lehrkraefte-fuer-Deutsch-als-Fremd.pdf", "/dozentinnen-gesucht-deutsch": Wen die Seite sucht, steht nur in der Adresse
+WANTED_IN_ADDRESS = re.compile(r"(?:lehrkr(?:ae|%C3%A4|ä)fte?|dozent\w*|kursleit\w*|honorarkr(?:ae|%C3%A4|ä)fte?)[^/]*$", I)
+
+
+def course_provider_titles(found: list[Job]) -> None:
+    """Träger von Integrationskursen (course_provider): Eine Sprachlehrkraft unterrichtet dort Deutsch, wenn keine andere Sprache
+    dabeisteht. Links mit dem bloßen Fach ("Deutsch") sind ein Aufruf, wenn ihre Adresse Lehrkräfte nennt."""
+    for s in found:
+        if LANGUAGE_TEACHER.search(s.title) and not job_filter.OTHER_LANGUAGE_SUBJECT.search(s.title):
+            s.trusted, s.preset_area = True, "daf"
+        subject = pages.READ_MORE.sub("", s.title)
+        if "#" not in s.url and not ROLE.search(subject) and WANTED_IN_ADDRESS.search(s.url) and (
+                re.fullmatch(r"\W*deutsch\W*", subject, I) or "daf" in job_filter.areas_of(Job(source=s.source, title=subject, url=s.url))):
+            s.title, s.trusted, s.preset_area = f"{subject} (Lehrkräfte gesucht)", True, "daf"
+
+
 # Der Link zur eigentlichen Liste, wenn die Karriereseite selbst nur wirbt (BFI Wien, BFI Steiermark, AOZ, DAA, 31.12.2026):
 # "Aktuelle Jobangebote", "Zu den aktuellen Stellenangeboten", "Alle offenen Stellen bei der AOZ"
 LIST_LINK = re.compile(
@@ -277,6 +294,8 @@ def search(net: Net, cfg: dict, state: dict, areas: list[str], today: date | Non
                     found += pages.jobs_in(net, htmls[further], {**entry, "url": further}, state, today)
             except Exception as error:  # noqa: BLE001  die Karriereseite selbst zählt trotzdem
                 log.info("Karriereseite %s: Liste %s nicht gelesen: %s", entry["name"], further, reason(error))
+        if entry.get("course_provider"):
+            course_provider_titles(found)
         ads = [s for s in one_per_ad(found) if is_ad(s, areas) and is_current(s, today or date.today())]
         if "daf" in areas and not entry.get("link_contains") and not any("daf" in s.areas for s in ads):
             calls = (wanted_in_text(html, url, entry["name"], entry.get("country", "")) for url, html in htmls.items() if html)
