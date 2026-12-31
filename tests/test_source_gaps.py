@@ -317,6 +317,17 @@ def test_check_pages_reads_entries_of_the_config_like_a_run():
     assert lines[7:] == ["== Verlag B", "nicht abrufbar: HTTPError: 404", "== Verlag C", "liest nur das lokale Skript"]
 
 
+def test_check_pages_shows_the_whole_ad_when_only_few_entries_are_chosen(monkeypatch):
+    """Ob "verlangt nichts" stimmt, sieht man nur am Text der Anzeige (BFI Tirol, 31.12.2026)."""
+    from hss_job_finder import check_pages, details
+    monkeypatch.setattr(details, "fetch_text", lambda net, s: "Aufgaben " * 200)
+    monkeypatch.setattr(check_pages, "read_entry", lambda entry, net, cfg: ([Job(source="x", title="Lektor", url="https://a.example/1")], []))
+    entries = [{"name": f"Verlag {n}", "url": f"https://{n}.example/jobs"} for n in "ABCD"]
+    cfg = {"areas": ["linguistics"], "sources": {"pages": {"list": entries}}}
+    few, many = (max(len(line) for line in check_pages.try_sources(names, None, cfg)) for names in ("Verlag A", "Verlag"))
+    assert few > 1700 and many < 500
+
+
 def test_check_pages_shows_the_source_around_a_word():
     """Für den Aufbau einer Liste reicht der sichtbare Text nicht: --around zeigt den Quelltext rund um die ersten Treffer."""
     from hss_job_finder import check_pages

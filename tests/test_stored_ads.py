@@ -164,3 +164,13 @@ def test_older_facts_learn_of_a_teaching_licence_and_a_master():
     university = ad(title="Lehrkraft für besondere Aufgaben, Deutsch als Fremdsprache (m/w/d) in Teilzeit")
     facts.from_details(university, {"salary": "TV-L E11"})
     assert university.level == "Master"
+
+
+def test_an_ad_that_could_not_be_read_is_tried_again_the_next_day():
+    """HU Berlin (31.12.2026): Am 28.12. war keine Anzeige lesbar. Danach fragte erst nach einer Woche wieder jemand."""
+    unread, known, today = ad("ungelesen"), ad("gelesen"), ad("heute")
+    store = {unread.key: stored(read=False, date="2026-12-29"), known.key: stored(date="2026-12-29"), today.key: stored(read=False)}
+    picked, _ = details._choose([unread, known, today], NoNet(), store, TODAY, max_new=10, max_per_host=10)
+    assert picked == [unread]
+    store[unread.key]["tried"] = TODAY.isoformat()  # heute schon vergeblich versucht
+    assert details._choose([unread, known, today], NoNet(), store, TODAY, max_new=10, max_per_host=10)[0] == []

@@ -129,7 +129,9 @@ def read_entry(entry: dict, net: Net, cfg: dict) -> tuple[list[Job], list[Job]]:
 def try_sources(names: str, net: Net, cfg: dict, in_browser: bool = False) -> Iterator[str]:
     """Die Stellen der gewählten Einträge mit Ort und Bereichen, + heißt passt, - fällt weg. Dazu die ersten Anzeigen, damit man
     sieht, ob das Tool auch ihren Text lesen kann."""
-    for entry in chosen(names, cfg) + chosen_career_pages(names, cfg):
+    entries = chosen(names, cfg) + chosen_career_pages(names, cfg)
+    shown = 300 if len(entries) > 3 else 3000  # Zeichen je Anzeige
+    for entry in entries:
         yield f"== {entry['name']}"
         if entry.get("ignore_robots"):
             yield "liest nur das lokale Skript, weil die robots.txt es verbietet"
@@ -151,7 +153,7 @@ def try_sources(names: str, net: Net, cfg: dict, in_browser: bool = False) -> It
         for s in (kept or found)[:SAMPLE_ADS]:
             try:
                 text = details.fetch_text(net, s)
-                yield f"Anzeige gelesen, {len(text)} Zeichen: {normalize_text(text)[:300]} ({s.url})"
+                yield f"Anzeige gelesen, {len(text)} Zeichen: {normalize_text(text)[:shown]} ({s.url})"
                 facts.from_text(s, text, bool(text))
                 kind, evidence = next(iter(s.degree_fit.values()), ("", ""))[:2]
                 yield (f"  daraus: Frist {s.deadline or 'keine'}, verlangt {', '.join(s.requirements) or 'nichts'}, "

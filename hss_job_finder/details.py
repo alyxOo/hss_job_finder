@@ -544,7 +544,8 @@ def _choose(postings: list[Job], net: Net, store: dict, today: date, max_new: in
         if entry.get("tried") == today.isoformat():
             return False  # heute schon vergeblich versucht
         try:
-            return (today - date.fromisoformat(entry.get("date", ""))).days >= RECHECK_DAYS
+            # Was sich nicht lesen ließ, ist am nächsten Tag wieder dran, sonst bliebe eine Woche lang offen, was die Anzeige verlangt
+            return (today - date.fromisoformat(entry.get("date", ""))).days >= (RECHECK_DAYS if entry.get("read") or entry.get("dead") else 1)
         except ValueError:
             return True
 
