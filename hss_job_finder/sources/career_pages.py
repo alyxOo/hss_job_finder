@@ -238,6 +238,22 @@ def place_of(s: Job, places: list[str]) -> str:
     return places[0] if len(places) == 1 else ""
 
 
+# Der Link zur eigentlichen Liste, wenn die Karriereseite selbst nur wirbt (BFI Wien, BFI Steiermark, AOZ, DAA, 31.12.2026):
+# "Aktuelle Jobangebote", "Zu den aktuellen Stellenangeboten", "Alle offenen Stellen bei der AOZ"
+LIST_LINK = re.compile(
+    r"^\W*(?:hier\s+)?(?:(?:zu[rm]?|zu\s+(?:den|unseren|allen))\s+)?(?:(?:alle[nr]?|unsere?[nr]?|die|aktuell|aktuelle[nr]?|offene[nr]?|freie[nr]?)\s+)*"
+    r"(?:stellen|stellenangebote?n?|stellenausschreibungen|stellenanzeigen|stellen(?:markt|börse|portal)|jobs|jobangebote?n?|job(?:börse|portal)|"
+    r"karriereportal|vacatures|(?:open\s+)?vacancies|open\s+positions|current\s+(?:positions|vacancies|openings)|offres\s+d['’]emploi|ledige\s+stillinger)"
+    r"(?:\s+(?:bei|beim|der|des|am|im|in|an|at)\b[^|]{0,40})?\W*$", I)
+
+
+def list_link(html: str, url: str) -> str:
+    """Adresse der Seite mit den Stellen, wenn eine Karriereseite auf sie verweist, sonst leer. Menüs zählen nicht."""
+    here = url.split("#")[0].rstrip("/")
+    return next((target for title, target, _ in pages.links_and_headings(html, url) if LIST_LINK.match(title) and "#" not in target
+                 and target.rstrip("/") != here and not target.lower().endswith((".pdf", ".docx"))), "")
+
+
 def search(net: Net, cfg: dict, state: dict, areas: list[str], today: date | None = None) -> tuple[list[Job], list[str]]:
     """Alle Karriereseiten lesen, mit names nur diese. Fällt eine aus, gelten für einige Tage ihre letzten Stellen, die übrigen
     laufen weiter."""
@@ -249,17 +265,27 @@ def search(net: Net, cfg: dict, state: dict, areas: list[str], today: date | Non
     def read(entry: dict) -> tuple[list[Job], int, str]:
         """Die Stellen einer Seite, die Zahl aller Einträge darauf und der Fehler, wenn sie nicht zu lesen war."""
         try:
-            html = pages.fetch(net, entry)
-            found = pages.jobs_in(net, html, entry, state, today)
+            htmls = {entry["url"]: pages.fetch(net, entry)}
+            found = pages.jobs_in(net, htmls[entry["url"]], entry, state, today)
         except Exception as error:  # noqa: BLE001  eine Seite darf die übrigen nicht aufhalten
             return [], 0, reason(error)
+        further = "" if entry.get("link_contains") or pages.is_feed(htmls[entry["url"]]) else list_link(htmls[entry["url"]], entry["url"])
+        if further:
+            try:
+                if net.allowed(further):
+                    htmls[further] = pages.fetch(net, {**entry, "url": further})
+                    found += pages.jobs_in(net, htmls[further], {**entry, "url": further}, state, today)
+            except Exception as error:  # noqa: BLE001  die Karriereseite selbst zählt trotzdem
+                log.info("Karriereseite %s: Liste %s nicht gelesen: %s", entry["name"], further, reason(error))
         ads = [s for s in one_per_ad(found) if is_ad(s, areas) and is_current(s, today or date.today())]
-        if html and "daf" in areas and not entry.get("link_contains") and not any("daf" in s.areas for s in ads):
-            wanted = wanted_in_text(html, entry["url"], entry["name"], entry.get("country", ""))
-            if wanted and is_ad(wanted, areas) and is_current(wanted, today or date.today()):
+        if "daf" in areas and not entry.get("link_contains") and not any("daf" in s.areas for s in ads):
+            calls = (wanted_in_text(html, url, entry["name"], entry.get("country", "")) for url, html in htmls.items() if html)
+            wanted = next((s for s in calls if s and is_ad(s, areas) and is_current(s, today or date.today())), None)
+            if wanted:
                 pages.fill_from_source(wanted, entry)
                 ads.append(wanted)
         for s in ads:
+            html = htmls.get(s.url.split("#")[0]) or htmls[entry["url"]]
             s.still_listed = not pages.is_feed(html)
             if "#" in s.url and not s.description:  # die Anzeige steht auf der Seite selbst
                 text = pages.section_text(html, s.url.split("#", 1)[1])

@@ -154,3 +154,13 @@ def test_the_heading_of_a_card_names_the_job_without_date_and_institute():
     for s in found:  # der Vermerk auf der Karte reicht, die Anzeige selbst wiederholt ihn nicht immer
         facts.from_text(s, "Ihre Aufgaben: Unterricht. Ihr Profil: abgeschlossenes Studium.", True)
     assert [s.title for s in found if any(drops(s) for _, drops in rules.exclusions({}))] == titles[1:]
+
+
+def test_a_title_without_heading_is_found_beside_the_link():
+    """Kolping Akademie (31.12.2026): Der Titel steht in einem span mit der Klasse "...-title", der Link heißt nur "Mehr erfahren"."""
+    card = ('<div class="ce-job-teaser"><div class="ce-job-teaser-badge"> Neu </div><div class="ce-job-teaser-locations"><div class="ce-job-teaser-location">{place}</div></div>'
+            '<span class="ce-job-teaser-title">{title}</span><a href="/stellenangebote/detail/{slug}/" class="ce-job-teaser-link">Mehr erfahren </a></div>')
+    html = "<html><body><main><h1>Stellenangebote im Überblick</h1>" + "".join(card.format(place=p, title=t, slug=s) for p, t, s in (
+        ("Donauwörth", "Lehrkraft (m/w/d) in Berufsintegrationsklassen", "bic-donauwoerth"), ("Kaufering", "Psychologe/in (m/w/d) im Wohnheim", "psychologe-kaufering"))) + "</main></body></html>"
+    found = pages.jobs_from_links(html, "https://www.die-kolping-akademie.de/karriere/stellenangebote/", "Kolping", "/stellenangebote/detail/")
+    assert [s.title for s in found] == ["Lehrkraft (m/w/d) in Berufsintegrationsklassen", "Psychologe/in (m/w/d) im Wohnheim"]

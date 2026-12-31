@@ -14,7 +14,7 @@ STRONG = [
     # "Beauftragte*r für Sprachkurse und Prüfungen" (Goethe-Institut): meist eine Lehrstelle mit Kursorganisation
     re.compile(r"beauftragte\w*[^.]{0,30}\bsprachkurs\w*|sprachkurse?\s+(?:und|u\.|&)\s+prüfung\w*", I),
     # Auch gekürzt: die Arbeitsagentur schneidet lange Titel ab ("... für Deutsch als Frem...")
-    re.compile(r"deutsch\s+als\s+(fre|zw)", I),
+    re.compile(r"deutsch[\s_-]+als[\s_-]+(?:fre|zw)", I),
     re.compile(r"(?<![\w/])DaF(?![\w])"),          # nur genau "DaF", nie "DAF"
     re.compile(r"(?<![\w/])DaZ(?![\w])"),
     re.compile(r"german\s+as\s+a\s+(foreign|second)\s+language", I),

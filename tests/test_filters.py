@@ -586,6 +586,7 @@ def test_occupation_still_counts_without_daf():
     ("Dozent:in (m/w/d) DAF/DAZ – Erwachsenenbildung mit Fokus Arbeitsmarktintegration", {"daf", "education"}),
     # Titel in Großbuchstaben, der erste mit Tippfehler (Hueber-Jobbörse, 31.12.2026)
     ("DAF-HONORARLEHRKÄFTE FÜR JUGENDKURS IN HEILBRONN", {"daf"}),
+    ("TR_Deutsch-als-Fremdsprache", {"daf"}),  # Name einer PDF-Datei beim BFI Tirol
     ("Sprachlehrer*innen als Honorarkräfte für DAF in Intensivkursen gesucht", {"daf"}),
     ("DAZ-Lehrkraft (m/w/d) für eine Deutschklasse am Staatlichen Beruflichen Schulzentrum in Vilshofen", {"daf"}),
     ("Serviceberater / Kundendienstberater für DAF (m/w/d)", set()),

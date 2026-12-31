@@ -399,6 +399,10 @@ def _titles(html, base="https://x.de/jobs"):
     # Leuphana: Tag und Monat ohne Jahr vor dem Titel
     ('<a href="/lektorin.html"><div class="date"><span>20.</span><span>Nov.</span></div><div class="text">Lektor*in Ost-/Südostasien</div></a>',
      "Lektor*in Ost-/Südostasien"),
+    # Kreis Offenbach: Für schmale Bildschirme steht vor jeder Spalte ihre Beschriftung, die Klasse heißt auch "...-title"
+    ('<a class="job_link" href="/redirect.phtml?url_fid=4013.2293.1"><div><span><span class="hide-dt sm-title">Stellenbezeichnung: </span>'
+     '<span class="jobtitle">(01/27) Fachbereichsleitung Sprachen (w-m-d) der Volkshochschule</span></span><span><span class="hide-dt sm-title">Bereich: </span>'
+     '<span>Fachdienst Volkshochschule</span></span></div></a>', "(01/27) Fachbereichsleitung Sprachen (w-m-d) der Volkshochschule"),
 ])
 def test_the_title_of_a_card(card, title):
     assert _titles(f"<main>{card}</main>") == [title]
@@ -769,3 +773,58 @@ def test_a_heading_right_above_its_longer_twin_is_the_same_ad():
       <h3>Lehrkraft Deutsch (m/w/d)</h3><p>In Teilzeit, Unterricht am Vormittag und am Nachmittag</p><h3>Lehrkraft Deutsch (m/w/d) in Vollzeit</h3><p>Ab März</p></main>"""
     found = career_pages.one_per_ad(pages.jobs_from_page(html, "https://x.example/offene-stellen/", "ILS Zürich"))
     assert [s.title for s in found] == ["Sprachkursleiter/in Deutsch auf Stundenbasis, ab sofort", "Lehrkraft Deutsch (m/w/d)", "Lehrkraft Deutsch (m/w/d) in Vollzeit"]
+
+
+# ---------- Die Liste der Stellen auf einer eigenen Seite (31.12.2026) ----------
+def _site(tmp_path, answers, forbidden=(), **entry):
+    """Eine Karriereseite mit Unterseiten lesen. Gibt die Titel und die abgerufenen Adressen zurück."""
+    path = tmp_path / "eine.yaml"
+    first = next(iter(answers))
+    path.write_text(yaml.safe_dump({"gruppe": {"country": "Österreich", "pages": [{"name": "BFI", "url": first, "places": ["Wien"], **entry}]}}, allow_unicode=True), encoding="utf-8")
+    asked = []
+
+    class Net:
+        def allowed(self, url):
+            return url not in forbidden
+
+        def text(self, url, **kw):
+            asked.append(url)
+            if url not in answers:
+                raise requests.HTTPError(f"HTTP 404 bei {url}")
+            return answers[url]
+    state = {}
+    jobs, _ = career_pages.search(Net(), {"file": path}, state, AREAS, today=date(2026, 12, 31))
+    return [s.title for s in jobs], asked, state["sources"]["BFI"]
+
+
+START = '<main><h2>Arbeiten beim BFI</h2><p>Wir freuen uns auf Sie.</p><a href="/karriere/benefits">Unsere Benefits</a><a href="{}">{}</a></main>'
+LIST = '<main><a href="/job/1">Trainer:in Deutsch als Fremdsprache (m/w/d)</a><a href="/job/2">Trainer:in Mechatronik</a></main>'
+
+
+@pytest.mark.parametrize("label", ["Aktuelle Jobangebote", "Alle offenen Stellen bei der AOZ", "Zu den aktuellen Stellenangeboten", "Hier zu unseren offenen Stellen",
+                                   "Offene Stellen", "Stellenangebote", "Zur Jobbörse"])
+def test_the_link_to_the_list_of_ads_is_followed(tmp_path, label):
+    """BFI Wien, BFI Steiermark, AOZ, DAA: Die Karriereseite wirbt nur, die Stellen stehen eine Seite weiter."""
+    titles, asked, source = _site(tmp_path, {"https://bfi.example/karriere": START.format("/karriere/offene-stellen", label), "https://bfi.example/karriere/offene-stellen": LIST})
+    assert titles == ["Trainer:in Deutsch als Fremdsprache (m/w/d)"] and len(asked) == 2 and source["jobs"] >= 2
+
+
+def test_the_list_of_ads_may_lie_on_another_server_but_not_against_its_rules(tmp_path):
+    pages_ = {"https://aoz.example/jobs": START.format("https://jobs.aoz.example/liste", "Alle offenen Stellen"), "https://jobs.aoz.example/liste": LIST}
+    assert _site(tmp_path, pages_)[0] and not _site(tmp_path, pages_, forbidden={"https://jobs.aoz.example/liste"})[0]
+    assert _site(tmp_path, {"https://aoz.example/jobs": pages_["https://aoz.example/jobs"]})[2].get("error") is None  # die Unterseite fehlt, die Seite selbst nicht
+
+
+@pytest.mark.parametrize("label, address", [("Interne Stellenausschreibungen", "/intern"), ("Initiativbewerbung", "/initiativ"), ("Stellenangebote", "/karriere"),
+                                            ("Offene Stellen", "/karriere#offen"), ("Lehrkraft für Deutsch (m/w/d)", "/job/7")])
+def test_other_links_are_not_followed(tmp_path, label, address):
+    _, asked, _ = _site(tmp_path, {"https://bfi.example/karriere": START.format(address, label)})
+    assert asked == ["https://bfi.example/karriere"]
+
+
+def test_file_names_become_titles(tmp_path):
+    """BFI Tirol (31.12.2026) nennt seine Ausschreibungen wie die Dateien: "TR" heißt dort Trainer/in."""
+    entry = {"name": "BFI Tirol", "url": "https://bfi.example/jobs", "link_contains": "/f/AMS/", "places": ["Innsbruck", "Reutte"]}
+    page = ('<main><a href="/f/AMS/1/AMS_DaF_Reutte_12-2026.pdf">TR_Deutsch-als-Fremdsprache</a>'
+            '<a href="/f/AMS/2/AMS_LGL_Reutte_11-2026.pdf">Lehrgangsleitung_Deutsch-als-Fremdsprache(DaF)</a><a href="/f/AMS/3/x.pdf">TR_PSA_Chemie+Physik</a></main>')
+    assert [s.title for s in _read(tmp_path, entry, page)] == ["Trainer/in Deutsch als Fremdsprache", "Lehrgangsleitung Deutsch als Fremdsprache (DaF)"]

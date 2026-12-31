@@ -12,6 +12,7 @@ import logging
 import re
 from datetime import date
 from email.utils import parsedate_to_datetime
+from functools import lru_cache
 from urllib.parse import urljoin, urlsplit
 
 import requests
@@ -81,12 +82,16 @@ def _is_no_ad(url: str, base_url: str) -> bool:
 
 # Titel einer Karte, die keine Überschrift hat: Klasse "title", "h3" oder "jobs-overview__job-title" (Kolping, Caritas, Beltz).
 # Dachzeilen ("supTitle", "subtitle") passen nicht.
-CARD_TITLE = re.compile(r"(?:^|[-_])(?:title|titel|headline|heading|h[1-4])$", re.I)
+CARD_TITLE = re.compile(r"(?:^|[-_])(?:job)?(?:title|titel|headline|heading|h[1-4])$", re.I)
+
+
+def _is_card_title(t: Tag) -> bool:
+    """Ein Element mit einer solchen Klasse, aber keine Beschriftung wie "Stellenbezeichnung:" (Kreis Offenbach)."""
+    return any(CARD_TITLE.search(name) for name in t.get("class") or []) and not t.get_text(" ").rstrip().endswith(":")
 
 
 def _title_in_card(a: Tag) -> str:
-    heading = a.find(["h1", "h2", "h3", "h4", "h5"]) or a.find(
-        lambda t: any(CARD_TITLE.search(name) for name in t.get("class") or []))
+    heading = a.find(["h1", "h2", "h3", "h4", "h5"]) or a.find(_is_card_title)
     return normalize_text(heading.get_text(" ")) if heading is not None else ""
 
 
@@ -167,7 +172,14 @@ def _window_links(soup: BeautifulSoup) -> BeautifulSoup:
 
 
 def candidates(html: str, base_url: str) -> list[tuple[str, str, str]]:
-    """Liefert (Titel, URL, Kontext) für jeden Link und jede Überschrift."""
+    """(Titel, URL, Kontext) für jeden Link und jede Überschrift, die eine Stelle sein kann. Zwischenüberschriften wie
+    "Stellenangebote (PDF-Downloads):" sind keine."""
+    return [x for x in links_and_headings(html, base_url) if not HEADING.search(x[0])]
+
+
+@lru_cache(maxsize=64)  # career_pages sieht dieselbe Seite zweimal an
+def links_and_headings(html: str, base_url: str) -> tuple[tuple[str, str, str], ...]:
+    """(Titel, URL, Kontext) für jeden Link und jede Überschrift im Inhalt der Seite, ohne Menüs und Fußzeile."""
     soup = keep_content(_window_links(BeautifulSoup(html, "lxml")))
     for c in soup.find_all(string=lambda s: isinstance(s, Comment)):
         c.extract()
@@ -259,8 +271,7 @@ def candidates(html: str, base_url: str) -> list[tuple[str, str, str]]:
         if title.lower() not in seen:
             seen.add(title.lower())
             outcome.append((title, url, context))
-    # Zwischenüberschriften wie "Stellenangebote (PDF-Downloads):" sind keine Stellen
-    return [x for x in outcome if not HEADING.search(x[0])]
+    return tuple(outcome)
 
 
 HEADING = re.compile(r"^(aktuelle\s+|offene\s+|unsere\s+|freie\s+)?(stellenangebote?|stellenausschreibung(?:en)?|stellenanzeigen?|"
@@ -430,7 +441,7 @@ def jobs_from_links(html: str, url: str, source: str, link_contains: str, truste
             label = headline
         title = label or headline or END_NOTE.sub("", text)
         title = AD_NUMBER.sub("", FILE_NUMBER.sub("", without_articles(CARD_DETAILS.sub("", CARD_PREFIX.sub("", AD_TITLE_PREFIX.sub("", title))))))
-        title = READ_MORE.sub("", title)  # telc: title="Mehr erfahren Redakteur Testentwicklung (m/w/d)"
+        title = title_from_file_name(READ_MORE.sub("", title))  # telc: title="Mehr erfahren Redakteur Testentwicklung (m/w/d)"
         text = title if READ_MORE.sub("", text) == title else text  # Zoll: "Externer Link Mitarbeit Zollzahlstelle"
         title = GENDER_NOTE.sub(r"(\1)", title)
         # Jobware: 'Job "Titel" ansehen', Arbeitgeber und Ort stehen daneben in der Karte
@@ -554,7 +565,7 @@ def _title_beside(a, link_contains: str, link_text: str) -> str:
             break
         if len(targets(el)) > 1:
             break
-        head = el.find(heads)
+        head = el.find(heads) or el.find(_is_card_title)  # Kolping: <span class="ce-job-teaser-title">
         if head is not None and len(normalize_text(head.get_text(" "))) >= 6:
             return normalize_text(head.get_text(" "))
         if el.find_previous(heads) is None and len(beside(el)) >= 6:
@@ -604,6 +615,14 @@ def jobs_from_addresses(html: str, url: str, source: str, link_contains: str, co
         if len(name) >= 6 and target not in found:
             found[target] = Job(source=source, title=name[0].upper() + name[1:], url=target, country=country, preset_area=area)
     return list(found.values())
+
+
+def title_from_file_name(title: str) -> str:
+    """"TR_Deutsch-als-Fremdsprache" -> "Trainer/in Deutsch als Fremdsprache" (BFI Tirol). Titel mit Leerzeichen bleiben, wie sie sind."""
+    if "_" not in title or " " in title:
+        return title
+    words = re.sub(r"-als-", " als ", title.replace("_", " "))
+    return re.sub(r"^TR(?= )", "Trainer/in", re.sub(r"(?<=\w)\(", " (", words))
 
 
 def without_articles(title: str) -> str:
