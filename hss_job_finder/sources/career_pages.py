@@ -294,6 +294,8 @@ def search(net: Net, cfg: dict, state: dict, areas: list[str], today: date | Non
                     found += pages.jobs_in(net, htmls[further], {**entry, "url": further}, state, today)
             except Exception as error:  # noqa: BLE001  die Karriereseite selbst zählt trotzdem
                 log.info("Karriereseite %s: Liste %s nicht gelesen: %s", entry["name"], further, reason(error))
+        if any("{{" in s.title for s in found):  # leere Vorlage "{{JobOffer.Title}}" (Caritas)
+            log.info("Karriereseite %s: Die Liste erscheint erst in einem Browser (javascript: true)", entry["name"])
         if entry.get("course_provider"):
             course_provider_titles(found)
         ads = [s for s in one_per_ad(found) if is_ad(s, areas) and is_current(s, today or date.today())]

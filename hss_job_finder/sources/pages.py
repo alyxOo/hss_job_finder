@@ -122,6 +122,17 @@ def _card_heading(a: Tag) -> tuple[str, str]:
     return "", ""
 
 
+def _bold_title(a: Tag) -> str:
+    """Der Titel einer Karte ohne Überschrift, in der er nur fett gedruckt ist (NESTOR), solange sie keinen anderen Link hat."""
+    for box in a.parents:
+        if not isinstance(box, Tag) or box.name in ("main", "body", "html") or len({x["href"] for x in box.find_all("a", href=True)}) > 1:
+            break
+        bold = next((t for b in box.find_all(["strong", "b"]) if len(t := normalize_text(b.get_text(" "))) >= 6), "")
+        if bold:
+            return bold
+    return ""
+
+
 FORM_ADDRESS = re.compile(r"kontakt|contact|bewerb|formular|\bapply\b|application", re.I)
 
 
@@ -241,9 +252,11 @@ def links_and_headings(html: str, base_url: str) -> tuple[tuple[str, str, str], 
             if len(beside) >= 6:
                 environment, link_text = card_text, beside
         if not link_text or _is_label(link_text) or len(link_text) < 6:
-            if not environment:
-                continue
             title = normalize_text(environment.replace(link_text, "")) if link_text else environment
+            if not environment:
+                title = _bold_title(a) or (_title_from_address(href) if ABOUT_A_JOB.search(link_text) else "")
+            if not title:
+                continue
         else:
             title = link_text
             # "<b>DaF Praktikum</b> an der Uni X <a>Zur Ausschreibung</a>" ist oben
@@ -592,10 +605,18 @@ def _title_beside(a, link_contains: str, link_text: str) -> str:
         # "Aktuelle Stellenausschreibungen" steht über allen Stellen und ist kein Titel
         if first is not None and first["href"] == a["href"] and len(value) >= 6 and not HEADING.search(value):
             return value
-    # "/stellen/aktuelle/wiss-volontaer-m/w/d-kennziffer-26-39/" -> "Wiss Volontaer (m/w/d) Kennziffer 26 39"
-    slug = a["href"].split("?")[0].partition(link_contains)[2].strip("/").replace("/", "-")
+    return _title_from_address(a["href"], link_contains)
+
+
+ABOUT_A_JOB = re.compile(r"stelle|job|ausschreibung|anzeige|vacanc", re.I)
+
+
+def _title_from_address(address: str, link_contains: str = "") -> str:
+    """Aus "/stellen/aktuelle/wiss-volontaer-m/w/d-kennziffer-26-39/" wird "Wiss Volontär (m/w/d) Kennziffer 26 39"."""
+    address = re.sub(r"(?<=-)m/w/d(?![^-/])", "m-w-d", address.split("?")[0])
+    slug = address.partition(link_contains)[2].strip("/").replace("/", "-") if link_contains else ""
     if len(slug) < 6:
-        slug = a["href"].split("?")[0].rstrip("/").rsplit("/", 1)[-1]
+        slug = address.rstrip("/").rsplit("/", 1)[-1]
     words = re.sub(r"^(?:stellen)?(?:ausschreibung|anzeige|angebot)-|(?<=\w-m-w-d)-\d$|\.html?$", "", slug)
     words = re.sub(r"-m-w-d(?=-|$)", " (m/w/d)", words).replace("-", " ").strip()
     # Umlaute zurück, damit die Filter die Wörter erkennen: "fuer", "volontaer", aber nicht "neue" und "aktuelle"

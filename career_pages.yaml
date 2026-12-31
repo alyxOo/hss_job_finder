@@ -108,13 +108,13 @@ kurstraeger:
     - {name: Caritas Neuss, url: 'https://www.caritas-neuss.de/caritas-als-arbeitgeber/stellenangebote/', places: [Neuss]}
     - {name: Caritas Pfalz, url: 'https://www.karriere-caritas-pfalz.de/jobs', places: [Kaiserslautern]}
     - {name: Caritas Südwestfalen, url: 'https://jobs.caritas-mit-sinn.de/stellenangebote.html', places: [Attendorn, Lennestadt, Olpe, Finnentrop, Kirchhundem]}
-    - {name: Caritas Verband Bruchsal, url: 'https://www.caritas-bruchsal.de/jobboerse/jobs.aspx', places: [Waghäusel]}
+    - {name: Caritas Verband Bruchsal, url: 'https://www.caritas-bruchsal.de/jobboerse/jobs.aspx', places: [Waghäusel], javascript: true}
     - {name: Caritasverband Darmstadt, url: 'https://www.caritas-darmstadt.de/karriere/stellenanzeigen', places: [Bensheim, Heppenheim, Darmstadt, Zwingenberg]}
-    - {name: Caritasverband für die Region Krefeld, url: 'https://www.caritas-krefeld.de/jobs/jobboerse/', places: [Krefeld]}
+    - {name: Caritasverband für die Region Krefeld, url: 'https://www.caritas-krefeld.de/jobs/jobboerse/', places: [Krefeld], javascript: true}
     - {name: Caritasverband Geldern-Kevelaer, url: 'https://www.caritas-geldern.de/jobs/', places: [Kevelaer, Straelen]}
-    - {name: Caritasverband Konstanz, url: 'https://www.jobs-caritas-konstanz.de/jobs/', places: [Konstanz]}
+    - {name: Caritasverband Konstanz, url: 'https://www.jobs-caritas-konstanz.de/jobs/', places: [Konstanz], javascript: true}
     - {name: Caritasverband Mannheim, url: 'https://www.caritas-mannheim.de/jobs-und-karriere/jobboerse/', places: [Mannheim]}
-    - {name: Caritasverband Wiesbaden-Rheingau-Taunus, url: 'https://www.caritas-wiesbaden-rheingau-taunus.de/arbeitsplatz-caritas/jobboerse/jobs.aspx', places: [Wiesbaden]}
+    - {name: Caritasverband Wiesbaden-Rheingau-Taunus, url: 'https://www.caritas-wiesbaden-rheingau-taunus.de/arbeitsplatz-caritas/jobboerse/jobs.aspx', places: [Wiesbaden], javascript: true}
     - {name: CBZ Computer Bildungszentrum München, url: 'https://www.cbz-muenchen.de/stellenangebote.html', places: [München, Heilbronn, Möckmühl, Biberach an der Riß]}
     - {name: CEB Akademie Merzig, url: 'https://www.ceb-akademie.de/infos-service/stellenangebote/', places: [Merzig]}
     - {name: CEB Akademie Trier, url: 'https://www.ceb-akademie-trier.de/infos-service/stellenangebote/', places: [Trier, Saarburg, Konz]}
@@ -122,7 +122,7 @@ kurstraeger:
     - {name: ciT Zwickau, url: 'https://bildung-zwickau.de/karriere/', places: [Zwickau]}
     - {name: CJD, url: 'https://www.cjd.de/de/jobboerse'}
     - {name: comcenter, url: 'https://www.comcenter.eu/de/jobs/', places: [Dresden, Cottbus]}
-    - {name: DAA Baden-Württemberg, url: 'https://daa-bawue.de/jobs-karriere', places: [Aalen, Göppingen, Schwäbisch Hall, Nürtingen, Kirchheim unter Teck, Bopfingen]}
+    - {name: DAA Baden-Württemberg, url: 'https://daa-bawue.de/jobs-karriere', places: [Aalen, Göppingen, Schwäbisch Hall, Nürtingen, Kirchheim unter Teck, Bopfingen], javascript: true}
     - {name: DAA Bayern, url: 'https://daa-bayern.de/karriere/initiativbewerbung'}
     - {name: DAA Mitte-Ost, url: 'https://daa-mitte-ost.de/jobs-karriere', places: [Northeim, Einbeck]}
     - {name: DAA Nordost, url: 'https://daa-nordost.de/jobs-karriere/arbeiten-bei-der-daa-nordost'}
@@ -151,7 +151,7 @@ kurstraeger:
     - {name: DPFA, url: 'https://www.dpfa.de/ihre-karriere-bei-der-dpfa/unsere-stellenangebote'}
     - {name: Dr. Hirsch Akademie, url: 'https://hirschakademie.de/stellenangebote', places: [Pirna]}
     - {name: DRK Frankfurt, url: 'https://www.drkfrankfurt.de/start/mitwirken/stellenangebote/jobboerse.html', places: [Frankfurt am Main]}
-    - {name: DRK Kreis Borken, url: 'https://www.drkborken.de/das-drk/stellenboerse/stellenboerse.html', places: [Borken]}
+    - {name: DRK Kreis Borken, url: 'https://www.drkborken.de/das-drk/stellenboerse/stellenboerse.html', places: [Borken], javascript: true}
     - {name: DRK Saarland, url: 'https://www.lv-saarland.drk.de/mitwirken/mitwirkung/stellenangebote/stellenangebote-in-weiteren-fachbereichen.html', places: [Saarbrücken]}
     - {name: DTP AKADEMIE Düsseldorf, url: 'https://www.dtpakademie.de/karriereportal/', places: [Düsseldorf]}
     - {name: DÜS Eckert Spracheninstitut, url: 'https://dues-eckert.jobs.personio.com/', places: [Düsseldorf, Ratingen, Essen], link_contains: /job/}
@@ -173,7 +173,7 @@ kurstraeger:
     - {name: F+U Heidelberg, url: 'https://karriere.fuu.de/', places: [Heidelberg, Darmstadt, Michelstadt, Meckesheim]}
     - {name: 'FAB, Frauen Arbeit Bildung', url: 'https://fab-stellenportal.de/', places: [Friedberg]}
     - {name: FAWZ Fürstenwalde, url: 'https://fawz.de/jobportal/', places: [Fürstenwalde]}
-    - {name: FOKUS Sprachen & Seminare Stuttgart, url: 'https://fokussprachen.com/ueber-uns/jobs/', places: [Stuttgart]}
+    - {name: FOKUS Sprachen & Seminare Stuttgart, url: 'https://join.com/companies/fokussprachen', places: [Stuttgart], link_contains: /companies/fokussprachen/}
     - {name: Frankfurter Stiftung für Blinde und Sehbehinderte, url: 'https://sbs-frankfurt.de/wer-wir-sind/service/stellenangebote', places: [Frankfurt am Main]}
     - {name: Frauenwerk Stein, url: 'https://jobs.frauenwerk-stein.de/de', places: [Nürnberg]}
     - {name: Fusion Bildung, url: 'https://fusionbildung.de/jobs/', places: [Berlin]}
@@ -867,7 +867,7 @@ luxemburg:
   country: Luxemburg
   pages:
     - {name: Berlitz Luxemburg, url: 'https://www.berlitz.com/de-lu/careers', places: [Luxemburg]}
-    - {name: Institut national des langues Luxembourg (INLL), url: 'https://www.inll.lu/fr/jobs/enseignement/', places: [Luxemburg]}
+    - {name: Institut national des langues Luxembourg (INLL), url: 'https://www.inll.lu/fr/jobs/enseignement/', places: [Luxemburg], javascript: true}
     - {name: Prolingua, url: 'https://prolingua.lu/de/stellenangebote_58/', places: [Luxemburg]}
 
 # Belgien

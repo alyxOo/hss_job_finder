@@ -886,3 +886,41 @@ def test_prolingua_looks_for_trainers_in_a_whole_sentence(tmp_path):
             "DEUTSCH, LUXEMBURGISCH, FRANZÖSISCH und ENGLISCH .</h2><h3>Das Unternehmen</h3><p>Seit 40 Jahren …</p></main>")
     found = _read(tmp_path, {"name": "Prolingua", "url": "https://p.example/stellen/", "places": ["Luxemburg"]}, page)
     assert len(found) == 1 and "daf" in found[0].areas
+
+
+def test_a_bold_line_is_the_title_of_a_card_without_a_heading(tmp_path):
+    """NESTOR: Der Titel steht fett im Fließtext der Karte, der Link heißt nur "zur Stelle"."""
+    def card(title, link):
+        return (f'<div class="col-lg-4"><div class="card"><div class="card-img-top"><img src="/bild.jpeg"></div><div class="card-body"><p class="card-text"></p>'
+                f'<p><strong>{title}</strong></p><div class="text-right"><a href="/karriere/{link}">zur Stelle</a></div></div></div></div>')
+    page = "<main><h1>Karriere</h1><div class='row'>" + card("Dozent (m/w/d) für Integrationskurse in Emden", "dozent-m/w/d-emden") + \
+        card("Jobcoach (m/w/d) in Emden", "jobcoach-m/w/d-emden") + "</div></main>"
+    found = _read(tmp_path, {"name": "NESTOR", "url": "https://n.example/karriere", "places": ["Emden"]}, page)
+    assert [(s.title, s.url) for s in found] == [("Dozent (m/w/d) für Integrationskurse in Emden", "https://n.example/karriere/dozent-m/w/d-emden")]
+
+
+def test_without_any_text_beside_it_the_address_names_the_job():
+    html = """<main><div><a href="/karriere/lehrkraft-daf-m-w-d">zur Stelle</a></div><div><a href="/karriere/jobcoach-m/w/d-emden">Stelle ansehen</a></div>
+      <div><a href="/ueber-uns">mehr</a></div></main>"""
+    assert [t for t, _, _ in pages.links_and_headings(html, "https://n.example/karriere")] == ["Lehrkraft daf (m/w/d)", "Jobcoach (m/w/d) Emden"]
+
+
+# ---------- Listen, die erst ein Skript lädt (Vergleich mit und ohne Chrome, 31.12.2026) ----------
+def test_pages_that_need_chrome_are_marked():
+    entries = {e["name"]: e for e in career_pages.load(cli.EXAMPLE.with_name("career_pages.yaml"))}
+    for name in ("Caritas Verband Bruchsal", "Caritasverband Konstanz", "Caritasverband für die Region Krefeld", "Caritasverband Wiesbaden-Rheingau-Taunus",
+                 "DAA Baden-Württemberg", "DRK Kreis Borken", "Institut national des langues Luxembourg (INLL)"):
+        assert entries[name].get("javascript"), name
+    # Die Liste von FOKUS steckt in einem Fenster von join.com, dort steht sie auch ohne Skript
+    assert entries["FOKUS Sprachen & Seminare Stuttgart"]["url"] == "https://join.com/companies/fokussprachen"
+
+
+def test_the_log_names_a_list_that_only_a_script_fills(tmp_path, caplog):
+    caplog.set_level("INFO")
+    page = '<main><h2>Suchergebnisse</h2><h3><a href="{{JobOffer.Link}}">{{JobOffer.Title}}</a></h3></main>'
+    entry = {"name": "Caritas", "url": "https://c.example/jobs.aspx"}
+    assert _read(tmp_path, entry, page) == []
+    assert "Caritas: Die Liste erscheint erst in einem Browser" in caplog.text
+    caplog.clear()
+    _read(tmp_path, entry, "<main><h2>Suchergebnisse</h2><h3>Koch (m/w/d)</h3></main>")
+    assert "erst in einem Browser" not in caplog.text
