@@ -6,6 +6,7 @@
 #   link_contains  nur bei Bewerbungsportalen: Teil der Adresse, an dem man die Links zu den Stellen erkennt
 #   card_data      dasselbe, wenn die Stellen nur in den Daten stehen, aus denen der Browser die Seite baut (Next.js)
 #   javascript     true, wenn die Seite ihre Stellen erst im Browser lädt. Dann liest Chrome sie und ihre Anzeigen
+#   max_pages      so viele Seiten einer langen Liste (sonst 15). Das Log nennt Listen, die danach noch weitergehen
 #   employer       wenn name nicht der Arbeitgeber ist, leer ("") bei Seiten mit Stellen verschiedener Arbeitgeber
 #
 # Was neben pages steht (country), gilt für die ganze Gruppe. Weitere Angaben wie bei den Seiten in der config.yaml.
@@ -92,7 +93,7 @@ kurstraeger:
     - {name: Bildungszentrum Saalfeld, url: 'https://www.bz-saalfeld.de/karriere/?StellenanzeigenID=1A1E3BC17EC', places: [Saalfeld, Unterwellenborn]}
     - {name: BIP Chemnitz, url: 'https://www.bip-chemnitz.de/karriere/', places: [Chemnitz]}
     - {name: Bistum Eichstätt, url: 'https://www.bistum-eichstaett.de/wir-sind/jobportal/stellenangebote/', places: [Eichstätt]}
-    - {name: 'Bistum Münster, Stellenmarkt', url: 'https://www.kirchentalente.de/stellenmarkt', places: [Wesel, Kamp-Lintfort, Voerde, Moers], employer: ''}
+    - {name: 'Bistum Münster, Stellenmarkt', url: 'https://www.kirchentalente.de/stellenmarkt', places: [Wesel, Kamp-Lintfort, Voerde, Moers], employer: '', max_pages: 45}
     - {name: Bochumer Bildungszentrum, url: 'https://bbz-ev.de/karriere-bei-bbz-e-v', places: [Bochum]}
     - {name: Bodenseekreis, url: 'https://www.bodenseekreis.de/politik-verwaltung/karriere-im-landratsamt/', places: [Friedrichshafen, Markdorf, Tettnang, Immenstaad am Bodensee, Oberteuringen, Überlingen]}
     - {name: Bonner Verein für Pflege- und Gesundheitsberufe, url: 'https://www.bv-pg.de/service/alle-stellenangebote/', places: [Bonn]}
@@ -262,7 +263,7 @@ kurstraeger:
     - {name: Kolping Bildung Deutschland, url: 'https://jobs.kolping-bildung-deutschland.de/de/jobs', places: [Dortmund, Bochum, Recklinghausen, Billerbeck, Doberlug-Kirchhain, Fürstenwalde], link_contains: /jobs/}
     - {name: Kolping Bildungszentren Westfalen, url: 'https://www.kolping-hamm.de/Ueber-uns/Stellenangebote/', places: [Hamm]}
     - {name: Kolping-Akademien in Bayern, url: 'https://kolping.jobs/stellenangebote'}
-    - {name: Kolping-Bildungswerk in der Diözese Augsburg, url: 'https://www.die-kolping-akademie.de/ueber-uns/karriere/stellenangebote/', places: [Schongau, Sonthofen, Donauwörth, Kempten, Marktoberdorf, Fürstenfeldbruck]}
+    - {name: Kolping-Bildungswerk in der Diözese Augsburg, url: 'https://www.die-kolping-akademie.de/ueber-uns/karriere/stellenangebote/', places: [Schongau, Sonthofen, Donauwörth, Kempten, Marktoberdorf, Fürstenfeldbruck], link_contains: /stellenangebote/detail/}
     - {name: Kolping-Bildungszentren Ruhr, url: 'https://www.kolping-ruhr.de/Stellenangebote/', places: [Witten]}
     - {name: KOM Hamburg, url: 'https://www.kom-bildung.de/jobs', places: [Hamburg]}
     - {name: Komm-Aktiv, url: 'https://www.komm-aktiv.de/komm-aktiv/stellenanzeigen.html', places: [Mayen, Gappenach, Löf, Mendig]}

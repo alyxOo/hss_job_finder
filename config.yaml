@@ -357,8 +357,8 @@ sources:
         url: https://vhs-stuttgart.de/karriere/ausschreibungen-honorar-dozentinnen
         link_contains: DozentInnen-Bereich
         area: daf
-      # Uni Tübingen: die acht neuesten Stellen je Seite, darunter DaF (International Office), Linguistik und der
-      # Universitätsverlag. Zwei Seiten, damit bei vielen neuen Stellen an einem Tag nichts durchrutscht (12/2026)
+      # Uni Tübingen: acht Stellen je Seite, darunter DaF (International Office), Linguistik und der Universitätsverlag. Bis zum
+      # 30.12.2026 kamen nur die 40 neuesten an, max_pages liest die Liste bis zum Ende.
       # area: humanities bei Hochschulen, Archiven und dem ifa (23.12.2026): Titel wie "Akademische/r Mitarbeiter/in" nennen kein
       # Fach. Das Tool liest dann alle Anzeigen und zeigt die, die ein geisteswissenschaftliches Studium verlangen.
       - name: Uni Tübingen, Freie Stellen
@@ -366,11 +366,7 @@ sources:
         area: humanities
         url: https://uni-tuebingen.de/universitaet/karriere/freie-stellen/
         link_contains: newsfullview-stellenangebote
-      - name: Uni Tübingen, Freie Stellen (Seite 2)
-        employer: Universität Tübingen
-        area: humanities
-        url: https://uni-tuebingen.de/universitaet/karriere/freie-stellen/seite/2/
-        link_contains: newsfullview-stellenangebote
+        max_pages: 30
       - name: hochschul-job.de, Geisteswissenschaften
         url: https://hochschul-job.de/fachgebiet/geisteswissenschaften/
       - name: Forum Deutsch als Fremdsprache (IIK Düsseldorf), Stellenangebote

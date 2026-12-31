@@ -57,6 +57,20 @@ def test_following_ends():
     assert len(pages.watch(once, {"name": "x", "url": url, "link_contains": "/job/", "more_pages": 1}, {})) == 5 and once.asked == [url]
 
 
+def test_a_list_longer_than_the_limit_is_noticed(caplog):
+    """31.12.2026: Von der Universität Tübingen kamen nur die 40 neuesten Stellen an, vom Bistum Münster 50 von 364."""
+    url = "https://x.example/jobs/"
+    entry = {"name": "Uni Tübingen", "url": url, "link_contains": "/job/"}
+    with caplog.at_level("INFO"):
+        pages.watch(ListNet(lambda n: url + (f"?page={n}" if n > 1 else ""), [5] * 30), entry, {})
+    assert "Uni Tübingen: Die Liste geht nach 15 Seiten weiter" in caplog.text
+    caplog.clear()
+    with caplog.at_level("INFO"):  # max_pages im Eintrag: weiter lesen, die Adressen nennt die Liste selbst
+        assert len(pages.watch(ListNet(lambda n: url + (f"?page={n}" if n > 1 else ""), [5] * 30), {**entry, "max_pages": 40}, {})) == 150
+        pages.watch(ListNet(lambda n: url + (f"?page={n}" if n > 1 else ""), [5] * 15), entry, {})  # genau am Ende
+    assert "geht nach" not in caplog.text
+
+
 @pytest.mark.parametrize("href", ["https://x.example/kalender?tag=2", "https://anderswo.example/jobs/?page=2", "javascript:void(0)", "#2"])
 def test_other_numbers_are_no_pages(href):
     url = "https://x.example/jobs/"

@@ -946,7 +946,7 @@ def split_employer_title(s: Job, today: date) -> None:
             pass
 
 
-MAX_PAGES = 5  # so viele Seiten einer Liste liest das Tool, wenn der Eintrag nichts anderes sagt
+MAX_PAGES = 15  # so viele Seiten einer Liste liest das Tool, wenn der Eintrag nichts anderes sagt (bis 30.12.2026: 5, das schnitt lange Listen ab)
 PAGE_NUMBER = re.compile(r"^(?:(?:zur?\s+)?(?:seite|page|pagina)\s+)?(\d{1,2})$", re.I)
 
 
@@ -975,8 +975,8 @@ def all_pages(net: Net, html: str, entry_cfg: dict, read) -> list[Job]:
     """Die Stellen einer Liste und ihrer Folgeseiten, bis eine nichts Neues bringt.
 
     Die Folgeseiten nennt die Liste selbst (next_pages). Tut sie das nicht, stehen sie im Eintrag: more_pages sagt, wie viele Seiten es
-    höchstens sind (1: nur die erste), page_param, page_start und page_step, wie sie heißen (?page=2, ?start=20). Listen, die ein
-    Skript lädt, hat Chrome schon durchgeblättert (fetch)."""
+    höchstens sind (1: nur die erste), page_param, page_start und page_step, wie sie heißen (?page=2, ?start=20). max_pages erlaubt
+    mehr als MAX_PAGES Seiten, ohne die Adressen zu nennen. Listen, die ein Skript lädt, hat Chrome schon durchgeblättert (fetch)."""
     url = entry_cfg["url"]
     found = read(html, url)
     if entry_cfg.get("javascript"):
@@ -985,8 +985,8 @@ def all_pages(net: Net, html: str, entry_cfg: dict, read) -> list[Job]:
     named, start = "more_pages" in entry_cfg, int(entry_cfg.get("page_start", 1))  # BKA zählt ab 1, die erste Folgeseite ist ?page=2
     param, step = entry_cfg.get("page_param", "page"), int(entry_cfg.get("page_step", 1))
     buttons = next((n for host, n in BUTTON_PAGES.items() if urlsplit(url).netloc.endswith(host)), 0)
-    last = [html]
-    for i in range(int(entry_cfg.get("more_pages") or buttons or MAX_PAGES) - 1):
+    limit, last = int(entry_cfg.get("more_pages") or entry_cfg.get("max_pages") or buttons or MAX_PAGES), [html]
+    for i in range(limit - 1):
         if named or buttons:
             following = [f"{url}{'&' if '?' in url else '?'}{param}={(start + i) * step if named else i + 2}"]
         else:
@@ -1009,6 +1009,9 @@ def all_pages(net: Net, html: str, entry_cfg: dict, read) -> list[Job]:
                 found += more
         if not last:
             break
+    else:
+        if limit > 1 and (named or buttons or any(next_pages(page, url, limit + 1) for page in last)):
+            log.info("%s: Die Liste geht nach %d Seiten weiter", entry_cfg.get("name"), limit)
     return found
 
 
@@ -1022,7 +1025,7 @@ def fetch(net: Net, entry_cfg: dict) -> str:
         return ""
     if entry_cfg.get("javascript") and not net.uses_browser(entry_cfg["url"]):
         raise requests.RequestException("Die Liste erscheint erst in einem Browser, hier fehlt Chrome")
-    turns = {"turns": int(entry_cfg.get("more_pages", MAX_PAGES)) - 1} if entry_cfg.get("javascript") else {}
+    turns = {"turns": int(entry_cfg.get("more_pages") or entry_cfg.get("max_pages") or MAX_PAGES) - 1} if entry_cfg.get("javascript") else {}
     return net.text(entry_cfg["url"], **turns)
 
 
