@@ -96,6 +96,8 @@
           </div>
           <div class="menu-part menu-row"><label for="currency">Gehälter in</label><select class="control" id="currency"></select></div>
           <div class="menu-part">
+            <div class="menu-pdf"><button type="button" class="menu-item" data-act="pdf" title="Die obersten Stellen der Liste, so wie sie gerade gefiltert und sortiert ist, mit Links zu den Anzeigen"><svg class="icon" aria-hidden="true"><use href="#i-file-pdf"/></svg><span>Liste als PDF</span></button>
+              <select class="control" id="pdf-count" aria-label="Wie viele Stellen im PDF" title="Etwa sieben Stellen stehen auf einer Seite. Die ganze Liste gibt es als Tabelle."></select></div>
             <button type="button" class="menu-item" data-act="csv" title="Die gefilterte Liste für Excel oder LibreOffice"><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg>Liste als Tabelle</button>
             <button type="button" class="menu-item" data-act="backup" title="Merkliste, Notizen, gespeicherte Suchen und Einstellungen als Datei sichern"><svg class="icon" aria-hidden="true"><use href="#i-download-simple"/></svg>Meine Daten sichern</button>
             <label class="menu-item" title="Eine gesicherte Datei laden, auch auf einem anderen Gerät"><svg class="icon" aria-hidden="true"><use href="#i-upload-simple"/></svg>Gesicherte Daten laden<input type="file" id="backup-file" accept=".json,application/json"></label>
@@ -187,6 +189,10 @@
             eine Stelle, in den Details stehen dann Stand und Notiz. Mit × sortierst du eine Stelle aus und kannst angeben, warum sie nicht passt. Merkliste, Notizen, Gründe,
             gespeicherte Suchen und Einstellungen bleiben nur in deinem Browser auf diesem Gerät. Unter „Mehr“ sicherst du sie als Datei
             und lädst sie wieder.</p></section>
+        <section><h3>Mitnehmen</h3>
+          <p>Unter „Mehr“ gibt es die Liste als PDF: die obersten 10 bis 100 Stellen, so wie sie gerade gefiltert und sortiert ist, mit
+            Links zu den Anzeigen. Was zugeklappt ist, kommt nicht hinein. Bei „Meine Stellen“ stehen alle darin, mit Stand und Notiz.
+            Dein Standort und ein Ort mit „zuerst“ stehen in keinem PDF. Die ganze Liste gibt es als Tabelle.</p></section>
         <section><h3>Angaben aus den Anzeigen</h3>
           <p>Voraussetzungen, Fristen, Beginn und Befristung sind aus dem Anzeigentext gelesen und können Fehler enthalten.
             Beginn „sofort“ steht auch für einen Termin, der schon vorbei ist. Gehälter stehen so, wie die Anzeige sie nennt,
@@ -200,6 +206,8 @@
   </div>
 </main>
 
+<script type="text/plain" id="pdf-serif">@@pdf_serif@@</script>
+<script type="text/plain" id="pdf-sans">@@pdf_sans@@</script>
 <script>window.JOBS = @@data@@; window.RATES = @@rates@@; window.WAGES = @@wages@@; window.COUNTRIES = @@countries@@;</script>
 <script>
 @@js@@</script>

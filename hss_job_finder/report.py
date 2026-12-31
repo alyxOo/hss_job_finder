@@ -7,6 +7,7 @@ der Seite selbst.
 """
 from __future__ import annotations
 
+import base64
 import csv
 import html
 import json
@@ -172,12 +173,16 @@ def _svg_address(svg: str) -> str:
 
 def _template() -> str:
     """Die Seite besteht aus dem Ordner page: Gerüst (page.html), Gestaltung (page.css), Zeichen (icons.svg), Zeichen im
-    Browser-Tab (favicon.svg) und Bedienung (js/*.js). Ausgeliefert wird eine einzige HTML-Datei, in die alles eingesetzt ist."""
+    Browser-Tab (favicon.svg), Bedienung (js/*.js) und Schriften für das PDF (fonts). Ausgeliefert wird eine einzige HTML-Datei, in
+    die alles eingesetzt ist."""
     folder = Path(__file__).with_name("page")
     read = lambda name: (folder / name).read_text(encoding="utf-8")
     # Die Bedienung steht nach Themen in page/js, in der Reihenfolge der Dateinamen zu einem Skript verbunden
     script = '"use strict"\n' + "\n".join(p.read_text(encoding="utf-8") for p in sorted((folder / "js").glob("*.js")))
-    parts = {"css": read("page.css"), "icons": read("icons.svg"), "favicon": _svg_address(read("favicon.svg")), "js": script}
+    # Die Schriften stehen als Text in der Seite, erst das PDF macht wieder Dateien daraus (js/06c-pdf-file.js)
+    font = lambda name: base64.b64encode((folder / "fonts" / name).read_bytes()).decode("ascii")
+    parts = {"css": read("page.css"), "icons": read("icons.svg"), "favicon": _svg_address(read("favicon.svg")), "js": script,
+             "pdf_serif": font("literata-600.ttf"), "pdf_sans": font("atkinson-hyperlegible-next-400.ttf")}
     page = read("page.html")
     for name, part in parts.items():
         page = page.replace(f"@@{name}@@", part)

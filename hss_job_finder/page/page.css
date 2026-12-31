@@ -152,10 +152,13 @@ main { padding-block: 1rem 3rem; }
 .menu-part > label:first-child:not(.menu-item) { font-weight: 650; }
 .menu-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .menu-item { position: relative; display: flex; align-items: center; gap: .6rem; margin: 0 -.5rem; padding: .4rem .5rem; border: 0; border-radius: 6px; background: none; text-align: left; }
-.menu-item:hover { background: var(--hover); }
+.menu-item:hover:enabled, label.menu-item:hover { background: var(--hover); }
+.menu-item:disabled { color: var(--muted); cursor: default; opacity: .6; }
 .menu-item .icon { color: var(--petrol); font-size: 1.05rem; }
 .menu-item input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .menu-item:focus-within { outline: 2px solid var(--petrol); }
+.menu-pdf { display: flex; align-items: center; gap: .5rem; }
+.menu-pdf .menu-item { flex: 1; margin-right: 0; }
 .save-search { display: flex; gap: .4rem; }
 .save-search .control { flex: 1; width: 0; }
 #backup-note:empty { display: none; }

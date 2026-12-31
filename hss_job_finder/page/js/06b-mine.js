@@ -34,8 +34,8 @@ const goneRow = ([url, m]) => `<article class="job gone"><span></span>
   <div class="job-act"><button type="button" class="icon-button star on" data-unmine="${esc(url)}" title="Nicht mehr merken" aria-label="Nicht mehr merken">${icon("star-fill")}</button></div></article>`
 const APPLY_TEXT = "Bewerbung vorbereiten"
 function mineDetail(d) {
-  const key = mineKey(d), near = d.others.length ? nearHome(d) : null
-  return `<div class="actions"><a class="button primary" href="${esc(near ? near.url : d.url)}" target="_blank" rel="noopener">Anzeige öffnen${icon("arrow-square-out")}</a>
+  const key = mineKey(d)
+  return `<div class="actions"><a class="button primary" href="${esc(adUrl(d))}" target="_blank" rel="noopener">Anzeige öffnen${icon("arrow-square-out")}</a>
     <button type="button" class="button" data-apply title="Kopiert die wichtigsten Angaben der Stelle, zum Einfügen in einen Chat oder ein Anschreiben">${icon("copy")}<span>${APPLY_TEXT}</span></button>
     ${d.deadline ? `<button type="button" class="button" data-ics title="Lädt einen Termin für deinen Kalender herunter, mit Erinnerung drei Tage vorher">${icon("calendar-plus")}Frist in den Kalender</button>` : ""}
     ${key ? "" : `<button type="button" class="button" data-star="${visible.indexOf(d)}" title="Danach gibt es hier Stand und Notiz">${icon("star")}Merken</button>`}</div>
@@ -187,7 +187,7 @@ function download(name, text, type) {
   a.href = URL.createObjectURL(new Blob([text], { type }))
   a.download = name
   document.body.append(a); a.click(); a.remove()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000)  // iPhones fragen erst nach, bis zur Antwort muss die Datei da sein
 }
 
 // ---------- Bewerbung vorbereiten ----------

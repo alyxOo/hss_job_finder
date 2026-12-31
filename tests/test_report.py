@@ -110,7 +110,8 @@ def test_page_needs_no_icon_font_and_has_every_icon():
 def test_stuttgart_option_and_no_city_filter():
     page = report.PAGE
     assert 'id="city"' not in page and "Nur Ausland" not in page and "Ort A bis Z" not in page
-    assert page.split("<script")[0].count("<select") == 2  # die Währung und der Umkreis im Feld Wo?, dessen Stufen erst beim Eintragen entstehen
+    # Die Währung, die Zahl der Stellen im PDF und der Umkreis im Feld Wo?, dessen Stufen erst beim Eintragen entstehen
+    assert page.split("<script")[0].count("<select") == 3
     assert "hss_job_finder-hidden" in page and "aussortiert" in page
 
 

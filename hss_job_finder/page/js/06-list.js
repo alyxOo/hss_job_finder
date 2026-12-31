@@ -3,17 +3,22 @@
 // Auf dem Handy stehen dieselben Teile untereinander (page.css).
 const dayTip = iso => { const n = daysUntil(iso); return n < 0 ? "Frist vorbei" : n === 0 ? "heute" : n === 1 ? "morgen" : `noch ${n} Tage` }
 
-// Ort: Stadt, dazu das Land, wenn es nicht Deutschland ist, und die Entfernung zum Ort aus "Wo?"
-function placeHtml(d, near) {
-  // Mehrere Orte: gezeigt und verlinkt wird die Anzeige, die am nächsten am Ort aus "Wo?" liegt
+// Dieselbe Stelle in mehreren Orten: Gezeigt und verlinkt wird die Anzeige, die am nächsten am Ort aus "Wo?" liegt
+function adUrl(d) { const near = d.others.length ? nearHome(d) : null; return near ? near.url : d.url }
+// Ort: Stadt, dazu das Land, wenn es nicht Deutschland ist, und wie viele weitere Orte es gibt
+function placeParts(d, near) {
   const spot = d.others.length ? near : null
   const city = spot && spot.city ? spot.city : d.remote ? "Ortsunabhängig" : d.district || d.city
   const country = d.country && (!city || d.remote || (d.cc && d.cc !== "DE")) ? d.country : ""
-  const parts = [city, country].filter(Boolean).map(mark)
-  if (near && !d.remote) parts.push(`${Math.max(1, Math.round(near.km))} km`)
   const more = d.cities.length > 1 ? d.cities.filter(c => c !== city && c !== d.district) : []
-  return (parts.join(", ") || mark(d.place))
-    + (more.length ? ` <span title="${esc(more.join(", "))}">und ${more.length} ${more.length === 1 ? "weiterer Ort" : "weitere Orte"}</span>` : "")
+  return { names: [city, country].filter(Boolean), more, moreText: more.length ? ` und ${more.length} ${more.length === 1 ? "weiterer Ort" : "weitere Orte"}` : "" }
+}
+function placeText(d, near) { const { names, moreText } = placeParts(d, near); return (names.join(", ") || d.place) + moreText }
+// Auf der Seite dazu die Entfernung zum Ort aus "Wo?"
+function placeHtml(d, near) {
+  const { names, more, moreText } = placeParts(d, near), parts = names.map(mark)
+  if (near && !d.remote) parts.push(`${Math.max(1, Math.round(near.km))} km`)
+  return (parts.join(", ") || mark(d.place)) + (more.length ? `<span title="${esc(more.join(", "))}">${moreText}</span>` : "")
 }
 function factsHtml(d) {
   const online = onlineSince(d), facts = []
@@ -36,7 +41,7 @@ function rowHtml(d, i) {
   return `<article class="job${open ? " open" : ""}" data-i="${i}">
     ${fitBadge(d)}
     <div class="job-main">
-      <h3><a class="title" href="${esc(d.others.length && near ? near.url : d.url)}" target="_blank" rel="noopener">${mark(d.title)}</a>${isNewForMe(d) ? ' <span class="new" title="seit deinem letzten Besuch dazugekommen">neu</span>' : ""}</h3>
+      <h3><a class="title" href="${esc(adUrl(d))}" target="_blank" rel="noopener">${mark(d.title)}</a>${isNewForMe(d) ? ' <span class="new" title="seit deinem letzten Besuch dazugekommen">neu</span>' : ""}</h3>
       <div class="meta">${meta}</div>
       <div class="tags">${tags}</div>
       ${d.warn && d.warn.length ? `<p class="warn" title="${esc(d.warn.join(". "))}">${icon("warning")}${esc(d.warn[0])}</p>` : ""}${mineLine(d)}${back && reasonOf(d) ? `<p class="out-tag">Passt nicht: ${esc(reasonOf(d))}</p>` : ""}
@@ -152,6 +157,7 @@ const SORTS = {
 
 let visible = []
 let listed = []  // ganze gefilterte Liste, auch über die erste Seite hinaus (für die Tabelle)
+let onPage = []  // dieselbe ohne die zugeklappte Gruppe (für das PDF)
 // "Passt eher nicht" ist zugeklappt, bis man die Gruppe öffnet. Der Browser merkt sich die Wahl.
 const POOR_KEY = "hss_job_finder-poor"
 let showPoor = store.get(POOR_KEY) === "1"
@@ -188,7 +194,7 @@ function render(resetPaging = true) {
     closed = open ? 0 : groups.poor.length
     list = open ? listed : [...groups.good, ...groups.ok]
   } else listed = list = inOrder(list, false)
-  visible = list.slice(0, shown)
+  onPage = list; visible = list.slice(0, shown)
   const lacking = groups.poor.filter(d => fitOf(d).lacks.length).length
   const why = k => k === "poor" && lacking ? `, bei ${lacking === groups.poor.length && lacking > 1 ? "allen" : num(lacking)} fehlt dir etwas Verlangtes` : ""
   const headHtml = (k, extra) => `<div class="fit-head ${k}"><h2>${FIT_HEADS[k]}</h2><span class="n">${plural(groups[k].length)}${why(k)}</span>${extra}</div>`
@@ -238,7 +244,7 @@ function render(resetPaging = true) {
   $("filter-count").title = set ? `${set} Filter gesetzt` : ""
   $("show-results").textContent = `${plural(listed.length)} zeigen`
   if (grouped) updateCounts()
-  profileLine(); drawViews(); writeLink()
+  profileLine(); drawViews(); drawPdfButton(); writeLink()
 }
 // Wechselt das Fenster zwischen Handy- und Bildschirmbreite, ist der Filter mal eine eigene Ebene und mal eine Leiste (07-panel.js)
 phone.addEventListener("change", () => ui.filterBox.dispatchEvent(new Event("toggle")))

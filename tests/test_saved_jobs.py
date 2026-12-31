@@ -47,11 +47,11 @@ def test_saved_and_dismissed_follow_every_address_of_a_job(open_page):
 
 @pytest.mark.parametrize("width", [390, 1000, 1400])
 def test_rare_tools_are_in_the_menu(open_page, width):
-    """Suche speichern, Währung, Tabelle, Sichern und Laden stehen unter "Mehr", damit die Liste früher anfängt."""
+    """Suche speichern, Währung, PDF, Tabelle, Sichern und Laden stehen unter "Mehr", damit die Liste früher anfängt."""
     page = open_page(two_places(), width=width, before=OPEN)
     if width < 1100:
         page.evaluate("document.getElementById('filter-box').open = false")
-    rare = ("#search-save", "#currency", '[data-act="csv"]', '[data-act="backup"]')
+    rare = ("#search-save", "#currency", '[data-act="pdf"]', "#pdf-count", '[data-act="csv"]', '[data-act="backup"]')
     assert all(page.locator(x).is_hidden() for x in rare) and page.locator("#mine-button").is_visible()
     page.click("#more-menu > summary")
     assert all(page.locator(x).is_visible() for x in rare)

@@ -29,6 +29,8 @@ A switch at the top of the page changes the field.
   entry level. A place can also just move nearby jobs up without hiding the rest
 - Notes on what an ad requires (degree, experience, languages, work permit) and warnings about low pay
 - Status and notes for saved jobs, saved searches, calendar export of deadlines, CSV export
+- PDF export with working links: the top 10 to 100 jobs of the list as it is filtered and sorted, or all saved jobs with status and notes.
+  The browser writes the file itself (`page/js/06c-pdf-file.js`, `page/js/06d-pdf-list.js`)
 - One layout for wide screens, small windows and phones
 - Everything you set or save stays in your own browser. Nothing is stored on a server.
 
@@ -100,4 +102,4 @@ GitHub, where some sites answer differently than at home.
 
 ## License
 
-MIT
+MIT. The two fonts in `hss_job_finder/page/fonts` are under the SIL Open Font License, see `OFL.txt` there.

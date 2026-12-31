@@ -48,9 +48,13 @@ function money(x) {
   return new Intl.NumberFormat("de-DE", { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(x)
 }
 const sign = code => new Intl.NumberFormat("de-DE", { style: "currency", currency: code }).formatToParts(1).find(p => p.type === "currency").value
-function payText(d) {
+// Gehalt in Worten: Betrag und Einheit. Nennt die Anzeige keine Zahl, steht ihr Wortlaut da.
+function payWords(d) {
   const r = payRange(d)
-  if (!r) return d.salary ? `<span title="${esc(d.salary)}">${esc(d.salary.length > 32 ? d.salary.slice(0, 31) + "…" : d.salary)}</span>` : ""
-  const note = wageNote(d)
-  return `<span class="pay" title="${esc(d.salary + (note ? `, ${note}` : ""))}">${money(r.lo)}${r.hi ? "–" + money(r.hi) : ""} ${esc(sign(ui.currency.value || "EUR"))}</span> <span class="per">pro ${PER[r.per]}</span>`
+  return r ? [`${money(r.lo)}${r.hi ? "–" + money(r.hi) : ""} ${sign(ui.currency.value || "EUR")}`, `pro ${PER[r.per]}`] : [d.salary]
+}
+function payText(d) {
+  const [amount, per] = payWords(d), note = per ? wageNote(d) : ""
+  if (!per) return amount ? `<span title="${esc(amount)}">${esc(amount.length > 32 ? amount.slice(0, 31) + "…" : amount)}</span>` : ""
+  return `<span class="pay" title="${esc(d.salary + (note ? `, ${note}` : ""))}">${esc(amount)}</span> <span class="per">${per}</span>`
 }
