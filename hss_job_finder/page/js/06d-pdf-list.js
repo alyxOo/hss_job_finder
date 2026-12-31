@@ -55,8 +55,9 @@ function pdfHead(count) {
   const note = "Fristen, Gehälter und Voraussetzungen sind automatisch gelesen, im Zweifel gilt die Anzeige."
   if (view === "mine") return ["Meine Stellen", `${num(count)} gemerkte ${count === 1 ? "Stelle" : "Stellen"}, ${field}`, note]
   const amount = count < onPage.length ? `${num(count)} von ${plural(onPage.length)}` : plural(count)
-  const order = sort.key ? `nach ${document.querySelector(`.sortbar [data-sort="${sort.key}"]`).textContent}`
-    : view === "hidden" ? "" : `Fristen der nächsten ${SOON_DAYS} Tage zuerst, dann nach Passung`
+  const soon = `Fristen der nächsten ${SOON_DAYS} Tage`
+  const order = sort.key ? `nach ${document.querySelector(`.sortbar [data-sort="${sort.key}"]`).textContent}` : view === "hidden" ? ""
+    : homePlace() && homePlace().km === "first" ? `nahe Stellen zuerst, dann ${soon}, dann nach Passung` : `${soon} zuerst, dann nach Passung`
   const filters = view === "hidden" ? [] : appliedFilters().map(filterText), wanted = ui.search.value.trim()
   if (wanted) filters.push(`Suche „${wanted}“`)
   return [
@@ -68,7 +69,7 @@ function pdfHead(count) {
 
 // ---------- Satz ----------
 // Maße in Punkt: Ränder, Spalte für die Nummer, rechte Spalte (Frist, Gehalt ...) mit ihren Namen, Abstand davor, Luft im Eintrag
-const PAPER = { side: 44, top: 44, bottom: 58, number: 24, facts: 134, name: 46, gap: 16, air: 9 }
+const PAPER = { side: 44, top: 44, bottom: 54, number: 24, facts: 134, name: 46, gap: 16, air: 8 }
 // Schriften und Farben der Seite. Die festen Farben stehen dort in den Regeln .mine-tag und .flag.
 function pdfStyles() {
   const root = getComputedStyle(document.documentElement), css = name => root.getPropertyValue(`--${name}`).trim()

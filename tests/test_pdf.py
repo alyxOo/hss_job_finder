@@ -199,6 +199,7 @@ def test_the_own_place_stays_out_of_the_file(open_page):
         assert page.input_value("#where") == "Stuttgart"
         pdf = save_pdf(page)
         assert "Esslingen" in text_of(pdf) and "tuttgart" not in text_of(pdf) + str(links(pdf)) and " km" not in text_of(pdf).replace("25 km", "")
+        assert ("Reihenfolge: nahe Stellen zuerst, dann Fristen der nächsten 14 Tage, dann nach Passung" in text_of(pdf)) == (own["km"] == "first")
     page = open_page([near], before=OPEN + stored(filter={"v": 4, "where": [{**STUTTGART, "km": 25}]}))
     assert "Stuttgart (DE) +25 km" in text_of(save_pdf(page))
 
