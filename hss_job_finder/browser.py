@@ -141,7 +141,7 @@ CHALLENGE = re.compile(r"captcha|are you a (human|robot)|sind sie ein (mensch|ro
 TURN = """() => {
   const label = e => (e.getAttribute("aria-label") || e.title || e.textContent || "").replace(/\\s+/g, " ").trim();
   const usable = e => e.offsetParent && !e.disabled && e.getAttribute("aria-disabled") !== "true" && !e.closest(".disabled");
-  const named = /^(?:zur |go to (?:the )?|ga naar (?:de )?)?(?:nächsten? seite|nächste|weiter|next(?: page)?|volgende(?: pagina)?|page suivante|suivante?|mehr (?:laden|anzeigen)|(?:mehr|weitere) (?:stellen|jobs)(?: (?:laden|anzeigen))?)$/i;
+  const named = /^(?:zur |go to (?:the )?|(?:ga )?naar (?:de )?)?(?:nächsten? seite|nächste|weiter|next(?: page)?|volgende(?: pagina)?|page suivante|suivante?|mehr (?:laden|anzeigen)|(?:mehr|weitere) (?:stellen|jobs)(?: (?:laden|anzeigen))?)$/i;
   let next = [...document.querySelectorAll("button, a, [role=button]")].find(e => named.test(label(e)) && usable(e));
   for (const bar of next ? [] : document.querySelectorAll("[class*=pagination]")) {
     const arrows = [...bar.querySelectorAll("button, a")];
