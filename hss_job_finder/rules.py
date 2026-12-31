@@ -41,6 +41,9 @@ def exclusions(cfg: dict) -> list[tuple[str, object]]:
     # Unbezahlt (Ehrenamt) und nur für Staatsangehörige eines anderen Landes: keine Stelle, auf die man sich bewerben kann
     rules.append(("Unbezahlt: %d gestrichen", lambda s: "unbezahlt" in s.requirements))
     rules.append(("Nur für Staatsangehörige: %d gestrichen", lambda s: "nur Staatsangehörige" in s.requirements))
+    # Auch ein Vermerk auf der Karte der Liste zählt ("nur für HU-Mitarbeitende", HU Berlin), die Anzeige wiederholt ihn nicht immer
+    rules.append(("Nur für eigenes Personal: %d gestrichen",
+                  lambda s: "nur für eigenes Personal" in s.requirements or bool(req.OWN_STAFF_ONLY.search(s.context))))
     # Notrufannahme ("Communications Officer" in den USA) ist keine Kommunikationsstelle
     rules.append(("Notruf-Leitstellen: %d gestrichen", lambda s: "Notruf-Leitstelle" in s.requirements))
     native = {x.lower() for x in cfg.get("native_languages") or []}

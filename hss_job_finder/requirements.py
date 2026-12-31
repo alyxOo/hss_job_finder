@@ -18,6 +18,19 @@ GERMAN_NATIVE = (
     r"native\s+german|german\s+native|native[- ](?:level|speakers?)\s+(?:of\s+|in\s+)?german|german\s+(?:at\s+)?(?:a\s+)?native|"
     r"mother\s+tongue\s+(?:is\s+)?german|german\s+(?:as\s+(?:a\s+)?)?mother\s+tongue|"
     r"deutsch\w*\s+(?:\w+\s+){0,3}?(?:niveau\s+)?c2\b|\bc2[- ]niveau\s+(?:in\s+|im\s+)?deutsch|\bgerman\b[^.]{0,20}\bc2\b")
+
+# Nur für das eigene Personal ausgeschrieben (Uni Bremen 30.12.2026, HU Berlin 31.12.2026). "Intern und extern" gilt allen.
+OWN_STAFF_ONLY = re.compile(
+    r"(?<!externe und )\b(?:universitäts|hochschul|haus|verwaltungs|behörden|dienststellen|landes|konzern)?interne\s+(?:stellen)?ausschreibung\b|"
+    r"\bnur\s+für\s+(?:hu|fu|tu|lmu|kit|rwth|uni|universitäts|hochschul|haus)-\s?(?:mitarbeit|beschäftigt)\w*|"
+    r"\b(?:stelle|stellenanzeige|(?:stellen)?ausschreibung)\b[^.\n]{0,60}?\brichtet\s+sich\s+(?:nur|ausschließlich|lediglich)\s+an\s+(?:die\s+|alle\s+)?"
+    r"(?:\w*interne\b|beschäftigte\b|bedienstete\b|mitarbeitende\b|mitarbeiter)|"
+    r"\bbewerb\w*\b[^.\n]{0,40}?\b(?:nur|ausschließlich|lediglich)\s+(?:von\s+|für\s+)?(?:die\s+|bereits\s+)?"
+    r"(?:\w*interne[nr]?\s+(?:bewerb|interess|mitarbeit|beschäftigt)\w*|(?:beschäftigte|bedienstete|mitarbeitende)n?\s+(?:de[rs]|im|in|bei)\b)|"
+    r"\b(?:nur|ausschließlich|lediglich|rein)\s+intern\s+(?:ausgeschrieben|zu\s+besetzen|besetzt)|"
+    r"\b(?:open|available|restricted|limited)\s+(?:only\s+)?to\s+(?:current|internal|existing)\s+(?:(?!external)\w+\s+){0,3}?"
+    r"(?:employees|staff|candidates|applicants)\b|\binternal\s+(?:candidates|applicants|employees|staff)\s+only\b", I)
+
 REQUIREMENTS: list[tuple[str, re.Pattern]] = [
     ("Promotion", re.compile(r"(?-i:\bPromotion\b)(?!\s+(of|to|and|or|opportunit|strateg|campaign|activit|material|event|&))|abgeschlossene[rn]?\s+(?:promotion|dissertation)|promoviert|\bph\.?\s?d\b|doctorate|doktorgrad", I)),
     # "Grünes Diplom" ist kein Hochschuldiplom, "Scrum Master" und "Master Data" sind keine Abschlüsse. Das bloße Wort
@@ -72,6 +85,7 @@ REQUIREMENTS: list[tuple[str, re.Pattern]] = [
         r"(?:nationals?|citizens?)(?:\s+only)?\b(?!\s+(?:and|or)\s+(?:residents|expats))(?!\s+(?:universit|museum|librar|institut|health|assembly|day\b|team\b))|"
         r"\bsaudi[sz]ation\b|\bemirati[sz]ation\b|"
         r"\bopen\s+(?:only\s+)?to\s+(?:saudi|emirati|bahraini|qatari|omani|kuwaiti)\b", I)),
+    ("nur für eigenes Personal", OWN_STAFF_ONLY),
     # Notruf-Leitstelle (Durchsicht 19.12.2026): "Communications Officer" heißt in den USA oft Notrufannahme
     ("Notruf-Leitstelle", re.compile(
         r"\b911\s*(?:calls?|dispatch\w*|/\s*communications|and\s+administrative)|\banswer\w*\s+911\b|computer[- ]aided\s+dispatch|"
@@ -216,7 +230,8 @@ def _no_master(sentence: str, start: int, end: int) -> bool:
 
 
 # Bedingungen der Stelle selbst stehen auch unter "Wir bieten" ("6 Monate Praktikum", "eine unentgeltliche Stelle")
-CONDITIONS = {"unbezahlt", "Praktikum laut Anzeige", "Einschreibung nötig", "Arbeitserlaubnis nötig", "Wohnsitz im Land nötig", "nur Staatsangehörige", "nur Frauen", "nur Männer"}
+CONDITIONS = {"unbezahlt", "Praktikum laut Anzeige", "Einschreibung nötig", "Arbeitserlaubnis nötig", "Wohnsitz im Land nötig", "nur Staatsangehörige", "nur für eigenes Personal",
+              "nur Frauen", "nur Männer"}
 
 
 # "Rund 17.000 Studierende sind in über hundert Studienfächern eingeschrieben", "auch als Pflichtpraktikum möglich"

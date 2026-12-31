@@ -553,9 +553,10 @@ def test_unpaid_and_nationals_only_are_dropped():
     keep = Job(source="Indeed", title="Content Writer", url="a"); keep.requirements = ["Hochschulabschluss"]
     unpaid = Job(source="Indeed", title="Communications Officer", url="b"); unpaid.requirements = ["unbezahlt"]
     nationals = Job(source="Indeed", title="Marketing Manager", url="c"); nationals.requirements = ["nur Staatsangehörige"]
+    internal = Job(source="HU Berlin", title="Lektorat DaF", url="d"); internal.requirements = ["nur für eigenes Personal"]
     rules_ = rules.exclusions({})
-    dropped = [s.url for s in (keep, unpaid, nationals) if any(test(s) for _, test in rules_)]
-    assert dropped == ["b", "c"]
+    dropped = [s.url for s in (keep, unpaid, nationals, internal) if any(test(s) for _, test in rules_)]
+    assert dropped == ["b", "c", "d"]
 
 
 def test_geo_field_searches_berlin_separately(monkeypatch):

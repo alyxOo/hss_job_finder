@@ -8,7 +8,7 @@ from datetime import date
 import pytest
 import yaml
 
-from hss_job_finder import details, facts
+from hss_job_finder import details, facts, rules
 from hss_job_finder.model import Job
 from hss_job_finder.sources import career_pages, pages
 
@@ -136,3 +136,21 @@ def test_the_next_job_may_have_the_same_role():
     text = "Honorarkräften (w/m/d) für die berufsbezogene Sprachförderung\n\nSie bringen mit\n\nHonorarkräfte (m/w/d) ausbildungsbegleitende Nachhilfe\n\nBerufsausbildung"
     assert pages.until_next_job(text, "Honorarkräften (w/m/d) für die berufsbezogene Sprachförderung").endswith("Sie bringen mit")
     assert pages.until_next_job("Lehrkräfte (m/w/d) gesucht\n\nText", "Lehrkräfte gesucht!") == "Lehrkräfte (m/w/d) gesucht\n\nText"
+
+
+HU_CARD = """<div class="job-list-item py-5"> <a class="text-dark" title="Stellenausschreibung öffnen: {title} - ab 01.04.2027 - Studentische Beschäftigte bei Institut für Anglistik und Amerikanistik" aria-label="Stellenausschreibung öffnen: {title}" href="/universitaet/arbeiten-an-der-hu/stellenangebote/details/{n}">
+<div><span class="badge text-bg-info">Studentische Beschäftigte</span>{badge}</div> <h3 class="headline-scala mb-0"> {title} </h3> <p class="list-item-subtitle"> <strong>ab 01.04.2027</strong> </p>
+<div><div>Sprach- und literaturwissenschaftliche Fakultät</div> Institut für Anglistik und Amerikanistik</div> <div><strong class="deadline-text">Bewerbungsfrist:</strong> 13.01.2027 </div> </a> </div>"""
+
+
+def test_the_heading_of_a_card_names_the_job_without_date_and_institute():
+    """HU Berlin (31.12.2026): Das title-Attribut nennt hinter dem Titel noch Beginn, Rubrik und Institut, die Überschrift nur den Titel."""
+    titles = ["Studentische:r Beschäftigte:r im Fachgebiet Englische Sprachwissenschaft (Empirie)", "Lektorat Deutsch als Fremdsprache (m/w/d)"]
+    badge = '<span class="badge text-bg-warning">nur für HU-Mitarbeitende</span>'
+    html = "<html><body>" + "".join(HU_CARD.format(title=t, n=i, badge=badge if i else "") for i, t in enumerate(titles)) + "</body></html>"
+    found = pages.jobs_from_links(html, "https://www.hu-berlin.de/universitaet/arbeiten-an-der-hu/stellenangebote", "HU Berlin", "/stellenangebote/details/")
+    assert [s.title for s in found] == titles
+    assert "13.01.2027" in found[0].context and "Institut für Anglistik" in found[0].context
+    for s in found:  # der Vermerk auf der Karte reicht, die Anzeige selbst wiederholt ihn nicht immer
+        facts.from_text(s, "Ihre Aufgaben: Unterricht. Ihr Profil: abgeschlossenes Studium.", True)
+    assert [s.title for s in found if any(drops(s) for _, drops in rules.exclusions({}))] == titles[1:]

@@ -424,7 +424,11 @@ def jobs_from_links(html: str, url: str, source: str, link_contains: str, truste
         heading = a.find(["h1", "h2", "h3", "h4"])
         label = normalize_text(a.get("title") or "")
         label = "" if TECHNICAL_NAME.match(label) or label.endswith(":") else label  # "Gehe zu:" (Uni Bayreuth)
-        title = label or (normalize_text(heading.get_text(" ")) if heading else "") or END_NOTE.sub("", text)
+        headline = normalize_text(heading.get_text(" ")) if heading else ""
+        # Das Attribut nennt manchmal mehr als den Titel: "... - ab 01.04.2027 - Studentische Beschäftigte bei Institut für ..." (HU Berlin)
+        if len(headline) >= 10 and AD_TITLE_PREFIX.sub("", label).startswith(headline):
+            label = headline
+        title = label or headline or END_NOTE.sub("", text)
         title = AD_NUMBER.sub("", FILE_NUMBER.sub("", without_articles(CARD_DETAILS.sub("", CARD_PREFIX.sub("", AD_TITLE_PREFIX.sub("", title))))))
         title = READ_MORE.sub("", title)  # telc: title="Mehr erfahren Redakteur Testentwicklung (m/w/d)"
         text = title if READ_MORE.sub("", text) == title else text  # Zoll: "Externer Link Mitarbeit Zollzahlstelle"

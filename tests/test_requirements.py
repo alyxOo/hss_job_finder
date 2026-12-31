@@ -1133,3 +1133,27 @@ def test_a_country_is_no_language():
 ])
 def test_enrollment_of_others(text, asked):
     assert ("Einschreibung nötig" in req.requirements(text)) is asked
+
+
+@pytest.mark.parametrize("text", [
+    "Universitätsinterne Stellenausschreibung\nAn der Universität ist folgende Stelle zu besetzen",  # Uni Bremen, 30.12.2026
+    "Studentische Beschäftigte nur für HU-Mitarbeitende Studentische:r Beschäftigte:r im Fachgebiet Europarecht",  # HU Berlin, 31.12.2026
+    "Diese Ausschreibung für studentische Beschäftigte richtet sich ausschließlich an universitätsinterne Bewerber:innen im Rahmen einer Arbeitszeiterhöhung.",
+    "Die Ausschreibung richtet sich nur an Beschäftigte des Landes Berlin.",
+    "Bewerben können sich ausschließlich Beschäftigte der Landesverwaltung.",
+    "Die Stelle ist nur intern ausgeschrieben.",
+    "This position is open to internal candidates only.",
+])
+def test_posts_for_the_own_staff_are_recognised(text):
+    assert "nur für eigenes Personal" in req.requirements(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Die Stelle wird intern und extern ausgeschrieben.", "Interne und externe Stellenausschreibung", "Wir bieten ein hausinternes Fortbildungsprogramm.",
+    "Sie betreuen interne Stellenausschreibungen und das Bewerbungsmanagement.", "Parkplätze nur für Mitarbeitende sind vorhanden.",
+    "Sind Sie bereits im öffentlichen Dienst beschäftigt, ist die Tätigkeit zunächst im Wege einer Abordnung möglich.",
+    "Die Rabatte gelten ausschließlich für Beschäftigte der Klinik.", "Interne Bewerbungen sind ebenfalls willkommen.",
+    "Das Angebot richtet sich nicht nur an Beschäftigte, sondern an alle Interessierten.",
+])
+def test_posts_open_to_everyone_stay(text):
+    assert "nur für eigenes Personal" not in req.requirements(text)
