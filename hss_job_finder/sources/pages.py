@@ -327,6 +327,7 @@ AD_TITLE_PREFIX = re.compile(r"^(?:(?:stellenanzeige|stellenausschreibung|stelle
 # Beginn oder Ende der Befristung, wenn dahinter noch mehr steht: "... - ab 01.04.2027 - Studentische Beschäftigte bei Institut für Anglistik"
 TITLE_TAIL = re.compile(r"\s+[-–]\s+(?:ab|befristet\s+bis(?:\s+zum)?)\s+\d{1,2}\.\d{1,2}\.20\d\d\b.{5,}$")
 LEADING_SIGN = re.compile(r"^[+•·»>–-]+\s+")
+DESCRIPTION_OF = re.compile(r"^(?:unsere\s+)?stellenbeschreibung\s+(?:für\s+)?(?=(?-i:[A-ZÄÖÜ]))", re.I)  # "Unsere Stellenbeschreibung für Sprachlehrer" (Berlitz)
 
 
 def clean_title(title: str) -> str:
@@ -334,7 +335,7 @@ def clean_title(title: str) -> str:
     Dann bleibt nur der erste Titel. Ein Doppelpunkt am Ende (Überschrift vor einer Liste), eine Dateigröße, Kennziffern, das Wort
     "Stellenanzeige:" davor und der Anfang des Anzeigentexts fallen weg."""
     title = FILE_SIZE.sub("", title.rstrip().rstrip(":").rstrip())
-    title = AD_TITLE_PREFIX.sub("", LEADING_SIGN.sub("", title))
+    title = DESCRIPTION_OF.sub("", AD_TITLE_PREFIX.sub("", LEADING_SIGN.sub("", title)))
     for extra in (TITLE_TAIL, TITLE_DETAILS, AD_SECTION, AD_NUMBER):
         short = extra.sub("", title)
         title = short if len(short) >= 10 else title

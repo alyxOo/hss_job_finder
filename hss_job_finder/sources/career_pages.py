@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from html import escape
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import yaml
 from bs4 import BeautifulSoup
@@ -222,6 +223,7 @@ def wanted_in_text(html: str, url: str, source: str, country: str = "") -> Job |
     return None
 
 
+NO_UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
 SITE = re.compile(r"\b(?:Standorte?:?|im\s+(?:Groß)?[Rr]aum)\s+([A-ZÄÖÜ][\w-]+(?:\s(?:am|an\sder|im|ob\sder)\s[A-ZÄÖÜ][\w-]+)?)")
 
 
@@ -236,6 +238,12 @@ def place_of(s: Job, places: list[str]) -> str:
         named = [p for p in places if re.search(rf"\b{re.escape(p.split(' (')[0])}\b", text)]
         if len(named) == 1:
             return named[0]
+    # "/sprachlehrer-in-frankfurt.htm", "/daf-lehrer-muenchen.htm" (Sprachcaffe)
+    path = f"-{urlsplit(s.url).path.lower()}-"
+    short = {p: re.split(r"\s+(?:am|an|im|bei|ob|unter|in|vor|\()", p)[0].lower().translate(NO_UMLAUTS).replace(" ", "-") for p in places}
+    named = [p for p, name in short.items() if re.search(rf"[^a-z]{re.escape(name)}[^a-z]", path)]
+    if len(named) == 1:
+        return named[0]
     return places[0] if len(places) == 1 else ""
 
 

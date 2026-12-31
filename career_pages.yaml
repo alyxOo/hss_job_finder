@@ -659,7 +659,7 @@ sprachschulen:
     - {name: 'Humboldt-Institut, Standorte', url: 'https://karriere.humboldt-institut.org/stellenangebote.html', link_contains: -de-j}
     - {name: Speakeasy Sprachzeug, url: 'https://www.speakeasysprachzeug.de/jobs', places: [Berlin]}
     # "Sprachlehrer/in" in Frankfurt heißt hier Deutsch, Englisch, Spanisch oder Französisch
-    - {name: Sprachcaffe, url: 'https://www.sprachcaffe.de/uc/mehr/ueber/karriere.htm', course_provider: true}
+    - {name: Sprachcaffe, url: 'https://www.sprachcaffe.de/uc/mehr/ueber/karriere.htm', places: [Frankfurt am Main, München, Berlin], course_provider: true}
     - {name: 'VHS Stuttgart, Stellenangebote', url: 'https://www.mein-check-in.de/vhs-stuttgart/stellenangebote', places: [Stuttgart], link_contains: /vhs-stuttgart/position-, employer: VHS Stuttgart}
 
 # Hochschulen, die nicht schon in der config.yaml stehen

@@ -987,3 +987,22 @@ def test_bare_titles_count_only_at_course_providers(tmp_path):
 ])
 def test_bare_titles(title, bare):
     assert bool(career_pages.BARE_TITLE.match(title)) is bare
+
+
+# ---------- Ort und Titel (31.12.2026) ----------
+@pytest.mark.parametrize("address, place", [
+    ("https://s.example/flexibel/sprachlehrer-in-frankfurt.htm", "Frankfurt am Main"), ("https://s.example/daf-lehrer-muenchen.htm", "München"),
+    ("https://s.example/koordinator/in-berlin.htm", "Berlin"), ("https://s.example/berliner-kurse.htm", ""), ("https://s.example/frankfurt-und-berlin.htm", ""),
+])
+def test_the_address_names_the_place(address, place):
+    """Sprachcaffe: Die Daten der Anzeige nennen den Sitz auf Malta, die Adresse die Schule."""
+    s = Job(source="Sprachcaffe", title="Sprachlehrer/in", url=address)
+    assert career_pages.place_of(s, ["Frankfurt am Main", "München", "Berlin"]) == place
+    for path, where in (("bad-news", ""), ("daf-bad-homburg", "Bad Homburg")):  # "Bad" allein ist kein Ort
+        assert career_pages.place_of(Job(source="x", title="Lehrkraft", url=f"https://s.example/{path}/1"), ["Bad Homburg", "Köln"]) == where
+
+
+def test_a_title_starts_with_the_job():
+    assert pages.clean_title("Unsere Stellenbeschreibung für Sprachlehrer (m/w/d)") == "Sprachlehrer (m/w/d)"  # Berlitz
+    assert pages.clean_title("Stellenbeschreibung Kursleitung Deutsch (m/w/d)") == "Kursleitung Deutsch (m/w/d)"
+    assert pages.clean_title("Stellenbeschreibungen und Einstufung (m/w/d)") == "Stellenbeschreibungen und Einstufung (m/w/d)"
