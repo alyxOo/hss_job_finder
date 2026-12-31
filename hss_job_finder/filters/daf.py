@@ -22,7 +22,11 @@ STRONG = [
     re.compile(r"berufssprachkurs", I),
     re.compile(r"erstorientierungskurs\w*", I),  # BAMF-Kurse für Neuzugewanderte, Unterricht in einfachem Deutsch
     re.compile(r"(?<![\w/])(?:Job-?)?BSK(?![\w])"),     # Berufssprachkurs, nur in Großbuchstaben
-    re.compile(r"\bdaf[-\s]?(?:dozent|lehr|lektor|trainer|kursleit)", I),  # auch "DAFDozent"
+    re.compile(r"\bdaf[-\s]?(?:dozent|lehr(?!gang)|lektor|trainer|kursleit)", I),  # auch "DAFDozent"
+    # "DAF" heißt auch ein Lkw. Neben einem Wort für Unterricht ist es das Fach ("Honorarkräfte für DAF", "DAZ-Lehrkraft")
+    re.compile(r"^(?!(?i:.*(?:truck|lkw|nutzfahrz|mechatronik)))"
+               r"(?=(?i:.*(?:lehrk|(?<!fahr)lehrer|lehrperson|lehr(?:be)?auftrag|dozent|honorar|kursleit|unterricht|sprachkurs)))"
+               r".*(?<![\w/])DA[FZ](?!\w)"),
     re.compile(r"alphabetisierungskurs", I),
     # Die Zulassung des BAMF brauchen nur Lehrkräfte für Integrations- und Berufssprachkurse
     re.compile(rf"{TEACHES}[^|]{{0,60}}\bBAMF\b|\bBAMF\b[^|]{{0,40}}{TEACHES}", I),

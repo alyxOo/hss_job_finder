@@ -584,6 +584,13 @@ def test_occupation_still_counts_without_daf():
 @pytest.mark.parametrize("title, want", [
     # Echte Titel der Arbeitsagentur (Abfrage nach Berufen, 15.12.2026) und aus der Recherche
     ("Dozent:in (m/w/d) DAF/DAZ – Erwachsenenbildung mit Fokus Arbeitsmarktintegration", {"daf", "education"}),
+    # Titel in Großbuchstaben, der erste mit Tippfehler (Hueber-Jobbörse, 31.12.2026)
+    ("DAF-HONORARLEHRKÄFTE FÜR JUGENDKURS IN HEILBRONN", {"daf"}),
+    ("Sprachlehrer*innen als Honorarkräfte für DAF in Intensivkursen gesucht", {"daf"}),
+    ("DAZ-Lehrkraft (m/w/d) für eine Deutschklasse am Staatlichen Beruflichen Schulzentrum in Vilshofen", {"daf"}),
+    ("Serviceberater / Kundendienstberater für DAF (m/w/d)", set()),
+    ("Kfz-Mechatroniker (m/w/d) mit DAF-Lehrgang", set()),
+    ("Trainer für Nutzfahrzeuge, Dozent DAF Trucks (m/w/d)", set()),
     ("Dozent/in (m,w,d) für die Fachsprachprüfung Medizin", {"daf"}),
     ("Content Creation Manager:in (m/w/d)", {"marketing"}),
     ("Content & Campaign Manager (m/w/d)", {"marketing"}),

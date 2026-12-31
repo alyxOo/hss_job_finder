@@ -321,15 +321,13 @@ def test_goethe_gets_a_long_pause():
 
 
 def test_browser_only_sources_skip_the_daily_run():
-    """Goethe, KULTweet und Klett Sprachen sperren GitHub bei jedem Lauf (Läufe bis 18.12.2026). Sie laufen nur im Skript."""
+    """Goethe und KULTweet sperren GitHub bei jedem Lauf (Läufe bis 18.12.2026). Sie laufen nur im Skript."""
     import argparse
     import yaml
     from hss_job_finder import browser, cli
     cfg = yaml.safe_load(open("config.yaml", encoding="utf-8"))
     names = [n for n, _ in cli.source_steps(cfg, set(), {}, None, ["daf", "humanities"], False)]
     assert "Goethe-Institut" not in names and "KULTweet" not in names
-    klett = next(e for e in cfg["sources"]["pages"]["list"] if "umantis" in e["url"])
-    assert klett.get("browser_only")
     only = {x for x in browser.BROWSER_SOURCES.split(",")}
     assert {"goethe", "kultweet"} <= only and "kultweet.de" in browser.BROWSER_HOSTS
     run = browser.browser_config(cfg, only, browser.BROWSER_HOSTS, argparse.Namespace(max_ads=40, list_pages=1))

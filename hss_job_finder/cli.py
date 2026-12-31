@@ -275,13 +275,15 @@ def run(cfg: dict, only: set[str], state: dict, net: Net, goethe_refresh: bool =
     return _note_dropped(jobs, after_reading(jobs, set(cfg.get("subfields") or [])), "Fach passt nicht"), errors
 
 
-MANUAL_DETAILS: dict[str, dict] = {}  # Angaben aus von Hand gelesenen Anzeigentexten, je URL
+MANUAL_DETAILS: dict[str, dict] = {}   # Angaben aus von Hand gelesenen Anzeigentexten, je URL
+EARLIER_DETAILS: dict[str, dict] = {}  # Angaben des Skripts zu Quellen, die dieser Lauf selbst gelesen hat
 
 
 def apply_manual_details(postings: list[Job]) -> None:
-    """Trägt die von Hand gelesenen Angaben ein, weil das Tool die Anzeige selbst nicht lesen darf."""
+    """Trägt die von Hand gelesenen Angaben ein, weil das Tool die Anzeige selbst nicht lesen darf. Bekam dieser Lauf zwar die Liste
+    einer Quelle, aber nicht jede Anzeige (HU Berlin), zählt dort, was das Skript auf dem eigenen Rechner früher gelesen hat."""
     for s in postings:
-        det = MANUAL_DETAILS.get(s.url)
+        det = MANUAL_DETAILS.get(s.url) or (None if s.ad_read else EARLIER_DETAILS.get(s.url))
         if not det:
             continue
         facts.from_details(s, det)
@@ -313,6 +315,8 @@ def manual_jobs(files: list[str], today: date | None = None, read_now: set[str] 
         d, m, y = str(data["checked"])[8:10], str(data["checked"])[5:7], str(data["checked"])[:4]
         for e in data.get("jobs") or []:
             if path.name == LOCAL_LIST and e.get("source") in read_now:
+                if e.get("details"):
+                    EARLIER_DETAILS[e["url"]] = e["details"]
                 continue
             # Ein Eintrag mit eigenem Datum (seen) stammt aus einem früheren Lauf und verfällt nach diesem Datum
             try:

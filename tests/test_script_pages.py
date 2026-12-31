@@ -2,6 +2,8 @@
 from datetime import date
 from pathlib import Path
 
+import yaml
+
 from helpers import *  # noqa: F401,F403
 
 from hss_job_finder import browser
@@ -209,3 +211,20 @@ def test_a_feed_in_chrome_stays_a_feed(chrome):
     """Chrome zeigt einen Feed als Baum an. Gelesen wird, was der Server geschickt hat (THE unijobs)."""
     feed = '<?xml version="1.0"?><rss version="2.0"><channel><title>Jobs</title><item><title>Lecturer in German</title><link>https://x.example/1</link></item></channel></rss>'
     assert pages.is_feed(chrome.net.text(chrome(feed)))
+
+
+def test_lists_that_github_can_read_do_not_wait_for_the_local_script():
+    """Geprüft am 31.12.2026: Im Chrome von GitHub erscheinen die Listen von Hueber, dem Apotheker Verlag, Leiden und der KNAW. Klett
+    Sprachen und die HU Berlin stehen im HTML. Sperrt eine Seite GitHub wieder, übernimmt das Skript auf dem eigenen Rechner."""
+    cfg = yaml.safe_load(open("config.yaml", encoding="utf-8"))
+    by_name = {e["name"]: e for e in cfg["sources"]["pages"]["list"]}
+    in_chrome = ["Hueber-Jobbörse für Lehrende (DaF/DaZ)", "Mediengruppe Deutscher Apotheker Verlag (Stuttgart)",
+                 "Universität Leiden, englische Stellen", "Universität Leiden, niederländische Stellen",
+                 "KNAW (Niederländische Akademie der Wissenschaften), Stellen"]
+    assert all(by_name[n].get("javascript") and not by_name[n].get("browser_only") for n in in_chrome)
+    hosts = cli.script_hosts(cfg)
+    assert {"hueber.de", "dav-medien.softgarden.io", "careers.universiteitleiden.nl", "vacatures.knaw.nl"} <= set(hosts)
+    for name in ("Klett Sprachen (Stuttgart), Stellen", "HU Berlin, Stellenausschreibungen"):
+        assert not by_name[name].get("browser_only") and not by_name[name].get("javascript")
+    only, wanted = browser.take_over({"pages"}, ("goethe.de",), {"hueber.de"})
+    assert "pages" in only and browser.on_hosts("https://www.hueber.de/jobs/x", wanted)

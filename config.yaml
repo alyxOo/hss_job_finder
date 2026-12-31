@@ -464,8 +464,7 @@ sources:
         employer: Ernst Klett Sprachen
         place: Stuttgart
         url: https://recruitingapp-5212.de.umantis.com/Jobs/1?lang=ger
-        link_contains: /Description/
-        browser_only: true   # sperrt GitHub bei jedem Lauf (bis 18.12.2026)
+        link_contains: /Description/   # sperrte GitHub bis zum 18.12.2026, geprüft 31.12.2026: antwortet wieder
       - name: telc (Bad Homburg), Stellen
         employer: telc
         place: Bad Homburg
@@ -473,12 +472,12 @@ sources:
         url: https://www.telc.net/wir-sind-telc/stellenangebote/
         link_contains: /wir-sind-telc/stellenangebote/
         trusted: true
-      # Hueber-Jobbörse für Lehrende (DaF/DaZ): Die Liste lädt erst per JavaScript, deshalb nur im Browser-Skript.
+      # Hueber-Jobbörse für Lehrende (DaF/DaZ): Die Liste lädt erst per JavaScript, deshalb liest sie Chrome.
       # Stellengesuche von Lehrkräften stehen dazwischen und fallen über skip_titles weg. robots.txt erlaubt alles.
       - name: Hueber-Jobbörse für Lehrende (DaF/DaZ)
         url: https://www.hueber.de/fuer-lehrende-institutionen/jobboerse-fuer-lehrer
         link_contains: /jobs/
-        browser_only: true
+        javascript: true
         trusted: true
         skip_titles: '^suche\b|\bsucht\s+(?:eine?\s+)?(?:neue\s+)?(?:lehr|stelle|projekt|tätigkeit|festanstellung|anstellung)'
       # IDS Mannheim (Leibniz-Institut für Deutsche Sprache): wenige Stellen, oft geprüfte Hilfskräfte mit BA
@@ -519,12 +518,12 @@ sources:
         url: https://join.com/companies/kosmos
         link_contains: /companies/kosmos/
       # Mediengruppe Deutscher Apotheker Verlag (Stuttgart, mit S. Hirzel und Franz Steiner): softgarden erlaubt die
-      # Seite, baut die Liste aber erst per JavaScript auf, deshalb nur im Browser-Skript (geprüft 16.12.2026)
+      # Seite, baut die Liste aber erst per JavaScript auf, deshalb liest sie Chrome (geprüft 31.12.2026)
       - name: Mediengruppe Deutscher Apotheker Verlag (Stuttgart)
         employer: Mediengruppe Deutscher Apotheker Verlag
         url: https://dav-medien.softgarden.io/de/vacancies
         link_contains: /job/
-        browser_only: true
+        javascript: true
       # Niederlande (Recherche 18.12.2026, für forensische Linguistik nach dem Master in Amsterdam):
       # Werken voor Nederland zeigt alle Stellen der Rijksoverheid, darunter NFI (Nederlands Forensisch Instituut),
       # IND, Justiz und Defensie. Die Liste lädt per JavaScript, die Sitemap aber steht als XML bereit (robots.txt erlaubt
@@ -1028,26 +1027,26 @@ sources:
         country: Niederlande
         place: Groningen
       # Leiden und die Akademie der Wissenschaften (mit Meertens-Institut für Sprache und Kultur) laden ihre Listen erst per
-      # JavaScript, die Feeds sperrt die robots.txt. Deshalb nur im Browser-Skript.
+      # JavaScript, die Feeds sperrt die robots.txt. Deshalb liest sie Chrome (geprüft 31.12.2026).
       - name: Universität Leiden, englische Stellen
         employer: Universität Leiden
         url: https://careers.universiteitleiden.nl/go/Engelstalige-vacatures/9653701/
         link_contains: /job/
-        browser_only: true
+        javascript: true
         country: Niederlande
         place: Leiden
       - name: Universität Leiden, niederländische Stellen
         employer: Universität Leiden
         url: https://careers.universiteitleiden.nl/go/Nederlandstalige-vacatures/9653601/
         link_contains: /job/
-        browser_only: true
+        javascript: true
         country: Niederlande
         place: Leiden
       - name: KNAW (Niederländische Akademie der Wissenschaften), Stellen
         employer: KNAW
         url: https://vacatures.knaw.nl/go/All-jobs/9635855/
         link_contains: /job/
-        browser_only: true
+        javascript: true
         country: Niederlande
       - name: Internationaler Strafgerichtshof (Den Haag), Stellen
         employer: Internationaler Strafgerichtshof
@@ -1122,16 +1121,17 @@ sources:
         ignore_robots: true
       # stellenanzeigen.de: robots.txt erlaubt Such- und Stellenseiten, Abrufe von Servern weist die Seite aber ab
       # (geprüft 16.12.2026). Deshalb nur im Browser-Skript. Die Suche ist unscharf, die Bereichsfilter sortieren aus.
-      # Probeweise im Browser-Skript (Wunsch vom 18.12.2026): Seiten mit Bot-Check. Das Skript löst keine Prüfung
-      # und wartet sie nicht ab. Zeigt die Seite eine Prüfung, gilt sie als gesperrt und das Skript meldet das.
-      # Bleibt die Prüfung, kommen die Einträge wieder raus (nach Rückfrage). Civil Service Jobs (UK) zeigte auch im
-      # Skript die Prüfseite und ist deshalb am 18.12.2026 wieder entfernt worden, jobsgopublic (UK) am 28.12.2026.
-      # Ebenso der Bundesnachrichtendienst (28.12.2026): www.bnd.bund.de weist auch das Skript ab (403), karriere.bnd.de weist GitHub ab.
+      # Seiten mit Bot-Check (Wunsch vom 18.12.2026, sie probeweise zu lesen): Das Tool löst keine Prüfung und wartet sie nicht ab.
+      # Zeigt die Seite eine Prüfung, gilt sie als gesperrt und das Skript meldet das. Bleibt die Prüfung, kommen die Einträge
+      # wieder raus (nach Rückfrage). Civil Service Jobs (UK) zeigte auch im Skript die Prüfseite und ist deshalb am 18.12.2026
+      # wieder entfernt worden, jobsgopublic (UK) am 28.12.2026. Ebenso der Bundesnachrichtendienst (28.12.2026):
+      # www.bnd.bund.de weist auch das Skript ab (403), karriere.bnd.de weist GitHub ab.
+      # Die HU Berlin zeigt die Prüfung nur zeitweise. Am 31.12.2026 bekam GitHub die Liste und die Anzeigen ohne Prüfung, das
+      # Skript am Tag davor nicht. Deshalb fragt GitHub zuerst, und was es nicht bekommt, liest das Skript mit.
       - name: HU Berlin, Stellenausschreibungen
         employer: Humboldt-Universität zu Berlin
         url: https://www.hu-berlin.de/universitaet/arbeiten-an-der-hu/stellenangebote
         link_contains: /stellenangebote/details/
-        browser_only: true
       # Landeskriminalamt NRW: Die Liste lädt per JavaScript, GitHub bekam am 23.12.2026 nicht immer eine Verbindung. Das Portal ist
       # das der ganzen Polizei NRW, 1254 ist dort das LKA.
       - name: Landeskriminalamt Nordrhein-Westfalen, Stellen

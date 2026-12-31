@@ -2,6 +2,7 @@
 from datetime import date
 
 import pytest
+import yaml
 
 from hss_job_finder import cli, details, filters as F
 from hss_job_finder.model import Job
@@ -100,3 +101,20 @@ def test_road_works_at_the_department_of_urban_development():
     assert not areas("Technische Sachbearbeitung (w, m, d) Aufbruchgenehmigungen beim Amt für Stadtentwicklung und Projektmanagement", field="geo")
     assert "geo_urban" in areas("Technische Sachbearbeitung Stadtplanung (m/w/d)", field="geo")
     assert "geo_urban" in areas("Sachbearbeitung beim Amt für Stadtentwicklung", field="geo")
+
+
+def test_ads_the_script_has_read_count_until_github_reads_them_itself(tmp_path, monkeypatch):
+    """HU Berlin (31.12.2026): GitHub bekommt die Liste, aber nicht immer jede Anzeige. Dann zählt, was das Skript früher gelesen hat."""
+    listed = tmp_path / "browser.yaml"
+    listed.write_text(yaml.safe_dump({"checked": "2026-12-30", "keep_days": 21, "jobs": [
+        {"title": "Lektorat DaF", "url": "https://hu.example/1", "source": "HU", "details": {"requirements": ["Hochschulabschluss"], "v": 10}},
+        {"title": "Vergeben", "url": "https://hu.example/3", "source": "HU", "details": {"requirements": ["Promotion"], "v": 10}}]},
+        allow_unicode=True), encoding="utf-8")
+    monkeypatch.setattr(cli, "MANUAL_DETAILS", {})
+    monkeypatch.setattr(cli, "EARLIER_DETAILS", {})
+    assert cli.manual_jobs([str(listed)], today=date(2026, 12, 31), read_now={"HU"}) == []
+    unread, read = Job(source="HU", title="Lektorat DaF", url="https://hu.example/1"), Job(source="HU", title="Lektorat DaF", url="https://hu.example/1")
+    read.ad_read, read.requirements = True, ["Master/Staatsexamen"]
+    cli.apply_manual_details([unread, read])
+    assert unread.ad_read and unread.requirements == ["Hochschulabschluss"]
+    assert read.requirements == ["Master/Staatsexamen"]  # was GitHub selbst gelesen hat, ist neuer
