@@ -130,6 +130,8 @@ show();
     '<ul class="pagination"><li><a id="next" href="javascript:void(0)" onclick="turn()" title="Nächste Seite"><span class="sr-only">Nächste Seite</span>›</a></li></ul>',  # Düsseldorf
     '<button aria-label="vorherige Seite" disabled>‹</button><button id="next" aria-label="nächste Seite" onclick="turn()"><svg width="9" height="9"></svg></button>',     # Bern
     '<div class="pagination__actions"><button disabled><i>&nbsp;</i></button><button id="next" onclick="turn()"><i>&nbsp;</i></button></div>',                         # Salzburg
+    '<nav><button aria-label="Page 1">1</button><button aria-label="Go to page 2">2</button><button id="next" aria-label="Go to next page" onclick="turn()">Next</button></nav>',  # Leiden
+    '<nav><button id="next" aria-label="Ga naar volgende pagina" onclick="turn()">Volgende</button></nav>',                                                          # Leiden, niederländisch
     """<ul class="pagination"><li class="page-item active"><a><span class="sr-only">1</span>1</a></li><li class="page-item"><a onclick="go(1)">2</a></li>
        <li class="page-item"><a onclick="go(2)">3</a></li></ul><i id="next"></i><script>function go(n) { page = n; setTimeout(show, 150);
        document.querySelectorAll(".page-item").forEach((li, i) => li.classList.toggle("active", i === n)); }</script>""",                                               # Bielefeld

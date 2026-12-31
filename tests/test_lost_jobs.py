@@ -47,6 +47,7 @@ def test_course_headings_of_a_german_school_are_jobs():
 @pytest.mark.parametrize("title, wanted", [
     ("Wissenschaftliche*r Mitarbeiter*in (w/m/d) im SprachLehrLernProjekt", True),
     ("Akademische/r Mitarbeiter/in (m/w/d) Mehrsprachigkeit und Sprachbildung", True),
+    ("Studentische:r Beschäftigte:r im Fachgebiet Sprachbildung", True),  # HU Berlin, 31.12.2026
     ("Fachberatung Digitalisierung und Sprachbildung", False), ("Erzieher (m/w/d) als Sprachfachkraft", False)])
 def test_research_on_language_teaching_is_linguistics(title, wanted):
     assert ("linguistics" in areas(title)) is wanted

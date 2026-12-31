@@ -75,6 +75,7 @@ from .linguistics import (  # noqa: F401
     OTHER_LANGUAGE_PROJECT,
     OTHER_MARKET,
     RESEARCH,
+    STUDENT_STAFF,
     TEACHING,
     _LANGUAGE_NAMES,
 )
@@ -156,7 +157,7 @@ def _field(posting: Job, title: str, pattern: list[re.Pattern], name: str, use_c
             return None
         # "Computerlinguist" soll nicht über das Teilwort "linguist" als Linguistik zählen
         title, context = CL_WORD.sub(" ", title), CL_WORD.sub(" ", context)
-        if RESEARCH.search(title) or posting.preset_area == "linguistics":
+        if RESEARCH.search(title) or STUDENT_STAFF.search(title) or posting.preset_area == "linguistics":
             weak_title, weak_context = _hits(LING_WEAK, title), _hits(LING_WEAK, context)
     in_title = _hits(pattern, title) + weak_title
     in_context = _hits(pattern, context) + weak_context

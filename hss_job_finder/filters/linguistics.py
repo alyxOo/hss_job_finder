@@ -68,6 +68,7 @@ ADMIN_TITLE = re.compile(r"sekretär|sachbearbeit|verwaltungs|office\s+manag|adm
                          r"hausmeister|it-?support|systemadministr|academic\s+program\w*\s+specialist", I)
 # Forschung und Lehre an Hochschulen. "Promotion" allein ist oft Verkaufsförderung, "Assistant" und "Mitarbeiter" allein Bürojobs.
 # "Akademische/r Mitarbeiter/in" heißt die wissenschaftliche Stelle an Hochschulen in Baden-Württemberg.
+STUDENT_STAFF = re.compile(r"\bstudentische\w*(?:[/*:_]\w*)?\s+beschäftigt", I)  # so heißen Hilfskräfte an den Universitäten in Berlin
 RESEARCH = re.compile(r"wissenschaftlich|akademische\w*(?:[/*:_]\w*)?\s+mitarbeit|research|lecturer|professor|professur|phd|ph\.d|doktorand|promotionsstelle|"
                        r"(zur|mit)\s+promotion|postdoc|studentship|fellow|(teaching|research|instructional)\s+assistant|"
                        r"assistant\s+professor|hilfskraft|tutor|dozent|lektor|instructor", I)
