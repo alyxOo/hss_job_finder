@@ -140,6 +140,20 @@ def had_jobs(state: dict, name: str, days: int, at_least: int = 5) -> bool:
     return bool(old) and len(old["jobs"]) >= at_least and (date.today() - date.fromisoformat(old["date"])).days <= days
 
 
+LONG_LIST = 30  # ab so vielen Einträgen fällt auf, wenn nur noch ein Drittel kommt
+SHORT_DAYS = 3  # so viele Tage lang gilt eine plötzlich kurze Liste als Störung, danach gilt sie
+
+
+def fell_short(state: dict, name: str, number: int, today: date | None = None) -> str:
+    """Eine lange Liste, von der plötzlich weniger als ein Drittel kommt, hat nur ihre erste Seite gezeigt (GoodJobs am 31.12.2026: 20 statt
+    75, eine Viertelstunde später wieder alle). Gibt den Hinweis für das Log zurück, leer, wenn die Zahl stimmen kann."""
+    entry = (state.get("sources") or {}).get(name, {})
+    before = entry.get("jobs", 0)
+    if before < LONG_LIST or number * 3 >= before or ((today or date.today()) - date.fromisoformat(entry["read"])).days > SHORT_DAYS:
+        return ""
+    return f"nur {number} statt zuletzt {before} Einträge"
+
+
 # ---------- Stand jeder Quelle ----------
 FAILING_DAYS = 3  # ab so vielen Tagen ohne Antwort nennt der Überblick eine Quelle
 EMPTY_DAYS = 30  # ab so vielen Tagen ohne einen einzigen Eintrag: Vielleicht hat sich der Aufbau der Seite geändert

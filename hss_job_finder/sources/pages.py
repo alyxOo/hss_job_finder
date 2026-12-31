@@ -501,7 +501,8 @@ def jobs_from_links(html: str, url: str, source: str, link_contains: str, truste
         if not place and re.search(r"\.(?:personio|onlyfy)\.", url) and text.startswith(title):
             m = PERSONIO_PLACE.match(text[len(title):].strip())
             place = m.group(1).strip() if m else ""
-        found.append(Job(source=source, title=title[:200], url=target, country=country, preset_area=area, trusted=trusted,
+        # Das Forum Deutsch als Fremdsprache schneidet lange Titel ab: "Kursleitungen auf Honorarbasis gesucht ("
+        found.append(Job(source=source, title=title[:200].rstrip(" -–|,;("), url=target, country=country, preset_area=area, trusted=trusted,
                          context=context[:600], place=place, employer=employer, date_text=date_text))
     return found
 
@@ -634,6 +635,7 @@ def title_from_file_name(title: str) -> str:
     if "_" not in title or " " in title:
         return title
     words = re.sub(r"-als-", " als ", title.replace("_", " "))
+    words = re.sub(r"deutsch\s?als\s?frem\w{0,3}sprache", "Deutsch als Fremdsprache", words, flags=re.I)  # auch "DeutschalsFremsprache"
     return re.sub(r"^TR(?= )", "Trainer/in", re.sub(r"(?<=\w)\(", " (", words))
 
 
@@ -664,7 +666,7 @@ def _card_fields(row, employer: str, place: str, context: str) -> tuple[str, str
     def field(css: str) -> str:
         el = row.select_one(css)
         return normalize_text(el.get_text(" ")) if el is not None else ""
-    employer = employer or field('[class*="EmployerName"]')
+    employer = employer or field('[class*="EmployerName"], .job-teaser__location li:last-child')  # Glassdoor, Hueber
     place = place or field('[data-test="emp-location"], .location-view-item').strip(" ,;")
     snippet = field('[data-test="descSnippet"]')
     if snippet:

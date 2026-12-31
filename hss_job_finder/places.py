@@ -25,6 +25,9 @@ LABELLED = [
                r"([A-ZÄÖÜ][\wäöüß.-]+(?:\s(?:am|an der|im|bei|ob der)\s[A-ZÄÖÜ][\wäöüß]+)?)"),
     re.compile(r"\b(?:Arbeitsort|Dienstort|Einsatzort|Beschäftigungsort|Standort)\s*:\s*(?:Goethe-Institut\s+)?"
                r"([A-ZÄÖÜ][\wäöüß.-]+(?:\s(?:am|an der|im|bei|ob der)\s[A-ZÄÖÜ][\wäöüß]+)?)"),
+    # Hueber-Jobbörse: "• KIT, Campus Süd 76131 Karlsruhe Baden-Württemberg Deutschland • Studienkolleg des KIT"
+    re.compile(r"•\s[^•]{0,90}?\b\d{4,5}\s+([A-ZÄÖÜ][\wäöüß.-]+(?:\s(?:am|an der|im|bei|ob der)\s[A-ZÄÖÜ][\wäöüß]+)?)"
+               r"(?:\s[^•\d]{2,40}?)?\s(?:Deutschland|Österreich|Schweiz)\s+•"),
 ]
 # Einrichtung mit Ortsnamen. Kleingeschriebene Fortsetzungen ("Hochschule für Technik") passen nicht.
 _NAME = r"([A-ZÄÖÜ][a-zäöüß]+(?:[- ](?:am|an der|im|ob der)\s[A-ZÄÖÜ][a-zäöüß]+|-[A-ZÄÖÜ][a-zäöüß]+)?)"
@@ -106,8 +109,8 @@ def complete(posting: Job, text: str = "") -> None:
         if labelled:
             posting.place = labelled
             code = code_from_text(labelled)
-            if code and open_country:
-                posting.country = CODE_TO_NAME.get(code, posting.country)
+            if open_country and (code or labelled in CITY_COUNTRY):
+                posting.country = CITY_COUNTRY.get(labelled) or CODE_TO_NAME.get(code, posting.country)
                 open_country = False
     if not posting.place:
         city, country = from_institution(f"{posting.title} | {posting.employer} | {posting.context}")

@@ -499,3 +499,29 @@ def test_the_same_wording_is_the_same_job_even_under_other_employers():
     other = ad("Indeed", "Bezirksamt Pankow von Berlin", "Abgeschlossenes Studium der Umweltwissenschaften oder Geographie mit Berufserfahrung")
     assert len(bundle([*same, other])) == 2
     assert len(bundle([ad("Indeed", "Firma A", ""), ad("Indeed", "Verein B", "")])) == 2
+
+
+def test_hueber_names_the_school_on_its_card():
+    """Karte vom 31.12.2026: Unter der Zeile mit dem Beginn steht die Schule in einer eigenen Liste."""
+    card = """<li class="ais-Hits-item"><div class="job-teaser"><div class="job-teaser__flags"><span>Deutsch</span></div>
+      <h2 class="job-teaser__title"><a href="/jobs/%s">%s</a></h2><div class="job-teaser__time"><strong>Beginn:</strong> 01.02.2027</div>
+      <ul class="job-teaser__location">%s</ul><div class="job-teaser__buttons"><a href="/jobs/%s">Zur Anzeige</a></div></div></li>"""
+    html = "<ul>" + card % ("a", "Trainer:in - Deutsch als Fremdsprache in Solingen (m/w/d)", "<li><svg></svg> WBS GRUPPE</li>", "a") + \
+        card % ("b", "Erfahrener DaF Lehrer für Online Unterricht", "", "b") + "</ul>"
+    found = pages.jobs_from_links(html, "https://www.hueber.de/x", "Hueber", "/jobs/")
+    assert [(s.title[:12], s.employer) for s in found] == [("Trainer:in -", "WBS GRUPPE"), ("Erfahrener D", "")]
+
+
+@pytest.mark.parametrize("line, place, country", [
+    ("Opernring 1 Stiege E 1010 Wien Österreich", "Wien", "Österreich"),
+    ("KIT, Campus Süd 76131 Karlsruhe Baden-Württemberg Deutschland", "Karlsruhe", ""),
+    ("Mainzer Landstraße 349 60326 Frankfurt am Main Hessen Deutschland", "Frankfurt am Main", ""),
+    ("Lütjenburger Strasse 40 24306 Schleswig-Holstein Deutschland", "", ""),  # der Ort fehlt, das Bundesland ist keiner
+    ("Mönckebergstr. 11 20095 Deutschland", "", ""),
+])
+def test_the_address_line_of_an_ad_names_the_place(line, place, country):
+    text = f"« Zurück zur Übersicht Deutsch Vor Ort Lehrauftrag DaF Beginn: nach Absprache • {line} • Studienkolleg Beschreibung Wir suchen"
+    s = job("Hueber", "Lehrauftrag DaF", "")
+    s.country = ""
+    places.complete(s, text)
+    assert (s.place, s.country) == (place, country)

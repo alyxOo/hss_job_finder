@@ -731,3 +731,10 @@ def test_place_behind_the_gender_note(title, place):
     s = Job(source="Probe", title=title, country="Deutschland", url="u")
     index.annotate([s])
     assert s.place == place
+
+
+def test_titles_without_loose_ends():
+    # Das Forum Deutsch als Fremdsprache schneidet Titel ab, BFI Tirol benennt seine PDF ohne Leerzeichen (31.12.2026)
+    html = "<table><tr><td><a href='/jobs/1'>Kursleitungen Berufssprachkurse auf Honorarbasis gesucht (</a></td></tr></table>"
+    assert [s.title for s in pages.jobs_from_links(html, "https://f.example/", "Forum", "/jobs/")] == ["Kursleitungen Berufssprachkurse auf Honorarbasis gesucht"]
+    assert pages.title_from_file_name("Lehrgangsleitung_DeutschalsFremsprache(DaF)") == "Lehrgangsleitung Deutsch als Fremdsprache (DaF)"

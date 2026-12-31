@@ -670,3 +670,29 @@ def yaml_config():
     return {"areas": ["daf", "linguistics", "humanities", "editorial", "marketing", "education", "techwriting"], "exclude_doctoral": True, "exclude_teaching_license": True,
             "native_languages": ["Deutsch"], "allowed_required_languages": ["Deutsch", "Englisch"], "max_age_days": 0,
             "sources": {"pages": {"enabled": True, "list": [{"name": "Test", "url": "https://liste.example/", "link_contains": "/stelle/"}]}}}
+
+
+def test_a_long_list_that_is_suddenly_short_keeps_its_last_jobs(monkeypatch):
+    """GoodJobs zeigte am 31.12.2026 für eine Viertelstunde nur 20 von 75 Stellen, die zweite Seite gab es nicht."""
+    from datetime import date
+
+    def jobs(numbers):
+        return [Job(source="Liste", title=f"Lehrkraft DaF {i}", url=f"https://l.example/{i}") for i in numbers]
+    state = {}
+    cli.collect([("Liste", lambda: jobs(range(75)))], {}, state)
+    raw, errors = cli.collect([("Liste", lambda: jobs(range(20)))], {}, state)
+    assert {s.url for s in raw} == {s.url for s in jobs(range(75))} and "20 statt" in errors[0] and "75" in errors[0]
+    assert len(state["last_results"]["Liste"]["jobs"]) == 75  # auch der übernächste Lauf kann sie noch einsetzen
+    # Schrumpft die Liste weniger stark oder war sie nie lang, gilt sie so, wie sie ist
+    raw, errors = cli.collect([("Liste", lambda: jobs(range(30)))], {}, state)
+    assert len(raw) == 30 and not errors
+    raw, errors = cli.collect([("Liste", lambda: jobs(range(9)))], {}, {"sources": {"Liste": {"read": date.today().isoformat(), "jobs": 28}}})
+    assert len(raw) == 9 and not errors
+
+
+def test_a_list_that_stays_short_counts_after_some_days():
+    from datetime import date, timedelta
+    old = (date.today() - timedelta(days=4)).isoformat()
+    state = {"sources": {"Liste": {"read": old, "tried": old, "jobs": 75}}}
+    raw, errors = cli.collect([("Liste", lambda: [Job(source="Liste", title="Lehrkraft DaF", url="https://l.example/1")])], {}, state)
+    assert len(raw) == 1 and not errors and state["sources"]["Liste"]["jobs"] == 1

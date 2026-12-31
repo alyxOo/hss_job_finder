@@ -24,7 +24,7 @@ from .places import NOT_A_CITY
 from .terms import DEFAULT_TERMS, GEO_LOCATIONS, SOURCE_AREAS, SUBFIELD_TERMS, geo_terms, source_terms  # noqa: F401
 from .rules import MAX_AGE_DAYS, after_reading, drop_outdated, exclusions, still_ahead, technical_editors
 from .net import Net, reason
-from .state import FALLBACK_DAYS, STORED_FIELDS, failing_since, had_jobs, note_source, remember_or_replace
+from .state import FALLBACK_DAYS, STORED_FIELDS, failing_since, fell_short, had_jobs, note_source, remember_or_replace
 from .sources import aatg, arbeitsagentur, career_pages, daad, eures, goethe, indeed, jobsacuk, kultweet, lehrerweltweit, linguistlist, pages, tes
 
 SOURCES = ("arbeitsagentur", "goethe", "daad", "lehrerweltweit", "tes", "aatg", "linguistlist", "jobsacuk", "kultweet",
@@ -191,9 +191,10 @@ def collect(steps: list[tuple], cfg: dict, state: dict) -> tuple[list[Job], list
         else:
             postings = outcome
         days = int(cfg.get("fallback_days", FALLBACK_DAYS))
-        if not postings and not error_text and had_jobs(state, name, days):
-            error_text = "Die Liste kam leer zurück"  # ohne Fehlermeldung (Lehrer weltweit am 23.12.2026)
-            errors.append(f"{name}: {error_text}{failing_since(state, name)}")
+        if not error_text:  # leer oder fast leer, ohne eine Fehlermeldung (Lehrer weltweit am 23.12.2026)
+            empty = not postings and had_jobs(state, name, days)
+            error_text = "Die Liste kam leer zurück" if empty else fell_short(state, name, len(postings))
+            errors += [f"{name}: {error_text}{failing_since(state, name)}"] if error_text else []
         note_source(state, name, len(postings), error_text)
         raw += remember_or_replace(state, name, postings, bool(error_text), days)
     return raw, errors

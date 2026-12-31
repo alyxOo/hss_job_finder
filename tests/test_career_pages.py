@@ -846,6 +846,7 @@ def test_language_teachers_at_course_providers_teach_german(tmp_path, title, wan
 def test_the_list_knows_the_course_providers():
     entries = {e["name"]: e for e in career_pages.load(cli.EXAMPLE.with_name("career_pages.yaml"))}
     assert entries["TERTIA Berufsförderung"]["course_provider"] and entries["inlingua Stuttgart"]["course_provider"]
+    assert entries["Sprachcaffe"]["course_provider"]  # "Sprachlehrer/in" in Frankfurt: Deutsch, Englisch, Spanisch oder Französisch
     assert not entries["Universität Leipzig"].get("course_provider")
 
 

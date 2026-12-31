@@ -200,9 +200,11 @@ class Index:
         return self._first_known(s, named)
 
     def _first_known(self, s: Job, named: list[str]) -> bool:
-        """Setzt den ersten bekannten Ort aus den Wortgruppen, bei Karriereseiten auch einen im Nachbarland."""
+        """Setzt den ersten bekannten Ort aus den Wortgruppen, bei Karriereseiten und Quellen ohne Landangabe auch einen im Nachbarland
+        (die DeutschAkademie sucht bei Hueber auch für Wien)."""
         own = country_code(s)
-        for cc in [own, *(c for c in NEIGHBOURS if s.still_listed and own in NEIGHBOURS and c != own)]:
+        beyond = s.still_listed or not s.country.strip()
+        for cc in [own, *(c for c in NEIGHBOURS if beyond and own in NEIGHBOURS and c != own)]:
             for found in named:
                 words = found.split()
                 for n in (4, 3, 2, 1):

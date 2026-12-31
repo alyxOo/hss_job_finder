@@ -117,6 +117,14 @@ def test_a_school_may_look_for_teachers_in_the_neighbour_country(index):
     assert _place(index, card, context=f"{card} " + "Wir unterrichten seit vielen Jahren Menschen aus aller Welt in Köln und anderswo. " * 2)[0] == ""
 
 
+def test_a_source_without_a_country_may_mean_the_neighbour_country(towns):
+    # Hueber-Jobbörse, 31.12.2026: Die DeutschAkademie sucht in sechs deutschen Städten und in Wien
+    title = "Deutsch-Trainer:in (DaF/DaZ) auf Honorarbasis – "
+    assert _place(towns, title + "Wien", country="", still_listed=False) == ("Wien", "Österreich", True)
+    assert _place(towns, title + "Wien", country="Deutschland", still_listed=False) == ("", "Deutschland", False)
+    assert _place(towns, title + "Marburg", country="", still_listed=False)[:2] == ("Marburg", "")
+
+
 def test_the_employers_name_before_the_place(index):
     # "… (m/w/d) - Berlitz Dresden", "… - Berlitz Center Mainz/Wiesbaden"
     title = "Trainee für Studienberatung (m/w/d) - Berlitz"
@@ -131,7 +139,7 @@ def towns(tmp_path_factory):
             ("Stade", "Stade", 47533, "NL", 1.0), ("Hansestadt Stade", "Stade", 47533, "DE", 53.6), ("Bad Homburg vor der Höhe", "Bad Homburg", 54248, "DE", 50.2),
             ("Esslingen", "", 92390, "DE", 48.7), ("Garching", "", 17656, "DE", 48.2), ("Sankt Wendel", "", 26000, "DE", 49.5), ("Eisleben", "Lutherstadt Eisleben", 24000, "DE", 51.5),
             ("Fribourg", "Freiburg,Freiburg im Uechtland", 38829, "CH", 46.8), ("Köln", "", 963395, "DE", 50.9), ("Thüringen", "", 2200, "AT", 47.2), ("Ohrdruf", "", 5800, "DE", 50.8),
-            ("Mühldorf", "Muehldorf am Inn", 18000, "DE", 48.25), ("Neustadt an der Weinstraße", "", 53000, "DE", 49.35), ("Neustadt", "", 15000, "DE", 50.0)]
+            ("Wien", "Vienna", 1691468, "AT", 48.2), ("Mühldorf", "Muehldorf am Inn", 18000, "DE", 48.25), ("Neustadt an der Weinstraße", "", 53000, "DE", 49.35), ("Neustadt", "", 15000, "DE", 50.0)]
     path = tmp_path_factory.mktemp("geo") / "cities.txt"
     path.write_text("".join("\t".join([str(i), name, name, other, str(lat), "9.0", "P", "PPL", cc, "", "", "", "", "", str(people)]) + "\n"
                             for i, (name, other, people, cc, lat) in enumerate(rows, 1)), encoding="utf-8")
