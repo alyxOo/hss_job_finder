@@ -983,7 +983,7 @@ def test_bare_titles_count_only_at_course_providers(tmp_path):
 @pytest.mark.parametrize("title, bare", [
     ("Honorarkraft (m/w/d)", True), ("Dozentinnen und Dozenten gesucht", True), ("Kursleitung (m/w/d) auf Honorarbasis", True), ("Lehrkräfte", True),
     ("Dozenten / Lehrkräfte (m/w/d) auf Honorarbasis", True), ("Lehrkraft (mwd)", True), ("Freiberufliche Dozenten (m/w/d)", True), ("Dozent/in (m/w/d)", True),
-    ("Lehrkraft (m/w/d) für Mathematik", False), ("Dozentenleitfaden", False), ("Pädagogischer Mitarbeiter (m/w/d)", False), ("Dozent (m/w/d) IT", False),
+    ("Honorarkraft, Kursleiter*in (m/w/d)", True), ("Lehrkraft (m/w/d) für Mathematik", False), ("Dozentenleitfaden", False), ("Pädagogischer Mitarbeiter (m/w/d)", False), ("Dozent (m/w/d) IT", False),
 ])
 def test_bare_titles(title, bare):
     assert bool(career_pages.BARE_TITLE.match(title)) is bare
@@ -1006,3 +1006,12 @@ def test_a_title_starts_with_the_job():
     assert pages.clean_title("Unsere Stellenbeschreibung für Sprachlehrer (m/w/d)") == "Sprachlehrer (m/w/d)"  # Berlitz
     assert pages.clean_title("Stellenbeschreibung Kursleitung Deutsch (m/w/d)") == "Kursleitung Deutsch (m/w/d)"
     assert pages.clean_title("Stellenbeschreibungen und Einstufung (m/w/d)") == "Stellenbeschreibungen und Einstufung (m/w/d)"
+
+
+def test_a_date_does_not_end_the_sentence():
+    # AWO Schleswig-Holstein, 31.12.2026
+    html = """<main><p>Stellenbeschreibung Wir suchen im Zeitraum vom 27.01.2027 - 28.09.2027 eine*n Freiberufliche*n Kursleiter*in, um einen
+      Berufssprachkurs DeuFöV B2 mit Brückenmodul durchzuführen.</p></main>"""
+    assert career_pages.wanted_in_text(html, "https://awo.example/1", "AWO").title == "Kursleiter*in gesucht: Berufssprachkurs"
+    # Ein Punkt am Satzende trennt weiterhin: Hier sucht niemand eine Lehrkraft
+    assert career_pages.wanted_in_text("<main><p>Wir suchen Köche. Unsere Dozenten geben Integrationskurse.</p></main>", "https://awo.example/1", "AWO") is None

@@ -153,7 +153,8 @@ SEARCHING = re.compile(r"\b(?:suchen|sucht|gesucht|auf\s+der\s+suche\s+nach|bewe
 OTHER_TOPIC = re.compile(r"\b(?:plätze|anmeld\w*|teilnehm\w*|bewerbungstraining|nachhilfe\w*|förderung)\b", I)
 STAFF_COUNT = re.compile(r"\d{2,}\+?\s+(?:\w+\s+)?$")  # "Über 200 Dozenten": eine Zahl über die Schule
 # Steht so etwas zwischen Lehrkraft und Kurs, wäre der Wortlaut als Titel unverständlich
-NOT_A_TITLE = re.compile(r":|\b(?:gesucht|oder\s+in|ihre?|deine?|aufgaben?|optimal|sind|werden|haben|die)\b", I)
+NOT_A_TITLE = re.compile(r":|\b(?:um|gesucht|oder\s+in|ihre?|deine?|aufgaben?|optimal|sind|werden|haben|die)\b", I)
+SENTENCE_END = re.compile(r"[.!?](?!\s?\d)")  # nicht in "vom 27.01.2027 - 28.09.2027"
 SENTENCE = 200  # Zeichen vor und hinter der Stelle, in denen im selben Satz "suchen", "gesucht" oder "(m/w/d)" stehen muss
 LONG_GAP = 60  # steht mehr zwischen Lehrkraft und Kurs, ist es meist eine Liste von Fächern
 
@@ -213,9 +214,8 @@ def wanted_in_text(html: str, url: str, source: str, country: str = "") -> Job |
         parts = m.groupdict()
         licensed = m.re is LICENSED_TEACHER
         between, course = ":" if licensed else parts.get("between") or "", "Integrationskurse" if licensed else parts.get("course") or ""
-        sentence_start = max(text.rfind(mark, 0, m.start()) for mark in ".!?") + 1
-        before = text[max(sentence_start, m.start() - SENTENCE):m.start()]
-        after = re.split(r"[.!?]", text[m.end():m.end() + SENTENCE])[0]
+        before = SENTENCE_END.split(text[max(0, m.start() - SENTENCE):m.start()])[-1]
+        after = SENTENCE_END.split(text[m.end():m.end() + SENTENCE])[0]
         if OTHER_TOPIC.search(between) or STAFF_COUNT.search(before) or not (SEARCHING.search(before) or SEARCHING.search(f"{m[0]} {after}")):
             continue
         return Job(source=source, title=_wanted_title(parts["role"], between, course, parts.get("note") or ""), url=url,
@@ -267,7 +267,7 @@ def course_provider_titles(found: list[Job]) -> None:
 # "Honorarkraft (m/w/d)", "Dozent*innen gesucht", "Kursleitung auf Honorarbasis": Worum es geht, sagt erst die Anzeige
 _ROLE_NAME = (r"(?:honorar(?:lehr)?kr(?:aft|äften?)|lehrkr(?:aft|äften?)|(?:lehr|dozier|kursleit)enden?|kursleitung(?:en)?|"
               r"(?:lehrer|dozent(?:en)?|kursleiter|trainer)n?(?:[/*:_-]{0,2}in(?:nen)?)?)")
-BARE_TITLE = re.compile(rf"^\W*(?:(?:freiberufliche|engagierte|qualifizierte|neue)[nrs]?\s+)?{_ROLE_NAME}(?:\s*(?:/|\||&|und|oder|bzw\.?)\s*{_ROLE_NAME})*"
+BARE_TITLE = re.compile(rf"^\W*(?:(?:freiberufliche|engagierte|qualifizierte|neue)[nrs]?\s+)?{_ROLE_NAME}(?:\s*(?:[/|&,]|und|oder|bzw\.?)\s*{_ROLE_NAME})*"
                         r"(?:\s*\(\s*(?:[mwfdxai]\s?[/|*]?\s?){2,4}\))?(?:\s*(?:[-–|,]\s*)?(?:gesucht|auf\s+honorarbasis|(?:in\s+)?(?:teil|voll)zeit|freiberuflich))*\W*$", I)
 BARE_DAYS = 7  # so lange gilt, was hinter so einem Titel steht
 
