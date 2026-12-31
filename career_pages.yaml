@@ -105,7 +105,7 @@ kurstraeger:
     - {name: Bénédict-Akademie Koblenz, url: 'https://www.benedict-akademie-koblenz.de/karriere', places: [Koblenz]}
     - {name: Bürgerservice, url: 'https://www.bues-trier.de/ueber-uns/stellenangebote', places: [Trier]}
     - {name: Caritas im Norden, url: 'https://www.caritas-im-norden.de/jobs', places: [Hamburg]}
-    - {name: Caritas Neuss, url: 'https://www.caritas-neuss.de/caritas-als-arbeitgeber/stellenangebote/', places: [Neuss]}
+    - {name: Caritas Neuss, url: 'https://www.caritas-neuss.de/caritas-als-arbeitgeber/stellenangebote/', places: [Neuss], javascript: true}
     - {name: Caritas Pfalz, url: 'https://www.karriere-caritas-pfalz.de/jobs', places: [Kaiserslautern]}
     - {name: Caritas Südwestfalen, url: 'https://jobs.caritas-mit-sinn.de/stellenangebote.html', places: [Attendorn, Lennestadt, Olpe, Finnentrop, Kirchhundem]}
     - {name: Caritas Verband Bruchsal, url: 'https://www.caritas-bruchsal.de/jobboerse/jobs.aspx', places: [Waghäusel], javascript: true}
@@ -181,7 +181,7 @@ kurstraeger:
     - {name: GBBR, url: 'https://www.gbbr.de/karriere', places: [Halle]}
     - {name: genres Neubrandenburg, url: 'https://genres-mv.de/arbeiten-bei-genres.html', places: [Neubrandenburg, Altentreptow, Greifswald]}
     - {name: German Language Academy, url: 'https://gla.bildungsinstitut.de/jobs/', places: [Herten, Münster, Warendorf, Dortmund, Telgte, Altenberge]}
-    - {name: GESA Wuppertal, url: 'https://www.gesaonline.de/karriere/', places: [Wuppertal]}
+    - {name: GESA Wuppertal, url: 'https://www.gesaonline.de/karriere/', places: [Wuppertal], javascript: true}
     - {name: GfB Duisburg, url: 'https://recruitingapp-5560.de.umantis.com/Jobs/1?lang=ger&ContentOnly=', places: [Duisburg], link_contains: /Description/}
     - {name: GFBM, url: 'https://gfbm.de/jobs-karriere/', places: [Berlin]}
     - {name: GfM, url: 'https://www.gfm.de/karriere', places: [Kassel]}
@@ -260,7 +260,7 @@ kurstraeger:
     - {name: Kaufmännische Privatschule Schindele, url: 'https://schindele.de/karriere/', places: [Isny im Allgäu]}
     - {name: Klartext Sprachschule München, url: 'https://klartext-zentrum.de/sprachschule-muenchen-jobs/', places: [München]}
     - {name: Kolping Akademie Ingolstadt, url: 'https://kolping-akademie-ingolstadt.de/kolping/karriere2/', places: [Ingolstadt]}
-    - {name: Kolping Berufsbildung, url: 'https://www.kolping-bildungswerk.de/jobs/', places: [Ravensburg, Stuttgart, Sigmaringen, Rottenburg am Neckar, Wangen im Allgäu, Horgenzell]}
+    - {name: Kolping Berufsbildung, url: 'https://www.kolping-bildungswerk.de/jobs/', places: [Ravensburg, Stuttgart, Sigmaringen, Rottenburg am Neckar, Wangen im Allgäu, Horgenzell], javascript: true}
     - {name: Kolping Bildung Deutschland, url: 'https://jobs.kolping-bildung-deutschland.de/de/jobs', places: [Dortmund, Bochum, Recklinghausen, Billerbeck, Doberlug-Kirchhain, Fürstenwalde], link_contains: /jobs/}
     - {name: Kolping Bildungszentren Westfalen, url: 'https://www.kolping-hamm.de/Ueber-uns/Stellenangebote/', places: [Hamm]}
     - {name: Kolping-Akademien in Bayern, url: 'https://kolping.jobs/stellenangebote'}
@@ -312,7 +312,7 @@ kurstraeger:
     - {name: Lernstudio Wattenscheid, url: 'https://www.lernstudio-wattenscheid.de/unternehmen/jobs.html', places: [Bochum]}
     - {name: low-tec Düren, url: 'https://low-tec.de/wer-wir-sind/jobs', places: [Aachen, Stolberg, Monschau, Eschweiler, Düren]}
     - {name: Ludgerus Werk Lohne (VHS), url: 'https://www.ludgerus-werk.de/service/stellenangebote', places: [Lohne]}
-    - {name: Ludwig Fresenius Schulen, url: 'https://karriere.crf-education.com/stellenangebote/', places: [Chemnitz, Berlin, Ahrensburg, Lübeck, Flensburg, Oldenburg]}
+    - {name: Ludwig Fresenius Schulen, url: 'https://karriere.crf-education.com/stellenangebote/', places: [Chemnitz, Berlin, Ahrensburg, Lübeck, Flensburg, Oldenburg], javascript: true}
     - {name: M.I.Q.-Bildung, url: 'https://miq-bildung.de/job/', places: [Berlin]}
     - {name: Mannheimer Abendakademie und VHS, url: 'https://www.abendakademie-mannheim.de/fuer-kursleiterinnen/stellenausschreibungen', places: [Mannheim, Reilingen, Hockenheim]}
     - {name: Margarete-Klug-Bildungswerk, url: 'https://www.awo-hs.de/jobs/', places: [Übach-Palenberg]}
@@ -330,7 +330,7 @@ kurstraeger:
     - {name: Noris-Arbeit Nürnberg, url: 'https://www.noa-nuernberg.de/karriere-stellenangebote/', places: [Nürnberg]}
     - {name: Oberlinhaus Freudenstadt, url: 'https://oberlinhaus-fds.de/karriere/', places: [Freudenstadt]}
     - {name: Omega Institut, url: 'https://www.omegainstitut.de/jobs', places: [Oberursel]}
-    - {name: Oskar Kämmer Schule, url: 'https://www.oks.de/karriere'}
+    - {name: Oskar Kämmer Schule, url: 'https://www.oks.de/karriere', javascript: true}
     - {name: P&S Praxis und Seminare, url: 'https://www.punds.info/karriere/stellenausschreibungen/', places: [Lichtenfels, Hof, Coburg, Sonneberg]}
     - {name: Paritätisches Bildungswerk Bremen, url: 'https://www.pbwbremen.de/karriere/', places: [Bremen]}
     - {name: Peart Sprachenschule, url: 'https://www.peart-sprachen.de/jobs/', places: [Esslingen am Neckar]}
@@ -457,7 +457,7 @@ kurstraeger:
     - {name: VHS Essen, url: 'https://www.vhs-essen.de/service/stellenangebote_fuer_kursleitende/stellenangebote_fuer_kursleitende.de.html', places: [Essen]}
     - {name: VHS Esslingen, url: 'https://www.vhs-esslingen.de/faq/stellenangebote', places: [Esslingen am Neckar]}
     - {name: VHS Fichtelgebirge, url: 'https://www.vhs-fichtelgebirge.de/stellenangebote/karriere', places: [Selb, Marktredwitz]}
-    - {name: VHS Filderstadt, url: 'https://arbeiten.filderstadt.de/offene-stellen', places: [Filderstadt]}
+    - {name: VHS Filderstadt, url: 'https://arbeiten.filderstadt.de/offene-stellen', places: [Filderstadt], javascript: true}
     - {name: VHS Frankenthal, url: 'https://www.vhs-ft.de/dozentinnen-gesucht', places: [Frankenthal]}
     - {name: VHS Frankfurt am Main, url: 'https://vhs.frankfurt.de/de/jobs', places: [Frankfurt am Main]}
     - {name: VHS Frechen, url: 'https://www.vhs-frechen.de/kontakt/wir-suchen-kursleitende', places: [Frechen]}
@@ -488,7 +488,7 @@ kurstraeger:
     - {name: VHS Hochtaunus, url: 'https://www.vhs-hochtaunus.de/ueber-uns/bewerbung-als-vhs-dozentin.html', places: [Oberursel, Steinbach, Königstein im Taunus, Friedrichsdorf, Kronberg im Taunus, Usingen]}
     - {name: VHS Hofer Land, url: 'https://www.vhshoferland.de/stellenangebote', places: [Hof]}
     - {name: VHS Hunsrück, url: 'https://www.kirchberg-hunsrueck.de/de/rathaus/karriere/', places: [Simmern, Kirchberg, Rheinböllen, Boppard, Emmelshausen, Kastellaun]}
-    - {name: VHS Ibbenbüren, url: 'https://www.ibbenbueren.de/%C3%9Cber-uns/Stellenausschreibungen/', places: [Ibbenbüren]}
+    - {name: VHS Ibbenbüren, url: 'https://www.ibbenbueren.de/%C3%9Cber-uns/Stellenausschreibungen/', places: [Ibbenbüren], javascript: true}
     - {name: VHS im Kreis Herford, url: 'https://vhsimkreisherford.de/infocenter/stellenangebote/', places: [Bünde, Rödinghausen, Herford, Hiddenhausen, Enger, Vlotho]}
     - {name: VHS im Landkreis Unterallgäu, url: 'https://www.vhs-ua.de/kursleiter/-in-gesucht/allgemeine-informationen', places: [Mindelheim, Bad Wörishofen]}
     - {name: VHS im Norden des Landkreises München, url: 'https://www.vhs-nord.de/ueber-uns/stellenangebote', places: [Garching b. München]}
@@ -506,7 +506,7 @@ kurstraeger:
     - {name: VHS Künzelsau, url: 'https://www.vhs-kuen.de/info/jobs-karriere', places: [Künzelsau]}
     - {name: VHS Lahn-Dill, url: 'https://www.vhs-lahn-dill.de/info/jobs/', places: [Dillenburg, Herborn]}
     - {name: VHS Lahnstein, url: 'https://vhs-lahnstein.de/Artikel/cmx63cfb2474952e.html', places: [Lahnstein, Nastätten]}
-    - {name: VHS Lahr, url: 'https://stellenangebote.lahr.de/Jobs', places: [Lahr]}
+    - {name: VHS Lahr, url: 'https://stellenangebote.lahr.de/Jobs', places: [Lahr], javascript: true}
     - {name: VHS Landkreis Aichach-Friedberg, url: 'https://www.vhs-aichach-friedberg.de/ueber-uns/offene-stellen', places: [Friedberg, Aichach, Mering]}
     - {name: VHS Landkreis Ansbach, url: 'https://www.landkreis-ansbach.de/Landratsamt/Stellenangebote/', places: [Ansbach, Feuchtwangen]}
     - {name: VHS Landkreis Cham, url: 'https://www.vhs-cham.de/mehr-vhs/stellenboerse', places: [Cham]}
@@ -548,7 +548,7 @@ kurstraeger:
     - {name: VHS Murrhardt, url: 'https://www.vhs-murrhardt.de/kursleiter-werden', places: [Murrhardt]}
     - {name: VHS Mönchengladbach, url: 'https://moenchengladbach-portal.rexx-recruitment.com/stellenangebote.html', places: [Mönchengladbach]}
     - {name: VHS Mühldorf, url: 'https://www.vhs-muehldorf.de/ueber-uns/stellenangebote', places: [Mühldorf a. Inn]}
-    - {name: VHS Neckarsulm, url: 'https://karriereportal.neckarsulm.de/stellenangebote-und-bewerbungsinformationen/', places: [Neckarsulm]}
+    - {name: VHS Neckarsulm, url: 'https://karriereportal.neckarsulm.de/stellenangebote-und-bewerbungsinformationen/', places: [Neckarsulm], javascript: true}
     - {name: VHS Neu-Isenburg, url: 'https://vhs-neu-isenburg.de/neues-menue/dozent-werden', places: [Neu-Isenburg]}
     - {name: VHS Neumünster, url: 'https://www.neumuenster.de/verwaltung-politik/jobs-und-karriere/stellenanzeigen', places: [Neumünster]}
     - {name: VHS Neustadt an der Weinstraße, url: 'https://www.neustadt.eu/Karriere/Alle-Stellenangebote/', places: [Neustadt an der Weinstraße]}

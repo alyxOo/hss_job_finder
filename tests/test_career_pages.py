@@ -873,7 +873,8 @@ def test_sprachcaffe_links_every_job_with_learn_more(tmp_path):
         "Integrationskoordinator/in": "koordinator-berlin.htm", "DaF-Lehrer/in": "daf-lehrer-muenchen.htm"}
 
 
-@pytest.mark.parametrize("label", ["Zur Stellenbeschreibung", "Weiter zur Stellenbeschreibung", "Hier geht’s zur Stellenausschreibung"])
+@pytest.mark.parametrize("label", ["Zur Stellenbeschreibung", "Weiter zur Stellenbeschreibung", "Hier geht’s zur Stellenausschreibung",
+                                   "zur Stellen-Ausschreibung", "zum Ausschreibungstext"])
 def test_a_label_never_replaces_the_title_beside_it(tmp_path, label):
     page = "<main>" + "".join(f'<div class="kachel"><h3>{title}</h3><p>Honorarbasis</p><a href="/uploads/2023/08/{file}">{label}</a></div>' for title, file in (
         ("Gymnastik", "vhs_Gesundheit.pdf"), ("Deutsch als Fremd-/Zweitsprache", "Lehrkraefte-fuer-Deutsch-als-Fremd-Zweitsprache-1.pdf"))) + "</main>"
@@ -909,7 +910,8 @@ def test_without_any_text_beside_it_the_address_names_the_job():
 def test_pages_that_need_chrome_are_marked():
     entries = {e["name"]: e for e in career_pages.load(cli.EXAMPLE.with_name("career_pages.yaml"))}
     for name in ("Caritas Verband Bruchsal", "Caritasverband Konstanz", "Caritasverband für die Region Krefeld", "Caritasverband Wiesbaden-Rheingau-Taunus",
-                 "DAA Baden-Württemberg", "DRK Kreis Borken", "Institut national des langues Luxembourg (INLL)"):
+                 "DAA Baden-Württemberg", "DRK Kreis Borken", "Institut national des langues Luxembourg (INLL)", "Oskar Kämmer Schule", "Caritas Neuss",
+                 "VHS Filderstadt", "VHS Neckarsulm", "VHS Lahr", "VHS Ibbenbüren", "Kolping Berufsbildung", "Ludwig Fresenius Schulen", "GESA Wuppertal"):
         assert entries[name].get("javascript"), name
     # Die Liste von FOKUS steckt in einem Fenster von join.com, dort steht sie auch ohne Skript
     assert entries["FOKUS Sprachen & Seminare Stuttgart"]["url"] == "https://join.com/companies/fokussprachen"
@@ -924,3 +926,64 @@ def test_the_log_names_a_list_that_only_a_script_fills(tmp_path, caplog):
     caplog.clear()
     _read(tmp_path, entry, "<main><h2>Suchergebnisse</h2><h3>Koch (m/w/d)</h3></main>")
     assert "erst in einem Browser" not in caplog.text
+
+
+# ---------- Titel, die nur die Rolle nennen: Worum es geht, steht in der Anzeige (31.12.2026) ----------
+class Site:
+    """Mehrere Seiten eines Arbeitgebers, zählt die Abrufe der Anzeigen."""
+    def __init__(self, listing, ads):
+        self.listing, self.ads, self.asked = listing, ads, []
+
+    def text(self, url, **kw):
+        return self.listing
+
+    def allowed(self, url):
+        return True
+
+    def get(self, url, **kw):
+        self.asked.append(url)
+        r = requests.Response()
+        r.status_code, r.url, r._content = 200, url, self.ads[url].encode()
+        r.headers["Content-Type"] = "text/html; charset=utf-8"
+        return r
+
+
+def _read_site(tmp_path, site, state, provider=True, today=date(2026, 12, 31)):
+    path = tmp_path / "eine.yaml"
+    entry = {"name": "AWO", "url": "https://awo.example/jobs", "places": ["Neumünster"], "course_provider": provider}
+    path.write_text(yaml.safe_dump({"gruppe": {"country": "Deutschland", "pages": [entry]}}, allow_unicode=True), encoding="utf-8")
+    return career_pages.search(site, {"file": path}, state, AREAS, today=today)[0]
+
+
+def test_the_ad_says_what_a_bare_title_leaves_out(tmp_path):
+    """AWO Schleswig-Holstein: viermal "Honorarkraft (m/w/d)", gesucht werden Lehrkräfte für Integrationskurse."""
+    ads = {"https://awo.example/1": "<main><h1>Honorarkraft (m/w/d)</h1><p>Für unsere Kurse in Neumünster suchen wir Honorarkräfte für Integrationskurse mit BAMF-Zulassung.</p></main>",
+           "https://awo.example/2": "<main><h1>Honorarkraft (m/w/d)</h1><p>Wir suchen Honorarkräfte für die Kinderbetreuung und den Fahrdienst.</p></main>",
+           "https://awo.example/3": "<main><h1>Dozent*innen gesucht</h1><p>Wir suchen Dozent*innen für Yoga, Töpfern und Deutsch als Fremdsprache.</p></main>",
+           "https://awo.example/4": "<main><p>Pflege</p></main>"}
+    listing = """<main><a href="/1">Honorarkraft (m/w/d)</a><a href="/2">Honorarkraft (m/w/d)</a><a href="/3">Dozent*innen gesucht</a>
+      <a href="/4">Pflegefachkraft (m/w/d)</a></main>"""
+    site, state = Site(listing, ads), {}
+    found = _read_site(tmp_path, site, state)
+    assert [(s.title, s.url, "daf" in s.areas) for s in found] == [
+        ("Honorarkraft gesucht: Integrationskurse", "https://awo.example/1", True), ("Dozent*innen gesucht: Deutsch als Fremdsprache", "https://awo.example/3", True)]
+    assert sorted(site.asked) == ["https://awo.example/1", "https://awo.example/2", "https://awo.example/3"]
+    # Der nächste Lauf weiß es noch und fragt erst nach einer Woche wieder
+    site.asked.clear()
+    assert [s.title for s in _read_site(tmp_path, site, state)] == [s.title for s in found] and site.asked == []
+    _read_site(tmp_path, site, state, today=date(2027, 1, 8))
+    assert len(site.asked) == 3
+
+
+def test_bare_titles_count_only_at_course_providers(tmp_path):
+    site = Site('<main><a href="/1">Honorarkraft (m/w/d)</a></main>', {})
+    assert _read_site(tmp_path, site, {}, provider=False) == [] and site.asked == []
+
+
+@pytest.mark.parametrize("title, bare", [
+    ("Honorarkraft (m/w/d)", True), ("Dozentinnen und Dozenten gesucht", True), ("Kursleitung (m/w/d) auf Honorarbasis", True), ("Lehrkräfte", True),
+    ("Dozenten / Lehrkräfte (m/w/d) auf Honorarbasis", True), ("Lehrkraft (mwd)", True), ("Freiberufliche Dozenten (m/w/d)", True), ("Dozent/in (m/w/d)", True),
+    ("Lehrkraft (m/w/d) für Mathematik", False), ("Dozentenleitfaden", False), ("Pädagogischer Mitarbeiter (m/w/d)", False), ("Dozent (m/w/d) IT", False),
+])
+def test_bare_titles(title, bare):
+    assert bool(career_pages.BARE_TITLE.match(title)) is bare

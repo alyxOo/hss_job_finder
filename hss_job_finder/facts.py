@@ -173,6 +173,9 @@ def from_cache(s: Job, old: dict) -> None:
     s.rules = old.get("v", 0)
     if s.rules < PROOFS_SINCE:
         _catch_up(s)
+    # "unbezahlt" streicht die Stelle, deshalb muss die gemerkte Textstelle auch nach der heutigen Regel dafür sprechen
+    if "unbezahlt" in s.requirements and s.evidence.get("unbezahlt") and "unbezahlt" not in req.findings(s.evidence["unbezahlt"]):
+        s.requirements = [r for r in s.requirements if r != "unbezahlt"]
 
 
 def to_details(s: Job) -> dict:

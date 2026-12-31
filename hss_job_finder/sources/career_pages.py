@@ -10,6 +10,7 @@ import logging
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from html import escape
 from pathlib import Path
 
 import yaml
@@ -255,6 +256,35 @@ def course_provider_titles(found: list[Job]) -> None:
             s.title, s.trusted, s.preset_area = f"{subject} (Lehrkräfte gesucht)", True, "daf"
 
 
+# "Honorarkraft (m/w/d)", "Dozent*innen gesucht", "Kursleitung auf Honorarbasis": Worum es geht, sagt erst die Anzeige
+_ROLE_NAME = (r"(?:honorar(?:lehr)?kr(?:aft|äften?)|lehrkr(?:aft|äften?)|(?:lehr|dozier|kursleit)enden?|kursleitung(?:en)?|"
+              r"(?:lehrer|dozent(?:en)?|kursleiter|trainer)n?(?:[/*:_-]{0,2}in(?:nen)?)?)")
+BARE_TITLE = re.compile(rf"^\W*(?:(?:freiberufliche|engagierte|qualifizierte|neue)[nrs]?\s+)?{_ROLE_NAME}(?:\s*(?:/|\||&|und|oder|bzw\.?)\s*{_ROLE_NAME})*"
+                        r"(?:\s*\(\s*(?:[mwfdxai]\s?[/|*]?\s?){2,4}\))?(?:\s*(?:[-–|,]\s*)?(?:gesucht|auf\s+honorarbasis|(?:in\s+)?(?:teil|voll)zeit|freiberuflich))*\W*$", I)
+BARE_DAYS = 7  # so lange gilt, was hinter so einem Titel steht
+
+
+def look_behind_bare_titles(net: Net, found: list[Job], state: dict, today: date) -> None:
+    """Nennt ein Titel nur die Rolle, liest das Tool bei Trägern von Integrationskursen die Anzeige. Geht es darin um Deutschkurse, bekommt
+    die Stelle einen klaren Titel. Vier Honorarkräfte der AWO Schleswig-Holstein fehlten deshalb (31.12.2026)."""
+    from .. import details  # erst hier, details lädt selbst Teile dieses Pakets
+    known = state.setdefault("bare_titles", {})
+    for s in found:
+        if "#" in s.url or not BARE_TITLE.match(s.title):
+            continue
+        entry = known.get(s.url)
+        if not entry or (today - date.fromisoformat(entry["date"])).days >= BARE_DAYS:
+            try:
+                text = details.fetch_text(net, Job(source=s.source, title=s.title, url=s.url))
+            except Exception as error:  # noqa: BLE001  dann eben im nächsten Lauf
+                log.info("%s: Anzeige %s nicht gelesen: %s", s.source, s.url, reason(error))
+                continue
+            page = "".join(f"<p>{escape(line)}</p>" for line in text.split("\n"))
+            wanted = wanted_in_text(f"<main>{page}</main>", s.url, s.source, s.country)
+            entry = known[s.url] = {"date": today.isoformat(), "title": wanted.title if wanted else ""}
+        s.title = entry["title"] or s.title
+
+
 # Der Link zur eigentlichen Liste, wenn die Karriereseite selbst nur wirbt (BFI Wien, BFI Steiermark, AOZ, DAA, 31.12.2026):
 # "Aktuelle Jobangebote", "Zu den aktuellen Stellenangeboten", "Alle offenen Stellen bei der AOZ"
 LIST_LINK = re.compile(
@@ -298,6 +328,8 @@ def search(net: Net, cfg: dict, state: dict, areas: list[str], today: date | Non
             log.info("Karriereseite %s: Die Liste erscheint erst in einem Browser (javascript: true)", entry["name"])
         if entry.get("course_provider"):
             course_provider_titles(found)
+            if "daf" in areas:
+                look_behind_bare_titles(net, found, state, today or date.today())
         ads = [s for s in one_per_ad(found) if is_ad(s, areas) and is_current(s, today or date.today())]
         if "daf" in areas and not entry.get("link_contains") and not any("daf" in s.areas for s in ads):
             calls = (wanted_in_text(html, url, entry["name"], entry.get("country", "")) for url, html in htmls.items() if html)
@@ -330,6 +362,9 @@ def search(net: Net, cfg: dict, state: dict, areas: list[str], today: date | Non
         if not found and not error and not had_jobs(state, entry["name"], days):
             state.get("last_results", {}).pop(entry["name"], None)  # die einzige Stelle ist vergeben
         jobs += remember_or_replace(state, entry["name"], found, bool(error), days, today)
+    known = state.get("bare_titles") or {}
+    for url in [u for u, e in known.items() if ((today or date.today()) - date.fromisoformat(e["date"])).days > 4 * BARE_DAYS]:
+        del known[url]
     log.info("Karriereseiten: %d gelesen, %d nicht erreichbar, %d Stellen", len(entries) - len(failed), len(failed), len(jobs))
     if len(failed) > REPORT_FROM * len(entries):
         return jobs, [f"Karriereseiten: {len(failed)} von {len(entries)} nicht erreichbar"]

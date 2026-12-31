@@ -1,7 +1,7 @@
 """Gemerkte Angaben aus gelesenen Anzeigen: wann sie gelten und wann das Tool eine Anzeige noch einmal liest (details.py)."""
 from datetime import date
 
-from hss_job_finder import details, net as net_module
+from hss_job_finder import details, facts, net as net_module
 from hss_job_finder.model import Job
 
 TODAY = date(2026, 12, 30)
@@ -174,3 +174,13 @@ def test_an_ad_that_could_not_be_read_is_tried_again_the_next_day():
     assert picked == [unread]
     store[unread.key]["tried"] = TODAY.isoformat()  # heute schon vergeblich versucht
     assert details._choose([unread, known, today], NoNet(), store, TODAY, max_new=10, max_per_host=10)[0] == []
+
+
+def test_a_stored_unpaid_job_is_checked_against_todays_rule():
+    """Eine Honorarstelle galt als unbezahlt, weil in der Anzeige "noch eine ehrenamtliche Tätigkeit" stand (31.12.2026)."""
+    def stored(quote):
+        s = Job(source="x", title="Lehrkraft für Deutsch als Fremdsprache (m/w/d)", url="https://example.org/1")
+        facts.from_cache(s, {"read": True, "v": 10, "a": ["Hochschulabschluss", "unbezahlt"], "bel": {"unbezahlt": quote}})
+        return s.requirements
+    assert stored("Lehreinsätze sind weder eine abhängige Beschäftigung noch eine ehrenamtliche Tätigkeit.") == ["Hochschulabschluss"]
+    assert stored("Please note that this is an unpaid internship.") == ["Hochschulabschluss", "unbezahlt"]

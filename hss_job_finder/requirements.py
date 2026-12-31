@@ -96,7 +96,9 @@ REQUIREMENTS: list[tuple[str, re.Pattern]] = [
         r"\b(?:volunteer|unpaid)\s+(?:\(\s*unpaid\s*\)\s+)?(?:role|position|opportunity|job|internship)\b|"
         r"\bthis\s+(?:role|position)\s+is\s+(?:unpaid|voluntary)|\bunvergütet\w*\b|\bunentgeltliche\w?\s+(?:stelle|volontariat|praktikum|mitarbeit|tätigkeit)|"
         # "unbezahlter Urlaub" ist ein Angebot
-        r"\bunbezahlt\w*\b(?!\s+(?:\w+\s+){0,2}(?:\w*urlaub\w*|freistell\w*|auszeit\w*|(?:freie\w*\s+)?tage\w*|sabbatical\w*|pause\w*))|ehrenamtliche\s+(?:tätigkeit|stelle|mitarbeit)", I)),
+        r"\bunbezahlt\w*\b(?!\s+(?:\w+\s+){0,2}(?:\w*urlaub\w*|freistell\w*|auszeit\w*|(?:freie\w*\s+)?tage\w*|sabbatical\w*|pause\w*))|"
+        # die Stelle selbst, nicht das Ehrenamt der Bewerbenden, "ehrenamtliche Mitarbeitende" oder "noch eine ehrenamtliche Tätigkeit"
+        r"(?<!noch )(?<!noch eine )(?<!keine )(?<!oder )(?<!oder eine )(?<!durch )(?<!durch eine )ehrenamtliche\s+(?:tätigkeit|stelle|mitarbeit)\b", I)),
     # Die Stelle selbst ist ein Praktikum oder eine Ausbildung im Wechsel mit dem Studium, auch wenn der Titel es nicht sagt
     # Wohnsitz im Land der Stelle verlangt, auch bei Fernarbeit ("Based in Poland and available to work remotely")
     ("Wohnsitz im Land nötig", re.compile(

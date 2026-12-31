@@ -562,7 +562,7 @@ TECHNICAL_NAME = re.compile(r"^\w+_\w+$")
 NO_TITLE = re.compile(r"^(?:(?:hier\s+)?mehr(?:\s+(?:lesen|erfahren|infos?|informationen|dazu))?|lerne\s+mehr|weiter(?:lesen)?|details?|"
                       # auch "Weiter zur Stellenbeschreibung", "Hier geht's zur Stellenausschreibung"
                       r"(?:(?:link|weiter|hier(?:\s+geht\W?s)?)\s+)?zu[rm]?\s+"
-                      r"(?:stellenausschreibung|stellenbeschreibung|stellenanzeige|stellenangebot|ausschreibung|anzeige|stelle|job)|"
+                      r"(?:stellen-?\s?(?:ausschreibung|beschreibung|anzeige|angebot)|ausschreibung(?:stext)?|anzeige|stelle|job)|"
                       r"(?:vollständige\s+)?(?:stellen)?(?:ausschreibung|anzeige)(?:\s+(?:ansehen|lesen|öffnen))?|read\s+more|learn\s+more|"
                       # Polizei Baden-Württemberg "Details ansehen", ISD "Job ansehen"
                       r"(?:details?|jobs?|stelle|(?:stellen)?(?:angebot|anzeige))\s+(?:ansehen|anschauen|anzeigen|öffnen|lesen)|"

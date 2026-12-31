@@ -1049,6 +1049,11 @@ def test_whose_mother_tongue(text, expected):
     # United Internet Berlin und Crealogix Stuttgart (28.12.2026): Der Urlaub ist unbezahlt, nicht die Stelle
     ("30 Tage Urlaub und die Option auf zusätzlichen unbezahlten Urlaub", False), ("die Möglichkeit, jederzeit unbezahlte freie Tage zu nehmen", False),
     ("Unbezahlte Freistellung oder Sabbatical möglich", False), ("bis zu 10 Tage unbezahlten Sonderurlaub", False),
+    # Ehrenamt der Bewerbenden, der Betreuten oder ausdrücklich keines (31.12.2026)
+    ("Auch Nachweise über berufliche Qualifikationen oder ehrenamtliche Tätigkeiten sind von Interesse", False),
+    ("Die Kurse sind weder eine abhängige Beschäftigung noch eine ehrenamtliche Tätigkeit.", False),
+    ("Durchführung von Schulungen für ehrenamtliche Mitarbeitende", False), ("Erfahrung durch Praktika oder ehrenamtliche Tätigkeit", False),
+    ("Es handelt sich um eine ehrenamtliche Tätigkeit mit Aufwandsentschädigung.", True), ("Wir vergeben eine ehrenamtliche Stelle", True),
     ("Das Praktikum ist unbezahlt.", True), ("Unbezahltes Praktikum im Bereich Redaktion", True), ("Die Tätigkeit ist unvergütet.", True), ("This position is unpaid.", True),
 ])
 def test_unpaid_leave_is_a_benefit(text, unpaid):
