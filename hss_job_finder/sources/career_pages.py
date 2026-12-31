@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 import yaml
 from bs4 import BeautifulSoup
 
-from .. import filters as job_filter
+from .. import filters as job_filter, rules
 from ..duplicates import title_key
 from ..markup import HEADINGS, block_text, keep_content
 from ..model import Job, normalize_text
@@ -93,7 +93,11 @@ STALE_DAYS = 365
 
 def is_current(s: Job, today: date) -> bool:
     """Manche Träger lassen Anzeigen jahrelang stehen ("ab dem 24.04.2023"). Nennen Titel und Kurztext nur Tage, die über ein Jahr
-    zurückliegen, oder der Titel nur Jahre vor dem letzten, ist die Stelle vergeben."""
+    zurückliegen, oder der Titel nur Jahre vor dem letzten, ist die Stelle vergeben. Dasselbe gilt für eine Datei mit so einem Datum
+    im Namen, sie fiele später ohnehin weg (rules.drop_outdated). Dann zählt, was die Seite selbst sagt."""
+    named = None if s.date_text else rules.named_date(s)
+    if named and (today - named).days > STALE_DAYS and not rules.still_ahead(s, today):
+        return False
     days = []
     for d, m, y in FULL_DATE.findall(f"{s.title} {s.context}"):
         try:

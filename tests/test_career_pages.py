@@ -876,7 +876,7 @@ def test_sprachcaffe_links_every_job_with_learn_more(tmp_path):
 @pytest.mark.parametrize("label", ["Zur Stellenbeschreibung", "Weiter zur Stellenbeschreibung", "Hier geht’s zur Stellenausschreibung",
                                    "zur Stellen-Ausschreibung", "zum Ausschreibungstext"])
 def test_a_label_never_replaces_the_title_beside_it(tmp_path, label):
-    page = "<main>" + "".join(f'<div class="kachel"><h3>{title}</h3><p>Honorarbasis</p><a href="/uploads/2023/08/{file}">{label}</a></div>' for title, file in (
+    page = "<main>" + "".join(f'<div class="kachel"><h3>{title}</h3><p>Honorarbasis</p><a href="/uploads/2026/08/{file}">{label}</a></div>' for title, file in (
         ("Gymnastik", "vhs_Gesundheit.pdf"), ("Deutsch als Fremd-/Zweitsprache", "Lehrkraefte-fuer-Deutsch-als-Fremd-Zweitsprache-1.pdf"))) + "</main>"
     entry = {"name": "VHS Landkreis Gießen", "url": "https://vhs.example/jobs", "places": ["Lich"], "course_provider": True}
     assert [s.title for s in _read(tmp_path, entry, page)] == ["Deutsch als Fremd-/Zweitsprache (Lehrkräfte gesucht)"]
@@ -1015,3 +1015,14 @@ def test_a_date_does_not_end_the_sentence():
     assert career_pages.wanted_in_text(html, "https://awo.example/1", "AWO").title == "Kursleiter*in gesucht: Berufssprachkurs"
     # Ein Punkt am Satzende trennt weiterhin: Hier sucht niemand eine Lehrkraft
     assert career_pages.wanted_in_text("<main><p>Wir suchen Köche. Unsere Dozenten geben Integrationskurse.</p></main>", "https://awo.example/1", "AWO") is None
+
+
+def test_an_old_file_leaves_the_call_on_the_page(tmp_path):
+    """VHS Göttingen, 31.12.2026: Die PDF hinter "Deutsch als Fremdsprache" ist von 2022 und gilt damit als veraltet. Dass die
+    Volkshochschule Lehrkräfte sucht, steht aber auf der Seite selbst."""
+    page = """<main><h2>Neue Lehrkräfte gesucht</h2><p>Wir suchen Lehrkräfte (m/w/d) für diese Kurse:</p>
+      <ul><li><a href="/dateien/%s_Stellenausschreibung_Dozent_Deutsch_Projekt.pdf">Deutsch als Fremdsprache - Berufsvorbereitungskurse</a></li></ul></main>"""
+    entry = {"name": "VHS", "url": "https://vhs.example/jobs", "places": ["Göttingen"], "course_provider": True}
+    old, new = _read(tmp_path, entry, page % "2022_12_22"), _read(tmp_path, entry, page % "2026_10_22")
+    assert [s.url for s in old] == ["https://vhs.example/jobs"] and "Deutsch als Fremdsprache" in old[0].title
+    assert [s.url for s in new] == ["https://vhs.example/dateien/2026_10_22_Stellenausschreibung_Dozent_Deutsch_Projekt.pdf"]
