@@ -57,7 +57,7 @@ AT_WORK = re.compile(
     rf"\bberufs(?:erfahrung|praxis)\w*|\bberufs-\s*(?:und|oder|bzw\.?|/)\s*\w*(?:erfahrung|praxis)\w*|\b(?:einschlägig|fundiert|ausgewiesen|nachgewiesen|nachweisbar|nachweislich|profund|solide)\w*\s+(?:[\w,-]+\s+){{0,3}}?{_WORK}|"
     r"\b(?:proven|solid|demonstrated|demonstrable|professional|relevant|previous|prior|hands-on)\s+(?:[\w-]+\s+){0,3}?experience\b(?!\s+(?:a|an)\s+(?:plus|asset|advantage))|"
     r"\berfahrung\s+als\s+(?=\w)|\bwork(?:ing)?\s+experience\s+(?:in|as|with)\b|\bexperience\s+(?:working\s+)?as\s+an?\b|\bexpérience\s+professionnelle|\besperienza\s+(?:\w+\s+){0,2}?(?:pregressa|comprovata|maturata)|\bexperiencia\s+(?:previa|laboral|profesional|demostrable|comprobable)|\brelevante\s+werkervaring|\baantoonbare\s+ervaring", I)
-TEACHING = re.compile(r"unterrichtserfahrung|lehrerfahrung|teaching\s+experience|experience\s+(?:in\s+|of\s+)?teaching|erfahrung\w*\s+(?:im|in\s+der)\s+(?:unterrichten|unterricht|sprachvermittlung)|expérience\s+(?:\w+\s+){0,3}enseignement|"
+TEACHING = re.compile(r"unterrichtserfahrung|lehrerfahrung|\btrain(?:ings|er)erfahrung|\b(?:lehrgangs|kurs)leit\w*erfahrung|teaching\s+experience|experience\s+(?:in\s+|of\s+)?teaching|erfahrung\w*\s+(?:im|in\s+der)\s+(?:unterrichten|unterricht|sprachvermittlung)|expérience\s+(?:\w+\s+){0,3}enseignement|"
                       r"experiencia\s+(?:\w+\s+){0,3}(?:docente|enseñanza)|esperienza\s+(?:\w+[\s'’]+){0,3}insegnamento", I)
 
 # "Erfahrung in der Sprachförderung", nicht "Erfahrungen in die Weiterentwicklung einbringen" und nicht "Erfahrung mit MS Office"

@@ -529,3 +529,40 @@ def test_the_length_of_a_contract_is_no_experience():
     from hss_job_finder.experience import experience
     assert experience("AI Enablement & Learning Experience Expert (f/m/d) is a two-year fixed-term specialist role within the global team.") == ""
     assert experience("Teaching experience: at least two years") == "2 Jahre Erfahrung"
+
+
+@pytest.mark.parametrize("text, asked", [
+    # BFI Tirol, 31.12.2026: In Österreich heißen Lehrkräfte in Kursen Trainer/in
+    ("• Mindestens halbjährige Lehrgangsleitungserfahrung oder mindestens einjährige Trainingserfahrung in Deutsch als Fremdsprache", "1 Jahr Erfahrung"),
+    ("• Trainingserfahrung in der Erwachsenenbildung", "Unterrichtserfahrung"),
+    ("• Trainererfahrung im Bereich Deutsch als Zweitsprache", "Unterrichtserfahrung"),
+    ("• Trainingserfahrung in Deutsch als Fremdsprache (mindestens 500 UE) oder eine Ausbildung als Trainer_in (mindestens 110 UE)", ""),  # ein Weg von zweien
+    ("Bei uns sammeln Sie Trainingserfahrung in einem jungen Team.", ""),
+])
+def test_trainers_are_teachers_in_austria(text, asked):
+    from hss_job_finder.experience import experience
+    assert experience(text) == asked
+
+
+@pytest.mark.parametrize("text, wanted", [
+    ("• Abgeschlossenes Sprachstudium Deutsch bzw. eine gleichwertige Sprachausbildung im Bereich Deutsch", True),
+    ("• Abgeschlossenes Germanistikstudium", True), ("• Abgeschlossenes geisteswissenschaftliches Studium", True), ("• ein abgeschlossenes DaF-Studium", True),
+    ("• Lehramtsstudium wird nicht verlangt, Freude am Unterrichten schon", False), ("• abgeschlossenes Selbststudium der Unterlagen", False),
+])
+def test_a_degree_in_a_named_subject_is_a_degree(text, wanted):
+    from hss_job_finder import requirements
+    from hss_job_finder.filters.degrees import degree_asked
+    assert ("Hochschulabschluss" in requirements.requirements(text)) is wanted
+    if "Sprachstudium" in text:
+        assert degree_asked(text, "ling")[0] == "near"
+
+
+@pytest.mark.parametrize("text, asked", [
+    ("• Mindestens einjährige Trainingserfahrung in Deutsch als Fremdsprache (vorzugsweise in AMS-Maßnahmen)", "1 Jahr Erfahrung"),  # BFI Tirol
+    ("• Mehrjährige Berufserfahrung (idealerweise im Verlagswesen)", "mehrjährige Erfahrung"),
+    ("• 2 Jahre Berufserfahrung (wünschenswert)", ""), ("• Berufserfahrung (von Vorteil)", ""), ("• Berufserfahrung (idealerweise)", ""),
+    ("• Mehrjährige Berufserfahrung (idealerweise vorhanden)", ""),
+])
+def test_a_wish_in_brackets_about_a_detail_leaves_the_demand(text, asked):
+    from hss_job_finder.experience import experience
+    assert experience(text) == asked

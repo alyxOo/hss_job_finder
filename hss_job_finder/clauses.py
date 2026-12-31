@@ -193,8 +193,10 @@ WISH_BEFORE = re.compile(r",\s*(?:falls\s+(?:vorhanden|möglich)|sofern\s+vorhan
 NEXT_READINESS = re.compile(r"(?<!\boder\s)(?<!\boder\sdie\s)(?<!\bbzw\.\s)(?<!\bbzw\.\sdie\s)\bbereitschaft\b", I)
 
 
-# "3 Jahre Erfahrung in PR (möglichst mit Fokus auf Film)": Ein längerer Einschub gilt nur für sich
-ASIDE = re.compile(r"\((?:[^()\s]+\s+){3,}[^()]*\)|\((?:[\w]+\s+)?(?:más|mehr|more|plus|meer|di\s+più)\)", I)
+# "3 Jahre Erfahrung in PR (möglichst mit Fokus auf Film)", "Trainingserfahrung (vorzugsweise in AMS-Maßnahmen)": Ein längerer Einschub und
+# ein Wunsch, der nur eine Einzelheit nennt, gelten nur für sich
+ASIDE = re.compile(r"\((?:[^()\s]+\s+){3,}[^()]*\)|\(\s*(?:idealerweise|vorzugsweise|bevorzugt|möglichst|bestenfalls|am\s+besten|gerne?)\s+"
+                   r"(?:im|in|beim?|mit|aus|auf|als|an|für|durch|innerhalb)\b[^()]*\)|\((?:[\w]+\s+)?(?:más|mehr|more|plus|meer|di\s+più)\)", I)
 
 
 def wished(part: str, start: int, end: int) -> bool:

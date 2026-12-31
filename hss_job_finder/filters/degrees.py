@@ -65,7 +65,7 @@ LING_OWN = re.compile(
 LING_NEAR = re.compile(
     r"germanist\w{0,6}|\bgerman(?:ic)?\s+(?:studies|languages?|philology|literature)\b|"
     r"(?<!fluent\s)(?<!proficient\s)(?<!proficiency\s)(?<!fluency\s)(?<!skills\s)(?<!level\s)\bin\s+(?:\w+(?:\s+or|\s+and|,|/)\s+){0,3}german\b|"
-    r"studium\s+(?:in|im\s+fach|des|der)\s+deutsch\w{0,2}\b|studium\s+(?:einer|der|von)\s+(?:\w+\s+){0,2}(?:fremd)?sprachen?\b|"
+    r"\bsprach(?:en)?studium\w{0,2}|studium\s+(?:in|im\s+fach|des|der)\s+deutsch\w{0,2}\b|studium\s+(?:einer|der|von)\s+(?:\w+\s+){0,2}(?:fremd)?sprachen?\b|"
     r"\b\w{0,10}philolog\w{0,5}|\bfilolog\w{0,5}|\bromanist\w{0,4}|\banglist\w{0,4}|\bslawist\w{0,4}|geisteswissenschaft\w{0,6}|\bgeistes-|\bhumanit\w{0,6}|\bliberal\s+arts\b|"
     r"\b(?:modern|foreign|applied)\s+languages?\b|\blanguages?\s+(?:degree|studies)\b|\bdegree\s+in\s+(?:\w+(?:,|/|\s+or|\s+and)\s+){0,3}languages?\b|fremdsprach\w{0,14}|\bneuphilolog\w{0,4}|"
     r"\b(?:fach|fächer)\w{0,2}\s+(?:\w+(?:,|/|\s+und|\s+oder)\s*){0,3}(?:spanisch|französisch|englisch|italienisch|russisch|portugiesisch|niederländisch|polnisch|latein)\b(?!kennt|\s+kennt)|"
