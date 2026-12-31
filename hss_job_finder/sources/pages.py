@@ -90,6 +90,16 @@ def _is_card_title(t: Tag) -> bool:
     return any(CARD_TITLE.search(name) for name in t.get("class") or []) and not t.get_text(" ").rstrip().endswith(":")
 
 
+def _is_label(link_text: str) -> bool:
+    """Linktexte, die nichts über die Stelle sagen: "Mehr erfahren", "Details ansehen", "Weiter zur Stellenbeschreibung"."""
+    return bool(MEANINGLESS.match(link_text) or NO_TITLE.match(link_text))
+
+
+def _is_second_line(h: Tag) -> bool:
+    """TYPO3 schreibt unter den Titel eine zweite Zeile als eigene Überschrift, oft den Ort oder gar nichts (Sprachcaffe)."""
+    return h.parent is not None and h.parent.name == "header" and h.find_previous_sibling(["h1", "h2", "h3", "h4"]) is not None
+
+
 def _title_in_card(a: Tag) -> str:
     heading = a.find(["h1", "h2", "h3", "h4", "h5"]) or a.find(_is_card_title)
     return normalize_text(heading.get_text(" ")) if heading is not None else ""
@@ -101,11 +111,11 @@ def _card_heading(a: Tag) -> tuple[str, str]:
     for box in a.parents:
         if not isinstance(box, Tag) or box.name in ("main", "body", "html", "ul", "ol", "section", "table", "tbody", "tr"):
             break
-        headings = box.find_all(["h2", "h3", "h4", "h5"])
+        headings = [h for h in box.find_all(["h2", "h3", "h4", "h5"]) if not _is_second_line(h)]
         if not headings:
             continue
         untitled = [x for x in box.find_all("a", href=True) if not x["href"].startswith(("#", "mailto:", "tel:", "javascript:"))
-                    and (not (text := normalize_text(x.get_text(" "))) or MEANINGLESS.match(text))]
+                    and (not (text := normalize_text(x.get_text(" "))) or _is_label(text))]
         if len(headings) > 1 or len({x["href"] for x in untitled}) > 1:
             break
         return normalize_text(headings[0].get_text(" ")), normalize_text(box.get_text(" "))
@@ -122,7 +132,7 @@ def _forms(main: Tag, links_from: str, base_url: str) -> set[str]:
     forms, headings = set(), {}
     for a in main.find_all("a", href=True):
         text = normalize_text(a.get_text(" ")) or normalize_text(a.get("title", ""))
-        if a["href"].startswith(("mailto:", "tel:", "javascript:", "#")) or text and not MEANINGLESS.match(text):
+        if a["href"].startswith(("mailto:", "tel:", "javascript:", "#")) or text and not _is_label(text):
             continue
         target = without_session(urljoin(links_from, a["href"].strip()))
         page, _, mark = target.partition("#")
@@ -216,7 +226,7 @@ def links_and_headings(html: str, base_url: str) -> tuple[tuple[str, str, str], 
         if _is_no_ad(target, base_url):
             continue
         link_text = normalize_text(a.get_text(" ")) or normalize_text(a.get("title", ""))
-        if target in forms and (not link_text or MEANINGLESS.match(link_text)):
+        if target in forms and (not link_text or _is_label(link_text)):
             continue
         environment = _container_text(a)
         # Ganze Karte als Link (kolping.jobs): Der Titel ist ihre Überschrift, der Rest Kontext
@@ -226,11 +236,11 @@ def links_and_headings(html: str, base_url: str) -> tuple[tuple[str, str, str], 
         row_title, row_text = _row_title(a, link_text)
         if row_title:
             environment, link_text = row_text, row_title
-        if not link_text or MEANINGLESS.match(link_text):
+        if not link_text or _is_label(link_text):
             beside, card_text = _card_heading(a)
             if len(beside) >= 6:
                 environment, link_text = card_text, beside
-        if not link_text or MEANINGLESS.match(link_text) or len(link_text) < 6:
+        if not link_text or _is_label(link_text) or len(link_text) < 6:
             if not environment:
                 continue
             title = normalize_text(environment.replace(link_text, "")) if link_text else environment
@@ -535,8 +545,10 @@ VIEW_LINK = re.compile(r'^(?:job|stelle|stellenangebot|stellenanzeige)\s+["„�
 # Name aus dem Redaktionssystem statt eines Titels: title="Interamt_Link_Title" (BAMF)
 TECHNICAL_NAME = re.compile(r"^\w+_\w+$")
 # Linktexte, die nichts über die Stelle sagen. Der Titel steht dann daneben.
-NO_TITLE = re.compile(r"^(?:(?:hier\s+)?mehr(?:\s+(?:lesen|erfahren|infos?|informationen|dazu))?|weiter(?:lesen)?|details?|"
-                      r"(?:link\s+)?zu[rm]?\s+(?:stellenausschreibung|stellenanzeige|stellenangebot|ausschreibung|anzeige|stelle|job)|"
+NO_TITLE = re.compile(r"^(?:(?:hier\s+)?mehr(?:\s+(?:lesen|erfahren|infos?|informationen|dazu))?|lerne\s+mehr|weiter(?:lesen)?|details?|"
+                      # auch "Weiter zur Stellenbeschreibung", "Hier geht's zur Stellenausschreibung"
+                      r"(?:(?:link|weiter|hier(?:\s+geht\W?s)?)\s+)?zu[rm]?\s+"
+                      r"(?:stellenausschreibung|stellenbeschreibung|stellenanzeige|stellenangebot|ausschreibung|anzeige|stelle|job)|"
                       r"(?:vollständige\s+)?(?:stellen)?(?:ausschreibung|anzeige)(?:\s+(?:ansehen|lesen|öffnen))?|read\s+more|learn\s+more|"
                       # Polizei Baden-Württemberg "Details ansehen", ISD "Job ansehen"
                       r"(?:details?|jobs?|stelle|(?:stellen)?(?:angebot|anzeige))\s+(?:ansehen|anschauen|anzeigen|öffnen|lesen)|"

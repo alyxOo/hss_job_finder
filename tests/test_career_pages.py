@@ -858,3 +858,30 @@ def test_the_address_says_who_is_wanted(tmp_path, link, title):
     assert [s.title for s in _read(tmp_path, entry, f"<main>{link}</main>")] == [title]
     other = "<main><a href='/dozentinnen-gesucht-malen'>Weiterlesen: Malen</a><a href='/kurse/deutsch'>Deutsch</a></main>"
     assert not _read(tmp_path, entry, other)
+
+
+# ---------- Beschriftungen, hinter denen der Titel daneben steht (31.12.2026) ----------
+def test_sprachcaffe_links_every_job_with_learn_more(tmp_path):
+    def tile(title, line, link):
+        return (f'<div><div class="frame"><div id="c1"></div><header><h3>{title}</h3><h4>{line}</h4></header><p>💼 Freie Mitarbeit 🕘Flexibel</p>'
+                f'<p class="text-right"><a href="/karriere/deutschland/{link}">Lerne mehr</a></p></div></div>')
+    page = "<main><h1>Unsere aktuellen Stellenausschreibungen</h1>" + tile("Integrationskoordinator/in", "Austauschschüler Berlin", "koordinator-berlin.htm") + \
+        tile("DaF-Lehrer/in", "&nbsp;", "daf-lehrer-muenchen.htm") + tile("Buchhalter/in", "&nbsp;", "buchhalter.htm") + "</main>"
+    found = _read(tmp_path, {"name": "Sprachcaffe", "url": "https://s.example/karriere.htm"}, page)
+    assert {s.title: s.url.rsplit("/", 1)[-1] for s in found} == {
+        "Integrationskoordinator/in": "koordinator-berlin.htm", "DaF-Lehrer/in": "daf-lehrer-muenchen.htm"}
+
+
+@pytest.mark.parametrize("label", ["Zur Stellenbeschreibung", "Weiter zur Stellenbeschreibung", "Hier geht’s zur Stellenausschreibung"])
+def test_a_label_never_replaces_the_title_beside_it(tmp_path, label):
+    page = "<main>" + "".join(f'<div class="kachel"><h3>{title}</h3><p>Honorarbasis</p><a href="/uploads/2023/08/{file}">{label}</a></div>' for title, file in (
+        ("Gymnastik", "vhs_Gesundheit.pdf"), ("Deutsch als Fremd-/Zweitsprache", "Lehrkraefte-fuer-Deutsch-als-Fremd-Zweitsprache-1.pdf"))) + "</main>"
+    entry = {"name": "VHS Landkreis Gießen", "url": "https://vhs.example/jobs", "places": ["Lich"], "course_provider": True}
+    assert [s.title for s in _read(tmp_path, entry, page)] == ["Deutsch als Fremd-/Zweitsprache (Lehrkräfte gesucht)"]
+
+
+def test_prolingua_looks_for_trainers_in_a_whole_sentence(tmp_path):
+    page = ("<main><h2>Prolingua, ein 1983 gegründetes Sprachenzentrum, sucht für den sofortigen Eintritt erfahrene Ausbilder in "
+            "DEUTSCH, LUXEMBURGISCH, FRANZÖSISCH und ENGLISCH .</h2><h3>Das Unternehmen</h3><p>Seit 40 Jahren …</p></main>")
+    found = _read(tmp_path, {"name": "Prolingua", "url": "https://p.example/stellen/", "places": ["Luxemburg"]}, page)
+    assert len(found) == 1 and "daf" in found[0].areas

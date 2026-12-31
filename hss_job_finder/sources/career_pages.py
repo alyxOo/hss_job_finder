@@ -42,7 +42,7 @@ def load(path: Path) -> list[dict]:
 
 
 # Wen die Seite sucht. "für Mitarbeitende" und "für Beschäftigte" sind Kurse, keine Stellen.
-ROLE = re.compile(r"lehrkr(?:aft|äft)|lehrperson|lehrer|lehrende|dozent|dozier|trainer|kursleit|honorarkr|prüfer|prüfende|sprachförderkr|sprachmittl|"
+ROLE = re.compile(r"lehrkr(?:aft|äft)|lehrperson|lehrer|lehrende|dozent|dozier|trainer|ausbilder|kursleit|honorarkr|prüfer|prüfende|sprachförderkr|sprachmittl|"
                   r"(?<!für )mitarbeiter|mitarbeit\b|koordinat|referent|leitung|leiter|assisten[tz]|sachbearbeit|lektor|redakt|volont|"
                   r"praktik|absolvent|tutor|pädagog|berater|teacher|lecturer|instructor|docent|leraar|formateur|formatrice|enseignant|"
                   r"professeur|lecteur|lectrice|vacataire|werkstud|hilfskr(?:aft|äft)", I)
